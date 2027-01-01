@@ -55,7 +55,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   const masse = predict([mk(0.5, P.W / 2)], { ang: 0, speed: 3.5, ...shotTip({ x: 0.8, y: 0, elev: 65 }) }, 0.4);
   assert(masse.apex < 0.3 * P.R, 'the Massé 65 preset stays down');
   assert(Math.abs(masse.cue[Math.min(masse.cue.length - 1, 200)][1] - P.W / 2) > P.R, 'and curves off the aim line');
-  assert(spinLabel(LEVEL) === 'Center ball. No spin' && spinLabel({ x: 0.5, y: -0.5, elev: 0 }) === 'Bottom, draws back with right side · 71%', 'label');
+  assert(spinLabel(LEVEL) === 'Centre ball. No spin' && spinLabel({ x: 0.5, y: -0.5, elev: 0 }) === 'Bottom, draws back with right side · 71%', 'label');
   ok('presets give the engine a jump and a masse');
 }
 { // A stroke taken back on the free table: the control shows its spin and angle, and strikes the very same stroke again.

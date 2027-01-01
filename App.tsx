@@ -29,6 +29,7 @@ import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { neverRan, newsAtBoot } from './src/ui/NewsCard';
 import { Oops } from './src/ui/Oops';
+import { runLine } from './src/ui/days';
 import type { Tab } from './src/ui/TabNav';
 import { checkoutLink } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
@@ -203,14 +204,14 @@ function Root({ full }: { full: boolean }) {
   const dayCleared = (tries: number, guideOff: boolean, shot: Shot): Clear => { // like cleared: pay only what was saved
     scoreCall({ daily: day, tz: -new Date().getTimezoneOffset(), cue: profile().cue, shot });
     const c = dailyClear(daily.stars[day] ?? 0, starsFor(dayScen, tries, guideOff));
-    if (!c.n) return { ...c, saved: true };
-    const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
+    const k = dayKey(new Date()), now = { ...daily, stars: { ...daily.stars, [day]: c.bits } }, run = runLine(now.stars, day, k);
+    if (!c.n) return { ...c, saved: true, run };
     if (profileDamaged() || !saveDaily(now)) return { ...c, saved: false };
     // the daily table played the player's own cue; today's table pays its diamonds with it (income.ts dailyPay)
-    const k = dayKey(new Date()), gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
+    const gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
     if (!gained.saved) { if (!saveDaily(daily)) setDaily(now); return { ...c, saved: false }; }
     setDaily(now);
-    return { ...c, saved: true, gained };
+    return { ...c, saved: true, gained, run };
   };
   const nextScen = route.at === 'scenario' && SCENARIOS[route.scen + 1]?.pack === SCENARIOS[route.scen].pack && isOpen(route.scen + 1, stars, profile().xp);
   // A lesson passed for the first time pays once and counts toward the Surveyor.

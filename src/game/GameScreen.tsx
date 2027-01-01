@@ -17,7 +17,7 @@ import { newLook } from '../render/balls';
 import { shotLayout } from '../render/cue';
 import { drawTable, onTable, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip, tipOf } from '../render/tip';
-import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
+import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, setsSpin, short, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
 import { type Player, choose, handCue, hooked, judge, legalFirst, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
 import { type Move, type Safeties } from '../ai/turn';
 import { hustler, matchFeats, newLedger, newRack, noteHook, online, type Pay, rackOver, settle, type Settled, timedOut, type Vs } from '../progress/pay';
@@ -112,7 +112,7 @@ const newLesson = (l: Lesson) => {
   return { B, ids, look: newLook(B), rules, rec: null as Rec | null, push: false };
 };
 
-export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
+export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award>; run?: string }; // run = the Daily Table's line (days.ts runLine)
 // A lesson's or a scenario's card: its verdict, a clear's stars, a pay's XP and coins (chips), and its drops row (cardDrops).
 type Said = { title: string; say: string; ok: boolean; stars?: number; pay?: Drop[]; drops?: TileDrop[] };
 // A pay's drops on that card, as Results lays its drops row: the tiles (income.ts resultsRow), a level-up's own tile last,
@@ -486,36 +486,37 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     onPanResponderTerminate: () => { if (grab.current) dirty(); touch.current = grab.current = null; },
   })).current;
 
-  // A lesson: the table is set again for every shot, and in solo it is a new table each shot. Guided sets the reference
-  // spin; watch lines up the reference shot and plays it after a moment.
+  // A lesson: the table is set again for every shot, and in solo it is a new table each shot. Guided starts on the
+  // reference aim (but for lesson 1, which is about the aim) and sets a raised cue, never the spin of a spin lesson;
+  // watch lines up the reference shot and plays it after a moment.
   const reset = (to: Stage) => {
     peeked.current = false;
     const was = les.current.stage; // a try on the same table keeps the aim of the last try; after watch or on a new table it starts fresh
     const prev = at.current; at.current = to === 'solo' && !S ? soloTable(L!, prev) : L!;
     table.current = newLesson(at.current); moving.current = false; setSaid(null); les.current = { ...les.current, stage: to, said: null }; setStage(to);
-    tip.set(to === 'solo' ? LEVEL : L!.ref.tip);
-    shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was === 'watch' || at.current !== prev ? nearest(table.current.B) : shot.get().aim, power: 0, fine: false, locked: false });
+    tip.set(to === 'solo' || (to === 'guided' && setsSpin(L!)) ? LEVEL : L!.ref.tip);
+    shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was !== 'watch' && at.current === prev ? shot.get().aim : to === 'guided' && L!.id !== 'aim' ? L!.ref.ang : nearest(table.current.B), power: 0, fine: false, locked: false });
     paint(); redraw();
   };
   useEffect(() => { if (L) reset(S ? 'solo' : 'watch'); }, []);
   useEffect(() => {
     if (!L || stage !== 'watch' || said || paused) return;
-    const id = setTimeout(() => { const t = table.current; t.rec = newLessonRec(); strike(t.B[0], { ang: L.ref.ang, speed: L.ref.power * CUE.maxSpeed, ...shotTip(L.ref.tip) }); tip.set(LEVEL); moving.current = true; wake.current(); shot.set({ power: 0 }); }, 1200);
+    const id = setTimeout(() => { const t = table.current; t.rec = newLessonRec(); strike(t.B[0], { ang: L.ref.ang, speed: L.ref.power * CUE.maxSpeed, ...shotTip(L.ref.tip) }); moving.current = true; wake.current(); shot.set({ power: 0 }); }, 1200);
     return () => clearTimeout(id);
   }, [stage, said, paused]);
   ended.current = r => {
-    const v = verdict(at.current!, r, table.current.B[0]), { stage: st, run: k } = les.current;
+    const v = verdict(at.current!, r, table.current.B[0], last.current ?? undefined, view.land), { stage: st, run: k } = les.current;
     if (st !== 'watch') feel(() => Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning));
     let out: Said = { title: v.ok ? 'Nice' : 'Not this time', say: v.say, ok: v.ok };
     if (S) { // a miss is one more try; a clear says its stars, its pay, the level and the star still to get
-      // (the drops past the tiles ride the level's line: a line of their own is more than a 393 pt phone's card holds)
+      // (the drops past the tiles, and in landscape the run of the Daily Table, ride the level's line: a line of their own is more than a 393 pt phone's card holds)
       if (!v.ok) setTries(les.current.tries + 1);
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the aim guide off.' : '';
         const got = cardDrops(c.saved ? c.gained : undefined), pay = c.saved ? payDrops(c.pay).filter(d => d.n) : [];
         const note = !c.n ? 'No new stars.' : !c.saved ? 'The stars could not be saved, so they pay nothing yet.' : c.gained ? levelNote(c.gained) : 'Saved. These stars paid before you started again.';
-        out = { title: 'Cleared', stars: k, pay, say: [[note, got.rest].filter(Boolean).join(' · '), left].filter(Boolean).join('\n'), ok: true, drops: got.drops };
+        out = { title: 'Cleared', stars: k, pay, say: [[note, got.rest, view.land && c.run].filter(Boolean).join(' · '), left, !view.land && c.run].filter(Boolean).join('\n'), ok: true, drops: got.drops };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
     }
@@ -564,6 +565,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
+  // A miss in portrait: the card goes to the half of the table with no ball at rest, when there is one. Where the balls stopped is what the player learns from.
+  const rested = !view.land && said && !said.ok ? table.current.B.filter(b => b.on) : [], half = P.L / 2 * view.s;
+  const halfAt = rested.length > 0 && (rested.every(b => b.x < P.L / 2) ? { top: view.oy, height: half } : rested.every(b => b.x > P.L / 2) && { top: view.oy + half, height: half });
   const wideSaid = view.land && !!said && (!!said.drops?.length || (!!S && said.ok)); // a cleared scenario, or any drops, in landscape: low, its three keys in one row, clear of the strip above the table
   // The pay's chips under the card's title, or beside it on the wide card: a 320 pt tall window has no room for a line more.
   const chips = !!said?.pay?.length && <Rewards drops={said.pay} />;
@@ -626,7 +630,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       </Canvas>
       {hud && <Text pointerEvents="none" style={[styles.rates, { top: pad.top + HUD, left: pad.left + 8 }]}>{rates}</Text>}
       <View {...layer}>
-      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`} hint={fresher && !S && !n && view.land ? taught ? FIRST_SHOT : '\u00a0' : undefined}>
+      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S?.title} line={S && `Try ${tries} · ${tries > par(S) ? `the star was within ${par(S)} tries` : `a star within ${par(S)} tries`}`} hint={fresher && !S && !n && view.land ? taught ? FIRST_SHOT : '\u00a0' : undefined}>
         {S && <Btn label={guideOff ? 'Aim guide\noff' : 'Aim guide\non'} name="Aim guide" on={!guideOff} onPress={() => showGuide(guideOff)} />}
       </LessonHud>}
       {(taught || unshot && !lay.note) && !view.land && <FirstShot rules={rules} view={view} band={lay.note} calm={calm} />}
@@ -644,7 +648,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
           the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
-        <View style={[styles.sheet, cardAt, wideSaid && styles.low]} pointerEvents="box-none">
+        <View style={[styles.sheet, cardAt, halfAt, wideSaid && styles.low]} pointerEvents="box-none">
           <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, wideSaid && styles.rowCard, calm ? FADE : POP]} accessibilityViewIsModal>
             <View style={styles.cardHead}>
               {said.stars === undefined ? <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
@@ -659,7 +663,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
             <View style={[styles.cardActs, (wideSaid || (view.land && !!S && !said.ok)) && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
               : <><Act paint={CREAM} label="Retry" onPress={() => reset('solo')} /><Act label={exit} onPress={onQuit} /></>
               : stage === 'watch' ? <><Act paint={CREAM} label="Try it" onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
-              : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label={exit} onPress={onQuit} /></>
+              : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label={`Next: ${short(LESSONS[n + 1])}`} onPress={onNext} />}<Act label={exit} onPress={onQuit} /></>
               : stage === 'guided' ? <>{said.ok && <Act paint={CREAM} label="Next: solo" onPress={() => { setRun(0); reset('solo'); }} />}<Act paint={said.ok ? undefined : CREAM} label={said.ok ? 'Again' : 'Retry'} onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : <Act paint={CREAM} label={said.ok ? 'Next shot' : 'Retry'} onPress={() => reset('solo')} />}</View>
           </Animated.View>
@@ -710,7 +714,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       <View {...layer}>
       {(!sb || sb.now.state === 'play') && <><PowerRail store={shot} box={lay.rail} live={aimable} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} {...(sb && { marks: backAt })} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
       <AimDial store={shot} box={dial} live={aimable} />
-      {!(L && stage === 'watch') && <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View>}</>}
+      <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} off={!!L && stage === 'watch'} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View></>}
       {maxxed && tool && <View style={[styles.at, lay.tools]}><Btn label={`${pick[0].toUpperCase()}${pick.slice(1)}\n${plain('maxxed') ? '10' : 'maxxing'}`} name={`Statmaxxing: ${pick} is 10. Pick another stat`} off={!canPick()} tight={!!lay.note} onPress={repick} /></View>}
       {seer && tool && <View style={[styles.at, lay.tools]}><Btn label={tr.k.omen.open ? (tr.k.omen.gold ? 'Eye\ngold' : 'Eye\nopen') : tr.k.omen.armed ? 'Eye\narmed' : 'Eye'} name={tr.k.omen.open ? (tr.k.omen.gold ? 'Omen: the eye is open. This shot pots' : 'Omen: the eye is open. No pot on this shot') : tr.k.omen.armed ? 'Omen: armed. Hold the pull still' : 'Omen: arm the eye'} on={tr.k.omen.armed || tr.k.omen.open} off={!tr.k.omen.armed && !tr.k.omen.open && (!tr.k.omen.left || !canSee())}
         onPress={() => { const o = tr.k.omen; if (o.armed || o.open) shutEye(); else if (o.left && canSee()) { o.armed = true; hold.current.key = ''; redraw(); } }} /></View>}

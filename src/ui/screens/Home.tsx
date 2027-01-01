@@ -32,7 +32,6 @@ import { FRAME, FRAME_PAD, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_
 import { PlayHero } from './PlayHero';
 
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void };
-export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
   const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
@@ -108,8 +107,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // locked, the trophy is silver: the dark one of no medal does not show on a dimmed face
   const three = [
     small('tour', MODE.tour, !full ? 'Tournament' : `Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`, 'Tournament', () => <Trophy medal={full ? me.trophies[top] : 2} size={26} />, wordW(0)),
-    small('calendar', MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`, 'Daily Table', () =>
-      <View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>, wordW(1)),
+    small('calendar', MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, ${run}-day run` : ''}`, 'Daily Table', ink =>
+      <View style={styles.vs}><View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>{run > 0 && <Txt maxFontSizeMultiplier={1} style={[styles.runText, { color: ink }]}>{`${run}d\nrun`}</Txt>}</View>, wordW(1)),
     small('scenarios', MODE.scenarios, `Scenarios, ${total} of ${all} stars`, 'Scenarios', () =>
       <View style={styles.count}><Star size={11} /><Txt style={styles.countText}>{total}</Txt></View>, wordW(2)),
   ];
@@ -196,6 +195,7 @@ const styles = StyleSheet.create({
   smallText: { fontFamily: FONT.bold, textAlign: 'center' },
   date: { width: 24, height: 24, borderRadius: 3, backgroundColor: CREAM[0], alignItems: 'center', justifyContent: 'center' },
   dateText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, color: C.ink, ...TYPE.num },
+  runText: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 11, ...TYPE.num }, // two lines: the smallest tile holds no "12-day run" beside the date
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   countText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },

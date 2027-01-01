@@ -39,12 +39,13 @@ const tick = () => { feel(Haptics.selectionAsync); sound.tick(); }, tap = () => 
 // The cue ball in the control bar: the bare ball on the ground, in a 48 pt touch box. Its dot is the tip, and a badge
 // gives the elevation when the cue is raised. A press shrinks the ball by 3 pt at once, the travel of a slab face, and
 // lets go in 120 ms (at once with reduced motion). land = the ball's top edge lines up with the table's (landscape).
-export function TipButton({ store, onPress, land }: { store: TipStore; onPress: () => void; land?: boolean }) {
+// off = it only shows the dot (a lesson's watch step).
+export function TipButton({ store, onPress, land, off }: { store: TipStore; onPress: () => void; land?: boolean; off?: boolean }) {
   useSyncExternalStore(store.sub, () => coarse(store.get()));
   const t = store.get(), B = 44, still = useReducedMotion(), [down, setDown] = useState(false);
   const ball = useTipPicture(store, v => `${v.x} ${v.y}`, (c, v) => drawTipBall(Skia, c, B / 2, B / 2, B / 2, v), []);
   return (
-    <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} pressRetentionOffset={16} style={[styles.holder, land && styles.atTop]}
+    <Pressable disabled={off} onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} pressRetentionOffset={16} style={[styles.holder, land && styles.atTop]}
       accessibilityRole="button" accessibilityLabel="Set spin and cue elevation" accessibilityValue={{ text: `${spinLabel(t)}. ${t.elev} degrees` }}>
       <Animated.View style={{ transform: [{ scale: down ? 0.93 : 1 }], transitionProperty: 'transform', transitionDuration: still || down ? 0 : 120, transitionTimingFunction: EASE_OUT }}>
         <Canvas style={{ width: B, height: B }}><Picture picture={ball} /></Canvas>

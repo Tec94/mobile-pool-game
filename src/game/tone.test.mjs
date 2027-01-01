@@ -56,7 +56,7 @@ test('the balls that became the player\'s: the group when it is set, the 8 when 
   assert.deepStrictEqual([from({ game: 9, balls: NINE }, { game: 9, balls: [2, 3] }), from({ balls: [3, 8], solids: 0 }, { balls: [8], solids: 0, phase: 'over' })], [[], []]);
 });
 test('a lesson: its ball in its pocket, whatever the cue ball does after; no other ball', () => {
-  const l = { cue: [0.5, 0.5], balls: [], how: '', goal: { pot: 3, pocket: 1, zone: [1, 0.5, 0.1] } }, rec = (first, ...pots) => ({ ...newRec(), first, pots, kick: false });
+  const l = { cue: [0.5, 0.5], balls: [], how: '', ref: { ang: 0, power: 0.5, tip: { x: 0, y: 0, elev: 0 } }, goal: { pot: 3, pocket: 1, zone: [1, 0.5, 0.1] } }, rec = (first, ...pots) => ({ ...newRec(), first, pots, kick: false });
   const tone = (first, ...pots) => goalTone(l, rec(first, ...pots), pots.at(-1), { x: 0, y: 0 });
   assert.deepStrictEqual([tone(3, { id: 3, pocket: 1 }), tone(3, { id: 3, pocket: 2 }), tone(4, { id: 3, pocket: 1 }), tone(3, { id: 4, pocket: 1 }), tone(3, { id: 0, pocket: 1 })], ['good', undefined, undefined, undefined, 'bad']);
 });

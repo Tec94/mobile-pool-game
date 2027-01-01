@@ -2,6 +2,7 @@
 process.env.TZ = 'America/New_York'; // a zone with DST, set before any Date is made
 import assert from 'node:assert';
 import { addDays, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, readDaily, resumeDay, streak, themePacks } from './daily.ts';
+import { runLine } from '../ui/days.ts';
 
 { // the day runs 04:00 to 04:00 local
   assert.strictEqual(dayKey(new Date(2026, 10, 11, 3, 59)), '2026-11-10', '03:59 is still yesterday');
@@ -46,6 +47,9 @@ import { addDays, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantCha
 { // streaks come from the calendar
   const today = '2026-11-11', s = days => Object.fromEntries(days.map(d => [d, 1]));
   assert.deepStrictEqual(streak({}, today), { current: 0, best: 0 }, 'nothing played');
+  assert.strictEqual(runLine({ '2026-11-10': 1, '2026-11-11': 1 }, '2026-11-11', '2026-11-11'), '2-day run. Tomorrow: Position.', 'the card of a clear: a Wednesday, so the tables of Thursday come next');
+  assert.strictEqual(runLine({ '2026-11-10': 1 }, '2026-11-10', '2026-11-11'), '', 'a past day says nothing of tomorrow');
+  assert.strictEqual(runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01'), '1-day run. Tomorrow: Kicks.', 'the long theme, in short');
   assert.deepStrictEqual(streak(s(['2026-11-09', '2026-11-10', '2026-11-11']), today), { current: 3, best: 3 }, 'three days to today');
   assert.deepStrictEqual(streak(s(['2026-11-09', '2026-11-10']), today), { current: 2, best: 2 }, 'today unplayed keeps the run to yesterday');
   assert.deepStrictEqual(streak(s(['2026-11-08', '2026-11-09']), today), { current: 0, best: 2 }, 'a missed yesterday ends it');

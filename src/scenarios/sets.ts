@@ -97,7 +97,7 @@ export function setVerdict(s: SetShot, r: Rec & { cross?: number }, cue: Ball): 
     const n = judge({ ...newGame(9, 0, false), phase: 'play', balls: s.balls.map(b => b[0]) }, r), off = potKind(r, { id: r.first, pocket: -1 }).kicks;
     return n.foul ? { ok: false, say: n.note } : off < s.hit ? { ok: false, say: `A legal hit, but off ${off === 1 ? '1 cushion' : `${off} cushions`} first. Kick off ${s.hit}.` } : { ok: true, say: 'A legal hit.' };
   }
-  const v = verdict(s, { ...r, kick: false, hit: null }, cue);
+  const v = verdict(s, { ...r, kick: false, hit: null, far: 0 }, cue);
   if (v.ok && s.over && !((r.shot?.speed ?? 0) > RAM_TOP)) return { ok: false, say: 'In, but not past full power. Pull past 100%.' };
   if (v.ok && s.curve && (!massed(r) || jumped(r))) return { ok: false, say: jumped(r) ? 'Over the 2 is a jump. Curve round it.' : 'Curve round the 2: raise the cue, no cushion first.' };
   return !v.ok || !s.gate ? v : !r.cross ? { ok: false, say: 'The cue ball missed the gate before the 1.' }

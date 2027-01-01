@@ -16,7 +16,7 @@ export const tipOf = (s: Shot, cue: Cue): Tip => ({ x: s.a / cue.tipLimit, y: s.
 export const zone = (e: number) => (e >= 60 ? 'Massé' : e >= 44 ? 'Hop fades' : e >= 15 ? 'Jump' : 'Level');
 export const zoneLabel = (t: Tip) => { const z = zone(t.elev); return z === 'Level' ? 'Level cue' : z === 'Jump' ? 'Jump zone' : z === 'Massé' ? (t.x ? 'Massé zone' : 'Massé: move the dot to one side') : z; };
 export function spinLabel(t: Tip) {
-  const m = Math.hypot(t.x, t.y); if (m < 0.01) return 'Center ball. No spin';
+  const m = Math.hypot(t.x, t.y); if (m < 0.01) return 'Centre ball. No spin';
   const v = t.y > 0.15 ? 'top, follows through' : t.y < -0.15 ? 'bottom, draws back' : '', h = t.x > 0.15 ? 'right side' : t.x < -0.15 ? 'left side' : '';
   const s = [v, h].filter(Boolean).join(' with ') || 'slight spin';
   return `${s[0].toUpperCase() + s.slice(1)} · ${Math.round(m * 100)}%`;
