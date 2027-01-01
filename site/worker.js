@@ -1220,13 +1220,14 @@ async function version(req) {
 }
 
 // A socket route's rules (the match's and the queue's): an upgrade, from the web app's own origin or a native app (none),
-// under the SAVES limit. The refusal, or null.
+// under the SOCKET limit, its own: an app opens one again every 3 s on a bad network, for every phone behind the address.
+// The refusal, or null.
 const refuse = (error, status) => Response.json({ error }, { status, headers: API });
 async function upgrade(req, env) {
   const origin = req.headers.get('origin');
   if (req.headers.get('upgrade') !== 'websocket') return refuse('upgrade', 426);
   if (origin && origin !== new URL(req.url).origin) return refuse('origin', 403);
-  if (!(await env.SAVES.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return refuse('slow', 429);
+  if (!(await env.SOCKET.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return refuse('slow', 429);
   return null;
 }
 // GET /api/match?m=<code> with Upgrade: websocket: the socket to a live match's server (Match below). The code is the

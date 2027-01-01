@@ -2,6 +2,7 @@
 // real schema on node:sqlite (test/d1.mjs), with fake WebSocket pairs, DO storage and alarms (test/do.mjs). The client
 // side is src/online/match.ts, fed here the messages this server sends: both must agree on every table.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { durable } from './do.mjs';
 import worker, { Match } from '../worker.js';
@@ -18,7 +19,7 @@ const hello = id => ({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id });
 // Alice invites her friend Bob to `match` (its rules and seed set on the row) and Bob accepts; Carol is a stranger. h is
 // the match's Durable Object, reached through the Worker's /api/match as the app reaches it.
 async function setup(t, match = LIVE, accept = true, stats) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open() };
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open() };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await post(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const b = await post(env, '/api/profile', { id: B });
   await post(env, '/api/friend', { id: A, add: b.code });
@@ -211,7 +212,7 @@ test('/api/match: a socket only, from this site or the app, under the per-addres
   assert.equal(await status(url('nope'), ws), 400);
   const none = await worker.fetch(new Request(url('ZZZZZZZZ'), { headers: ws }), s.env);
   assert.deepEqual([none.status, got(none.webSocket).map(m => m.error), none.webSocket.closeCode], [101, ['gone'], 4400], 'a code no match has: told so, and no Durable Object is made');
-  assert.equal(await status(url(s.code), ws, { ...s.env, SAVES: { limit: async () => ({ success: false }) } }), 429);
+  assert.equal(await status(url(s.code), ws, { ...s.env, SOCKET: { limit: async () => ({ success: false }) } }), 429);
   assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
   const down = await worker.fetch(new Request(url(s.code), { headers: ws }), { ...s.env, DB: { prepare: () => { throw Error('D1 down'); } } });
   assert.deepEqual([down.status, got(down.webSocket).map(m => m.error), down.webSocket.closeCode], [101, ['down'], 1011], 'D1 down: told so, and the app tries again');
@@ -668,4 +669,15 @@ test('an invite sent again after its host was in the match is a new one', async 
   const { a, b } = await both(s);
   await a.close(); await b.close();
   assert.notEqual((await again()).match, s.code, 'played and left: a new match');
+});
+
+test('sockets opened again and again on a bad network spend none of the saves\' limit of that address', async t => {
+  const s = await setup(t), ip = { 'cf-connecting-ip': '203.0.113.7' }, used = {};
+  const per = (name, max) => ({ limit: async ({ key }) => ({ success: (used[name + key] = (used[name + key] ?? 0) + 1) <= max }) });
+  const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  for (const { name, simple } of config.ratelimits) s.env[name] = per(name, simple.limit);
+  // Three phones behind one address, each on a network that drops: a socket every 3 s (device.ts), for a minute.
+  for (let k = 0; k < 60; k++) { const w = await s.connect(ip); assert.ok(w, `socket ${k}`); await w.drop(); }
+  const r = await worker.fetch(new Request('https://runout.win/api/invites', { method: 'POST', headers: { 'content-type': 'application/json', ...ip }, body: JSON.stringify({ id: B }) }), s.env);
+  assert.equal(r.status, 200, 'the next call of any phone there');
 });

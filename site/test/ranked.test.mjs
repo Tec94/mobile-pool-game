@@ -22,7 +22,7 @@ const wait = async (h, ms, ...ws) => { for (let left = ms; left > 0; left -= 150
 // Alice, Bob and Carol have taken the terms and are strangers; RevenueCat is off. Each match code gets its own Match
 // object, built when its first socket comes (the clock starts again there, as each test file's DO clock does).
 async function setup(t) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off' };
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off' };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const pid = id => DB.db.prepare('SELECT pid FROM players WHERE id = ?').get(id).pid;
   const rate = (id, r, rd, pts = r, game = 8) => DB.db.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, ?, ?, ?, 0.06, ?, 1)').run(pid(id), game, r, rd, pts);

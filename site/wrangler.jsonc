@@ -17,6 +17,7 @@
   // a new player or a posted table, so one address cannot fill the tables. REDEEM: guesses at a link code or a friend code (/api/friend add, on top of SAVES, as a report of a table; 40 bits: hopeless at 10 a minute).
   // Sign-in (#258): SIGNIN every /api/signin (a 6-digit code gets 5 tries anyway), SEND every /api/code (each one emails someone;
   // the worker also allows one a minute, five an hour and ten a day per address), SENDTOTAL the codes emailed in all, key 'all' like ETOTAL.
+  // SOCKET: the sockets to a match or a queue. An app on a bad network opens one every 3 s, 20 a minute, so six phones behind one address.
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 20, "period": 60 } },
     { "name": "ELIMIT", "namespace_id": "2602", "simple": { "limit": 6, "period": 60 } },
@@ -26,7 +27,8 @@
     { "name": "REDEEM", "namespace_id": "2606", "simple": { "limit": 10, "period": 60 } },
     { "name": "SIGNIN", "namespace_id": "2607", "simple": { "limit": 10, "period": 60 } },
     { "name": "SEND", "namespace_id": "2608", "simple": { "limit": 3, "period": 60 } },
-    { "name": "SENDTOTAL", "namespace_id": "2609", "simple": { "limit": 100, "period": 60 } }
+    { "name": "SENDTOTAL", "namespace_id": "2609", "simple": { "limit": 100, "period": 60 } },
+    { "name": "SOCKET", "namespace_id": "2610", "simple": { "limit": 120, "period": 60 } }
   ],
   // Cloudflare Email Service: the sign-in codes, from signin@runout.win (worker.js sendCode). Needs runout.win onboarded and Workers Paid.
   "send_email": [{ "name": "EMAIL" }],

@@ -12,7 +12,7 @@ import { LIVE } from '../../src/online/fixtures.ts';
 import { begin, play } from '../../src/online/replay.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
-const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), REDEEM: open() } }; };
+const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open() } }; };
 const call = async (env, path, body) => {
   const r = await worker.fetch(new Request(`https://runout.win${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
   return [r.status, await r.json()];
