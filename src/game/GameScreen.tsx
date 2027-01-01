@@ -82,7 +82,6 @@ import { type Carry, useCareerRun } from './useCareerRun';
 import { type Bench, useSandbox } from './useSandbox';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
-import { earned } from '../online/earned';
 import { foePts } from '../online/match';
 import { ratedLine } from '../online/rating';
 import { cueAt, placeCue, rackAt, stateHash } from '../online/replay';
@@ -198,7 +197,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
-  const [won0] = useState(() => (snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : net?.rejoined ? earned(net.now(), online(friend, foePts(net.now()), stakes)) : newLedger())); // rejoined: the app was killed in this match, and its ledger with it
+  const [won0] = useState(() => (snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : net?.now().won ?? newLedger())); // net's: the app was killed in this match, and its ledger with it
   const won = useRef(won0), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.

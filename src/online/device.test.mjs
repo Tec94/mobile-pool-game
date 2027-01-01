@@ -17,8 +17,7 @@ import { fouled, hustler, newLedger, newRack, noteShot, online, rackOver, settle
 import { newLook } from '../render/balls.ts';
 import { P } from '../physics/engine.ts';
 import { handCue, judge, legalSpot, newRec, record, setCall, spotBall } from '../rules/rules.ts';
-import { earned } from './earned.ts';
-import { foePts, next, waited } from './match.ts';
+import { foePts, next, start, step as feed, waited } from './match.ts';
 import { begin, cueAt, matchOver, nextRack, placeCue, play, rackAt, stateHash } from './replay.ts';
 
 const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
@@ -260,7 +259,7 @@ const wallet = p => on(p, () => { money.reloadProfile(); return [money.profile()
 // The match screen as the app opens it on a match already on: its table, its ledger and the real useLiveMatch.ts on them.
 function screen(p) { on(p, () => {
   money.reloadProfile(); const n = p.live.now(), ref = current => ({ current }), no = () => {}, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, o = p.t, was = p.slots;
-  if (!p.game) { newGame(p, p.live.rejoined ? earned(n, vsOf(n)) : undefined); p.game.score.current = [...o.score]; } const g = p.game; g.refs ??= { table: ref({ B: o.B, ids: o.ids, rules: o.s, rec: null }), score: g.score, moving: ref(false), lining: ref(false), stepping: ref(-1), pre: ref([]), wake: ref(no), apply: ref(no) };
+  if (!p.game) { newGame(p, n.won ?? undefined); p.game.score.current = [...o.score]; } const g = p.game; g.refs ??= { table: ref({ B: o.B, ids: o.ids, rules: o.s, rec: null }), score: g.score, moving: ref(false), lining: ref(false), stepping: ref(-1), pre: ref([]), wake: ref(no), apply: ref(no) };
   g.refs.moving.current = !!p.anim; p.slots = g.slots; it.i = 0; try { useLiveMatch({ ...g.refs, end: g.end, net: { ...p.live, net: n }, live: n.setup, seat: n.seat, game: 9, callAll: true, shot: store, tip: store, shut: () => true, shotOf: no, payLive: payLive(p), paint: no, redraw: no }); } finally { p.slots = was; }
 }); }
 let frames = []; globalThis.requestAnimationFrame = f => frames.push(f); globalThis.cancelAnimationFrame = () => {};
@@ -309,7 +308,8 @@ function logOf(setup, seed, log = []) {
 test('the pay so far, read from the server\'s steps, is what the table screen noted shot by shot', async () => {
   await world(); const eight = { game: 8, race: 1, callAll: true, seed: 60 }, brk = speed => ({ t: 'shot', shot: { ang: 0, speed, a: 0, b: 0 } });
   for (const [why, n] of [['two racks of 9-ball or more', logOf({ game: 9, race: 2, callAll: true, seed: 4 }, 4)], ['8-ball, called', logOf({ ...eight, seed: 3 }, 3)], ['the 8 down on the break, the break taken again and a ball potted on it', logOf(eight, 1, [brk(12), { t: 'pick', i: 1 }, brk(9.7)])]]) for (const k of [0, 1]) {
-    assert.deepEqual(earned({ ...n, seat: k }, vsOf({ ...n, seat: k })), watch({ ...n, seat: k, shown: 0, official: begin(n.setup) }, k), `${why}, player ${k}`);
+    const { net } = feed(start({}, { friend: false, steps: [] }), { t: 'sync', seat: k, log: n.steps, hash: stateHash(n.official.B, n.official.s), ...n.setup, ranked: n.ranked }); // the match gone back to
+    assert.deepEqual(net.won, watch({ ...n, seat: k, shown: 0, official: begin(n.setup) }, k), `${why}, player ${k}`);
   }
 });
 test('a shot kept from a dead network is struck again at the next start, and its pots are priced from the table it was struck on', async () => {

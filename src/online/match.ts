@@ -6,9 +6,11 @@
 // server's asks the server for the whole match again (its hello, answered with a sync). Chat (#252): the player's lines
 // out, the opponent's in, and a mute that is this device's only.
 import { AIM_SEND, type Chat, type Hello, type Line, type Msg, SAY_MS, type Setup, type Step } from './protocol.ts';
+import { noted } from './earned.ts';
 import { CODE } from './friends.ts';
 import { checkChat } from './names.ts';
 import type { Shot } from '../physics/engine.ts';
+import { type Ledger, newLedger, online } from '../progress/pay.ts';
 import { begin, play, stateHash, type Table } from './replay.ts';
 
 type Said = Extract<Msg, { t: 'said' }>;
@@ -44,6 +46,8 @@ export interface Net {
   async: boolean;             // a turn-by-turn game (#254): a day for each turn, and the player may leave between them
   ranked: [number, number] | null; // a ranked match (#256): both season points by seat as it began
   rated: [number, number] | false | null; // and after its result (false = not counted: the two played a rated game today, as the sync or the result says); null = not yet
+  left: ReturnType<typeof rejoin>; // the match as the app killed in it left it, for an app that went back to it
+  won: Ledger | null;         // and the player's pay up to the first sync: the table screen counts on from it
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the player's cue as they aim it; the
 // opponent muted or unmuted; the chat card closed (its note goes); the player's own chat line, said at `at` ms; the
@@ -58,9 +62,9 @@ export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
 export const DOWN = 'No connection. Trying again…'; // said where the player waits with no table yet: here, and in the queue
 export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
-// steps = the player's own that the server may not have, in an app killed in the match (rejoin).
-export const start = (hello: Hello, steps: Step[] = []): Net =>
-  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps, official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, since: 0, aim: null, async: false, ranked: null, rated: null });
+// left = the match that the app was killed in (rejoin): its steps are the player's own that the server may not have.
+export const start = (hello: Hello, left: ReturnType<typeof rejoin> = null): Net =>
+  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps: left?.steps ?? [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, since: 0, aim: null, async: false, ranked: null, rated: null, left, won: null });
 
 // The server's errors about a chat line (site/worker.js ERR): the match goes on.
 const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
@@ -106,10 +110,12 @@ export function step(n: Net, m: In): Out {
     const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed, cues: m.cues }, ruled: string[] = [];
     let official = begin(setup);
     const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', error: 'version', up: false }); // and no more steps from it
-    try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
+    const ranked = m.ranked ?? null, rated = m.unrated ? false : n.rated, { left } = n, first = left && !n.won && newLedger(); // noted in the one pass: a long match takes seconds to replay
+    const vs = left && online(left.friend, foePts({ ...n, seat: m.seat, ranked, rated }), left.stakes);
+    try { for (const s of m.log) { official = first ? noted(first, setup, official, s, m.seat, vs!) : play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated, offers: [false, false] };
+    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked, rated, won: first || n.won, offers: [false, false] };
     const sent = n.up ? [] : unheard(n, m, setup, official), all = { ...now, steps: [...m.log, ...sent] };
     return keep(n.setup && sent.length ? all : lay({ ...all, local: [] }), sent);
   }

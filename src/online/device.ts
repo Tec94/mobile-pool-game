@@ -84,7 +84,7 @@ let back: ReturnType<typeof rejoin> = null; // the match this start of the app g
 // Not in the first minute of a match gone back to: a crash in it must lead to Home, not into the match at every start.
 export function useNet(code: string, from: { friend: boolean; again?: boolean; stakes?: number }) {
   const left = back?.code === code ? back : null;
-  const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, left?.steps)));
+  const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, left)));
   const ws = useRef<WebSocket | null>(null), aimed = useRef(() => {}), kept = useRef(0), quiet = useRef(left ? Date.now() + 60_000 : 0), owed = useRef<ReturnType<typeof setTimeout>>(undefined);
   const save = (n: Net) => {
     if (Platform.OS === 'web' || n.async || n.end || Date.now() < quiet.current) return;
