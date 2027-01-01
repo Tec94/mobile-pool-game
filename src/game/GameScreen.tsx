@@ -400,7 +400,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     if (net && stepping.current >= 0) { const k = stepping.current; stepping.current = -1; net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play
     shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball it may hit and the controls unlock
   };
-  const { follow, aimMoved } = useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake });
+  const { follow, aimMoved } = useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, pre, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake });
   // The rail calls this on release: the strike. The cue goes back to level and centre ball after every shot.
   // shortcut: no follow-through of the stick; the cue is off the table from the frame of the strike.
   const fire = (power: number) => {

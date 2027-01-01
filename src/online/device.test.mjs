@@ -14,18 +14,23 @@ import { d1 } from '../../site/test/d1.mjs';
 import { namespace } from '../../site/test/do.mjs';
 import { candsFor, holeOf, potPay } from '../ai/turn.ts';
 import { fouled, hustler, newLedger, newRack, noteShot, online, rackOver, settle } from '../progress/pay.ts';
-import { newRec, record } from '../rules/rules.ts';
+import { newLook } from '../render/balls.ts';
+import { judge, newRec, record } from '../rules/rules.ts';
 import { earned } from './earned.ts';
 import { foePts, next, waited } from './match.ts';
 import { cueAt, matchOver, nextRack, play, stateHash } from './replay.ts';
 
 const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
 const FAKES = { 'react-native': "export const Platform = { OS: 'ios' }, StyleSheet = { create: x => x }, View = 0, AppState = { addEventListener: (_, f) => { const p = it.cur; p.heard.add(f); return { remove: () => p.heard.delete(f) }; } };",
-  react: 'const one = v => { const k = it.i++; if (!(k in it.cur.slots)) it.cur.slots[k] = v(); return k; }; export const useState = v => { const s = it.cur.slots, k = one(() => (typeof v === "function" ? v() : v)); return [s[k], x => { s[k] = x; }]; }, useRef = v => it.cur.slots[one(() => ({ current: v }))], useEffect = (f, deps) => { const p = it.cur, e = p.slots[one(() => { const e = {}; p.ends.push(() => e.end?.()); return e; })]; if (e.deps && deps?.every((d, i) => Object.is(d, e.deps[i]))) return; e.end?.(); e.deps = deps; e.end = f(); };',
+  // For the frame loop of the table (useGameLoop.ts): nothing is drawn, heard or shown, and no frame waits to be shown.
+  '@shopify/react-native-skia': "const any = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : any), apply: () => any, construct: () => any }); export const Skia = any;", 'react-native-worklets': 'const no = () => {}; export { no as scheduleOnUI, no as createWorkletRuntime, no as runOnRuntimeAsync };',
+  'react-native-reanimated': 'const no = () => {}; export const useSharedValue = value => ({ value }), useDerivedValue = useSharedValue, useFrameCallback = () => ({ setActive: no }), Easing = {}; export { no as cancelAnimation, no as useAnimatedReaction, no as withRepeat, no as withTiming };', 'expo-haptics': 'export {};', '../sound/play': 'const no = () => {}; export { no as one, no as table };',
+  '../ui/ShotControls': 'export const RAIL_FONT = null;', '../ui/slab': 'export const feel = () => {};', '../ui/hud': 'export const warns = () => false;',
+  react: 'export const useCallback = f => f; const one = v => { const k = it.i++; if (!(k in it.cur.slots)) it.cur.slots[k] = v(); return k; }; export const useState = v => { const s = it.cur.slots, k = one(() => (typeof v === "function" ? v() : v)); return [s[k], x => { s[k] = x; }]; }, useRef = v => it.cur.slots[one(() => ({ current: v }))], useEffect = (f, deps) => { const p = it.cur, e = p.slots[one(() => { const e = {}; p.ends.push(() => e.end?.()); return e; })]; if (e.deps && deps?.every((d, i) => Object.is(d, e.deps[i]))) return; e.end?.(); e.deps = deps; e.end = f(); };',
   'react/jsx-runtime': 'export const jsx = (type, props) => ({ type, props }), jsxs = jsx, Fragment = 0;', '../../clip': 'export const update = 0;', '../../game/GameScreen': 'export const Game = "Game";', '../../theme': 'export const C = {}, FONT = {};', '../shell': 'export const Cta = 0, Shell = 0, useFrame = () => ({ side: 0, pad: { bottom: 0 } });', '../slab': 'export const Txt = 0, TYPE = {};',
   '../account/device': "export const BASE = 'https://do.test', cloud = { account: () => ({ id: it.cur.id }), heard: () => {} };" };
 registerHooks({ resolve: (s, c, go) => (FAKES[s] ? url(FAKES[s]) : go(s, c)), load: (u, c, go) => (u.endsWith('.tsx') ? { format: 'module', shortCircuit: true, source: ts.transpileModule(readFileSync(new URL(u), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText } : go(u, c)) });
-const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts'), { Live } = await import(new URL('../ui/screens/Live.tsx', import.meta.url).href), { useLiveMatch } = await import('../game/useLiveMatch.ts'), money = await import('../progress.ts');
+const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts'), { Live } = await import(new URL('../ui/screens/Live.tsx', import.meta.url).href), { useLiveMatch } = await import('../game/useLiveMatch.ts'), { useGameLoop } = await import('../game/useGameLoop.ts'), money = await import('../progress.ts');
 
 const IDS = ['A'.repeat(26), 'B'.repeat(26)], PIDS = ['A'.repeat(12), 'B'.repeat(12)], CODE = 'ABCD2345', OPEN = 1, hash = t => stateHash(t.B, t.s), toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const soon = setImmediate, idle = () => new Promise(r => soon(r)); // every promise of the server settles before the next event
@@ -246,10 +251,10 @@ const wallet = p => on(p, () => { money.reloadProfile(); return [money.profile()
 // The match screen as the app opens it on a match already on: its table, its ledger and the real useLiveMatch.ts on them.
 function screen(p) { on(p, () => {
   money.reloadProfile(); const n = p.live.now(), ref = current => ({ current }), no = () => {}, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, o = p.t, was = p.slots;
-  if (!p.game) { newGame(p, p.live.rejoined ? earned(n, vsOf(n)) : undefined); p.game.score.current = [...o.score]; } const g = p.game; g.refs ??= { table: ref({ B: o.B, ids: o.ids, rules: o.s, rec: null }), score: g.score, moving: ref(false), lining: ref(false), stepping: ref(-1), wake: ref(no), apply: ref(no) };
+  if (!p.game) { newGame(p, p.live.rejoined ? earned(n, vsOf(n)) : undefined); p.game.score.current = [...o.score]; } const g = p.game; g.refs ??= { table: ref({ B: o.B, ids: o.ids, rules: o.s, rec: null }), score: g.score, moving: ref(false), lining: ref(false), stepping: ref(-1), pre: ref([]), wake: ref(no), apply: ref(no) };
   g.refs.moving.current = !!p.anim; p.slots = g.slots; it.i = 0; try { useLiveMatch({ ...g.refs, end: g.end, net: { ...p.live, net: n }, live: n.setup, seat: n.seat, game: 9, callAll: true, shot: store, tip: store, shut: () => true, shotOf: no, payLive: payLive(p), paint: no, redraw: no }); } finally { p.slots = was; }
 }); }
-globalThis.requestAnimationFrame = () => 0; globalThis.cancelAnimationFrame = () => {};
+let frames = []; globalThis.requestAnimationFrame = f => frames.push(f); globalThis.cancelAnimationFrame = () => {};
 test('a match that ends while the app is closed or in the background pays once, and what it pays the player who stays', async () => {
   const seen = { won: 0, lost: 0, rolling: 0, before: 0 };
   for (const seed of [1, 4]) {
@@ -276,4 +281,23 @@ test('the pay so far, read from the server\'s steps, is what the table screen no
     const ps = await world(seed, { game, race, think: 1500 }); for (const p of ps) { newGame(p); mount(p, CODE); }
     await run(3_600_000, () => ps.every(p => p.game.paid.length)); for (const p of ps) { const n = p.live.now(); assert(p.game.won.own > 1, `seed ${seed}: pots`); assert.deepEqual(earned(n, vsOf(n)), p.game.won, `seed ${seed}, phone ${p.k}`); leave(p); }
   }
+});
+
+// The table screen with its real frame loop (useGameLoop.ts) and its real useLiveMatch.ts, run until the balls rest and the step is ruled. Gives the ledger.
+function rule(p, pre = []) { return on(p, () => {
+  const n = p.live.now(), ref = current => ({ current }), no = () => {}, no2 = () => false, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, was = p.slots, o = n.official, won = ref(newLedger()), cue = cueAt(n.setup, p.k);
+  const x = { table: ref({ B: o.B.map(b => ({ ...b })), ids: [...o.ids], look: newLook(o.B), rules: o.s, rec: null, push: false }), moving: ref(false), lining: ref(false), stepping: ref(-1), apply: ref(s => Object.assign(x.table.current, { rules: s, rec: null })), pre: ref(pre), won };
+  p.slots = {}; it.i = 0; frames = []; try {
+    const view = { land: true, s: 1, ox: 0, oy: 0, calm: true }, { wake } = useGameLoop({ ...x, view, where: [], map: ref(view), held: ref(false), paused: false, touch: ref(null), shot: store, tip: store, grab: ref(null), called: ref(0), at: ref(), les: ref({}), peeked: ref(false), aiCall: ref(-1), inPlay: ref({ stats: { aim: 4 }, cue }), snooker: ref(false), ended: ref(no), redraw: no, bot: no2, shut: () => true, struck: () => cue, foe: () => vsOf(n), mustCall: no2, dark: no2, tr: { k: { omen: {}, brake: {}, past: {} } }, rule: judge, stay: ref(null), own: 'house', lv: 1, S: false, vs: false, me: p.k });
+    useLiveMatch({ ...x, wake, score: ref([...o.score]), end: ref(null), net: { ...p.live, net: n }, live: n.setup, seat: p.k, game: 9, callAll: true, shot: store, tip: store, shut: () => true, shotOf: no, payLive: no, paint: no, redraw: no });
+    assert(x.table.current.rec, 'the step is struck'); for (let k = 1, t = performance.now(); x.table.current.rec; k++) { assert(k < 5000, 'never ruled'); for (const f of frames.splice(0)) f(t + k * 16); }
+  } finally { p.slots = was; } return won.current;
+}); }
+test('a shot kept from a dead network is struck again at the next start, and its pots are priced from the table it was struck on', async () => {
+  let pots = 0; for (const seed of [1, 9, 10]) for (const old of [[], [{ x: 9, y: 9, on: true }]]) { // the first table of the screen, or one with an older shot's table still noted
+    const ps = await world(seed, { race: 3, think: 5000 }), p = ps[seed % 2]; for (const x of ps) { newGame(x); mount(x, CODE); } await run(300_000, () => p.due && p.t.s.phase === 'play' && p.live.now().steps.length > 3); die(p); const n = p.made.length; await run(6000, () => p.made.length > n);
+    await run(1100); kill(p); await run(2000); assert(reopen(p)); await run(1000, () => !!p.live.now().official); const now = p.live.now(), won = rule(p, old), step = now.steps.at(-1);
+    newGame(p); ruled(p, now.official, step, play(now.setup, now.official, step)); assert.deepEqual(won, p.game.won, `seed ${seed}, ${old.length ? 'an older table' : 'no table'} noted`); pots += won.own; for (const x of ps) leave(x);
+  }
+  assert(pots > 2, `${pots} pots`);
 });
