@@ -2,7 +2,7 @@
 // table and one goal, played in three steps: watch (the reference shot plays itself), guided (its spin and power are
 // named), solo (three passes in a row). Pure TS: the screen feeds the engine's events in and draws the verdict.
 // The reference shot of every lesson is checked to pass on the engine (lessons.test.mjs), so watch never fails.
-import { type Ball, CUE, type Ev, type Shot, step, strike } from '../physics/engine.ts';
+import { type Ball, CUE, type Ev, P, type Shot, step, strike } from '../physics/engine.ts';
 import { ENDS, newRec, type Rec, record } from '../rules/rules.ts';
 import { shotTip, type Tip } from '../render/tip.ts';
 import { wrap } from '../shot/aim.ts';
@@ -42,7 +42,7 @@ export const LESSONS: Lesson[] = [
   { id: 'stun', title: 'Stun: stop the cue ball', say: 'Pot the 1 and stop the cue ball dead in the ring.', how: 'Hit a little below centre, firm. The cue ball slides into the 1 with no spin and stops.', watch: 'Dot low: the cue ball stops dead.',
     cue: [1.444, 0.558], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.799, 0.841, 0.1] }, ref: { ang: 0.63, power: 0.5, tip: { x: 0, y: -0.5, elev: 0 } } },
   { id: 'side', title: 'Side spin', say: 'Pot the 1 and bring the cue ball off the cushion into the ring.', how: 'Side spin changes the angle the cue ball takes off a cushion. Hit on the side the guide marks.', watch: 'Dot right: watch the cushion.',
-    cue: [1.4, 0.5], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.904, 0.711, 0.16] }, ref: { ang: 0.6558, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } } },
+    cue: [1.574, 0.722], balls: [[1, 1.819, 0.904]], goal: { pot: 1, pocket: 3, zone: [2.1, 0.741, 0.16] }, ref: { ang: 0.67191, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } } },
   // Banks off the y = W rail, so the cue lies away from the lesson strip in landscape.
   { id: 'bank', title: 'One-cushion banks', say: 'Bank the 1 off a lit cushion into the marked side pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.', watch: 'Watch the 1 meet the cushion.',
     cue: [0.7, 0.5176], balls: [[1, 0.76, 0.8176]], goal: { pot: 1, pocket: 4 }, ref: { ang: 1.3848, power: 0.45, tip: { x: 0, y: 0, elev: 0 } } },
@@ -124,22 +124,32 @@ export function litCushions(l: Lesson): number[] | null {
 }
 
 // What to change, read off the reference shot, which passes: toward it is never the wrong way. '' = so close to it that
-// nothing is sure.
+// nothing is sure. k = the part of the margins to ask for.
 const PW = 0.03; // the power about the reference that every lesson passes at (lessons.test.mjs)
 const off = ({ ref: { power, tip } }: Lesson, sh: Shot) => ({ p: sh.speed / CUE.maxSpeed - power, x: sh.a / CUE.tipLimit - tip.x, y: sh.b / CUE.tipLimit - tip.y });
-function fix(l: Lesson, sh?: Shot) {
+function fix(l: Lesson, sh?: Shot, k = 1) {
   if (!sh) return '';
   const { p, x, y } = off(l, sh);
-  const to = [y > 0.1 ? 'lower' : y < -0.1 ? 'higher' : '', x > 0.1 ? 'further left' : x < -0.1 ? 'further right' : '', Math.abs(p) > PW && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
+  const to = [y > 0.1 * k ? 'lower' : y < -0.1 * k ? 'higher' : '', x > 0.1 * k ? 'further left' : x < -0.1 * k ? 'further right' : '', Math.abs(p) > PW * k && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
   return to.length ? `Hit ${to.join(' and ')}.` : '';
 }
+
+// Is a pocket miss down to the aim? Side spin and power turn the ball off its line too, by about this much (radians).
+const aimed = (l: Lesson, sh: Shot) => { const { p, x } = off(l, sh); return Math.abs(wrap(sh.ang - l.ref.ang)) > 0.03 * Math.abs(x) + 0.01 * Math.abs(p); };
 
 // A pocket miss at about the right power and spin: the side and the size, in the words of the fine-aim bar, which stands
 // up in landscape (its right, or down, is a smaller angle: src/shot/aim.ts). null = the aim is not what was wrong.
 function wide(l: Lesson, sh: Shot, land: boolean) {
   const { p, x, y } = off(l, sh), d = wrap(sh.ang - l.ref.ang), far = Math.abs(d) > 0.0175; // 1 degree: 15 px of the bar
-  if (Math.abs(p) > 0.1 || Math.abs(x) > 0.15 || Math.abs(y) > 0.15 || Math.abs(d) < 0.001) return null;
+  if (Math.abs(p) > 0.1 || Math.abs(x) > 0.15 || Math.abs(y) > 0.15 || Math.abs(d) < 0.0002 || !aimed(l, sh)) return null;
   return [`The ${l.goal.pot} went ${far ? 'well' : 'just'} wide.`, `Slide the fine-aim bar ${far ? '' : 'a touch '}${d > 0 ? (land ? 'down' : 'right') : land ? 'up' : 'left'}.`] as const;
+}
+
+// The half of the table with no ball at rest, where the card of a miss goes: 0 = the half at x = 0, 1 = the other. Where
+// the balls stopped is what the player learns from. null = both halves have one.
+export function freeHalf(B: Pick<Ball, 'x' | 'on'>[]) {
+  const on = B.filter(b => b.on), m = P.L / 2;
+  return !on.length ? null : on.every(b => b.x > m) ? 0 : on.every(b => b.x < m) ? 1 : null;
 }
 
 // Did the shot pass, and if not, what to change. cue = the cue ball at rest; sh = the stroke, where the words matter;
@@ -149,13 +159,13 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot, land = fa
   // a spin lesson struck at centre ball: that comes before any other advice. A scenario is a puzzle, and keeps its spin to itself.
   const t = l.ref.tip, flat = !!sh && !sh.a && !sh.b && setsSpin(l) && !('pack' in l);
   const bad = (what: string, to: string) => no(flat ? `No spin on that one. ${what} Open the spin ball and hit ${t.y ? (t.y > 0 ? 'high' : 'low') : t.x > 0 ? 'on the right' : 'on the left'}.` : `${what} ${to}`.trim());
-  if (r.pots.some(p => !p.id) || r.off.includes(0)) return bad('The cue ball went in.', fix(l, sh) || 'Change the spin or the power.');
+  if (r.pots.some(p => !p.id) || r.off.includes(0)) return bad('The cue ball went in.', fix(l, sh) || (sh && wide(l, sh, land)?.[1]) || 'Change the spin or the power.');
   if (r.first < 0) return no('The cue ball hit nothing. Use more power, or follow the guide to the ghost ball.');
   if (g.kick && !r.kick) return no('Go off a cushion first: a kick reaches the rail before any ball.');
   if (r.first !== want) return no(`The cue ball hit the ${r.first} first. ${l.how}`);
   if (g.pot !== undefined) {
     const p = r.pots.find(q => q.id === g.pot);
-    if (!p) { const [what, to] = (sh && wide(l, sh, land)) || [`The ${g.pot} missed the pocket.`, 'Watch where the guide sends it.']; return bad(what, to); }
+    if (!p) { const [what, to] = (sh && wide(l, sh, land)) || [`The ${g.pot} missed the pocket.`, (sh && !aimed(l, sh) && (fix(l, sh) || fix(l, sh, 0.2))) || 'Watch where the guide sends it.']; return bad(what, to); }
     if (g.pocket !== undefined && p.pocket !== g.pocket) return no(`The ${g.pot} went in the wrong pocket. Aim for the marked one.`);
     const lit = litCushions(l);
     if (lit && !r.cush.some(([id, k]) => id === g.pot && lit.includes(k))) return no('Bank it off a lit cushion.');

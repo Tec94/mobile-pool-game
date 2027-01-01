@@ -4,8 +4,9 @@ import assert from 'node:assert';
 import { CUE, P, step, strike } from '../physics/engine.ts';
 import { shotTip } from '../render/tip.ts';
 import { cushions } from '../render/table.ts';
-import { guidedLine, LESSONS, lessonTable, litCushions, newLessonRec, noteLesson, readDone, setsSpin, short, soloTable, verdict } from './lessons.ts';
+import { freeHalf, guidedLine, LESSONS, lessonTable, litCushions, newLessonRec, noteLesson, readDone, setsSpin, short, soloTable, verdict } from './lessons.ts';
 import { VARIANTS } from './variants.ts';
+import { SCENARIOS } from '../scenarios/data.ts';
 import { nose } from '../rules/rules.ts';
 import { nudge } from '../shot/aim.ts';
 
@@ -100,6 +101,28 @@ assert.match(play(at('safety'), at('safety').ref.ang, 0.02, { x: 0, y: 0, elev: 
   }
   assert(n > 60, `pocket misses to check (${n})`);
 }
+{ // A scratch at the reference power and spin is down to the aim: the card turns the bar toward the reference, and says nothing of the spin or the power.
+  let n = 0;
+  for (const t of [...LESSONS.flatMap(l => [l, ...VARIANTS[l.id].map(v => ({ ...l, ...v }))]), ...SCENARIOS]) for (let d = -0.03; d < 0.031; d += 0.004) {
+    const { say } = play(t, t.ref.ang + d, t.ref.power, t.ref.tip);
+    if (!/cue ball went in/.test(say)) continue;
+    n++; assert.match(say, d > 0 ? /^The cue ball went in\. Slide the fine-aim bar (a touch )?right\.$/ : /^The cue ball went in\. Slide the fine-aim bar (a touch )?left\.$/, `${t.id} ${d.toFixed(3)}`);
+  }
+  assert(n > 40, `scratches to check (${n})`);
+}
+{ // A pocket miss on the reference aim is down to the spin or the power: the card names that control, not the aim.
+  const spin = { x: 0, y: 0, p: 0 };
+  for (const t of LESSONS.filter(l => l.goal.pot).flatMap(l => [l, ...VARIANTS[l.id].map(v => ({ ...l, ...v }))])) for (const [k, d] of [['x', 0.3], ['x', -0.3], ['y', 0.4], ['y', -0.4], ['p', 0.3], ['p', -0.2]]) {
+    const { ang, power, tip } = t.ref, to = { ...tip, [k]: (tip[k] ?? 0) + d }, { say } = play(t, ang, k === 'p' ? power + d : power, k === 'p' ? tip : to);
+    if (Math.hypot(to.x, to.y) > 1 || !/^The \d .*(missed the pocket|wide)/.test(say)) continue;
+    spin[k]++; assert.match(say, { x: d > 0 ? /Hit further left\.$/ : /Hit further right\.$/, y: d > 0 ? /Hit lower\.$/ : /Hit higher\.$/, p: d > 0 ? /Hit softer\.$/ : /Hit harder\.$/ }[k], `${t.id} ${k} ${d}`);
+  }
+  assert(spin.x > 20 && spin.p > 3, `misses to check (${JSON.stringify(spin)})`);
+}
+{ // The card of a miss goes to the half of the table with no ball at rest (0 = the half at x = 0); a potted ball does not count.
+  const b = (x, on = true) => ({ x, on }), L = P.L;
+  assert.deepStrictEqual([[b(0.1 * L), b(0.4 * L)], [b(0.6 * L), b(0.9 * L)], [b(0.1 * L), b(0.9 * L)], [b(0.1 * L), b(0.9 * L, false)], [b(0.5 * L)], [b(0.9 * L, false)]].map(freeHalf), [1, 0, null, 1, null, null]);
+}
 // A spin lesson struck at centre ball: the card says so before anything else, and where to hit.
 for (const [id, where] of [['follow', 'high'], ['draw', 'low'], ['stun', 'low'], ['side', 'on the right'], ['position', 'low']]) {
   const l = at(id), flat = { x: 0, y: 0, elev: 0 }, says = [0, 0.02, 0.15, -0.15].flatMap(d => [0.3, 0.6, 0.9].map(p => play(l, l.ref.ang + d, p, flat))).filter(v => !v.ok && !/hit nothing|hit the 2|wrong pocket/.test(v.say));
@@ -107,10 +130,10 @@ for (const [id, where] of [['follow', 'high'], ['draw', 'low'], ['stun', 'low'],
   for (const { say } of says) assert(say.startsWith('No spin on that one. The ') && say.endsWith(`. Open the spin ball and hit ${where}.`), `${id}: ${say}`);
 }
 assert.doesNotMatch(play(at('power'), at('power').ref.ang, 0.9, { x: 0, y: 0, elev: 0 }).say, /spin/, 'power: no spin to ask for');
-{ // Follow needs its top spin: a centre-ball hit passes none of its tables, at any power.
-  const l = at('follow'), easy = [];
-  for (const t of [l, ...VARIANTS.follow.map(v => ({ ...l, ...v }))]) for (let p = 0.1; p < 1.01; p += 0.05) for (let d = -0.006; d < 0.007; d += 0.002) if (play(t, t.ref.ang + d, p, { x: 0, y: 0, elev: 0 }).ok) easy.push(`${t.cue} at ${p.toFixed(2)}`);
-  assert.deepStrictEqual(easy, [], 'follow: passed with no top spin');
+for (const id of ['follow', 'side']) { // Follow and Side spin need their spin: a centre-ball hit passes none of their tables, at any power.
+  const l = at(id), easy = [];
+  for (const t of [l, ...VARIANTS[id].map(v => ({ ...l, ...v }))]) for (let p = 0.1; p < 1.01; p += 0.05) for (let d = -0.006; d < 0.007; d += 0.002) if (play(t, t.ref.ang + d, p, { x: 0, y: 0, elev: 0 }).ok) easy.push(`${t.cue} at ${p.toFixed(2)}`);
+  assert.deepStrictEqual(easy, [], `${id}: passed with no spin`);
 }
 { // Guided: a spin lesson has the player set the dot, and the line says where. The dot and the power the line names pass
   // with room for a thumb: the dot within 0.1 of the limit either way, on the reference aim.

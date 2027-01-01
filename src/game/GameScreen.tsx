@@ -15,9 +15,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ball, breakSpot, CUE, HOLES, P, rack, Shot, strike } from '../physics/engine';
 import { newLook } from '../render/balls';
 import { shotLayout } from '../render/cue';
-import { drawTable, onTable, toScreen, toTable } from '../render/table';
+import { drawTable, onTable, RAIL, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip, tipOf } from '../render/tip';
-import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, setsSpin, short, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
+import { freeHalf, type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, setsSpin, short, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
 import { type Player, choose, handCue, hooked, judge, legalFirst, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
 import { type Move, type Safeties } from '../ai/turn';
 import { hustler, matchFeats, newLedger, newRack, noteHook, online, type Pay, rackOver, settle, type Settled, timedOut, type Vs } from '../progress/pay';
@@ -497,7 +497,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     const was = les.current.stage; // a try on the same table keeps the aim of the last try; after watch or on a new table it starts fresh
     const prev = at.current; at.current = to === 'solo' && !S ? soloTable(L!, prev) : L!;
     table.current = newLesson(at.current); moving.current = false; setSaid(null); les.current = { ...les.current, stage: to, said: null }; setStage(to);
-    tip.set(to === 'solo' || (to === 'guided' && setsSpin(L!)) ? LEVEL : L!.ref.tip);
+    const sets = to === 'guided' && setsSpin(L!); // a retry puts the dot back where the last stroke had it: "Hit higher" is measured from there
+    tip.set(sets && was === 'guided' && last.current ? tipOf(last.current, cue) : to === 'solo' || sets ? LEVEL : L!.ref.tip);
     shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was !== 'watch' && at.current === prev ? shot.get().aim : to === 'guided' && L!.id !== 'aim' ? L!.ref.ang : nearest(table.current.B), power: 0, fine: false, locked: false });
     paint(); redraw();
   };
@@ -568,9 +569,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
-  // A miss in portrait: the card goes to the half of the table with no ball at rest, when there is one. Where the balls stopped is what the player learns from.
-  const rested = !view.land && said && !said.ok ? table.current.B.filter(b => b.on) : [], half = P.L / 2 * view.s;
-  const halfAt = rested.length > 0 && (rested.every(b => b.x < P.L / 2) ? { top: view.oy, height: half } : rested.every(b => b.x > P.L / 2) && { top: view.oy + half, height: half });
+  // A miss: the card goes to the half of the table with no ball at rest, when there is one. In landscape it is as narrow as that half and its rail, too narrow on the smallest phones.
+  const spare = said && !said.ok ? freeHalf(table.current.B) : null, half = P.L / 2 * view.s, rim = RAIL * view.s;
+  const halfAt = spare !== null && (!view.land ? { top: view.oy + (1 - spare) * half, height: half } : half + rim > 220 && { left: view.ox + (spare ? half : -rim), width: half + rim, top: view.oy, height: P.W * view.s, padding: 4 });
   const wideSaid = view.land && !!said && (!!said.drops?.length || (!!S && said.ok)); // a cleared scenario, or any drops, in landscape: low, its three keys in one row, clear of the strip above the table
   // The pay's chips under the card's title, or beside it on the wide card: a 320 pt tall window has no room for a line more.
   const chips = !!said?.pay?.length && <Rewards drops={said.pay} />;
@@ -663,7 +664,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
             <View style={styles.cardSay}>{!wideSaid && chips}<Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{said.say}</Text></View>
             {!!said.drops?.length && <View style={styles.tiles}><DropsRow drops={said.drops} size={68} /></View>}
             {/* on the wide card, or with a miss's long line, the buttons share rows in landscape: one each does not fit a 393 pt phone */}
-            <View style={[styles.cardActs, (wideSaid || (view.land && !!S && !said.ok)) && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
+            <View style={[styles.cardActs, (wideSaid || (view.land && !said.ok && (!!S || !!halfAt))) && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
               : <><Act paint={CREAM} label="Retry" onPress={() => reset('solo')} /><Act label={exit} onPress={onQuit} /></>
               : stage === 'watch' ? <><Act paint={CREAM} label="Try it" onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label={`Next: ${short(LESSONS[n + 1])}`} onPress={onNext} />}<Act label={exit} onPress={onQuit} /></>
