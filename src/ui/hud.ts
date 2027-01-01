@@ -12,9 +12,9 @@ export interface Plate { name: string; on: boolean; text: string; warn: boolean;
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 // fouls = the fouls in a row on each side under the three-fouls rule of an 8-ball sheet (career/sheet.ts memo): the rack
-// goes on the third, so the label warns at two.
-export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[]): Plate[] {
-  const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) });
+// goes on the third, so the label warns at two. down = the balls that fell in the shot in play: only their pips know of it before the ruling.
+export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[], down: number[] = []): Plate[] {
+  const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) || down.includes(id) });
   return [0, 1].map(p => {
     const name = names[p], on = s.turn === p, n = fouls?.[p] ?? 0, warn = s.game === 9 && s.fouls[p] === 2;
     let text = '', pips: Pip[] = [];
@@ -23,7 +23,7 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
     else if (s.solids < 0) text = 'Open table';
     else {
       pips = (s.solids === p ? range(1, 7) : range(9, 15)).map(pip);
-      if (pips.every(q => q.gone)) { pips = [pip(8)]; text = 'On the 8'; }
+      if (!pips.some(q => s.balls.includes(q.id))) { pips = [pip(8)]; text = 'On the 8'; }
     }
     const left = pips.length ? `${s.solids === p ? 'solids' : 'stripes'}, ${pips.filter(q => !q.gone).length} left` : '';
     const row = n && `${n} ${n > 1 ? 'fouls' : 'foul'} in a row${n >= 2 ? ', the next loses the rack' : ''}`;
@@ -32,7 +32,7 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
 }
 
 // 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
-export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id), next: id === lowest(s) })) : []);
+export const strip = (s: State, down: number[] = []) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id) || down.includes(id), next: id === lowest(s) })) : []);
 
 // A side's name and its verb, as the cards say it: "You win", "Dez wins".
 export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;

@@ -48,9 +48,11 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // trick = the state of the player's cue trick, after the player's name: its uses left as pips, or a short word
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
+// down = the balls that fell in the shot in play (hud.ts plates), read at each draw; drop = the frame loop draws this HUD again, alone, as one falls.
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
-  const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, down, drop, rule, band, came, mine, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; down: () => number[]; drop: RefObject<() => void>; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
+  const [, draw] = useReducer((n: number) => n + 1, 0); useEffect(() => { drop.current = draw; return () => { drop.current = () => {}; }; }, []);
+  const [a, b] = plates(rules, names, fouls, down()), nine = strip(rules, down()), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: in
   // its band under the table (band: cue.ts shotLayout), or with none over the foot rail, between the corner pockets.
   // 9-ball: both players share the balls, so the strip sits under the seam of the two plates. Landscape: that is the

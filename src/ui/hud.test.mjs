@@ -36,6 +36,13 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');
   ok('three-fouls counter');
 }
+{ // a ball that fell in the shot in play: its pip goes hollow at once, and nothing else moves before the ruling
+  const s = play8({ solids: 0, balls: [3, 8, 9, 10], turn: 0 }), now = plates(s, undefined, undefined, [3, 9]), was = plates(s), nine = { ...newGame(9), phase: 'play', balls: [3, 5, 9] };
+  eq(now.map(p => p.pips.filter(q => !q.gone).map(q => q.id)), [[], [10]], 'the 3 and the 9 are hollow');
+  eq(now.map(p => [p.on, p.text, p.pips.length]), was.map(p => [p.on, p.text, p.pips.length]), 'the last ball of a group does not put its player on the 8 yet');
+  eq(strip(nine, [3]).map(q => [q.gone, q.next]), strip(nine).map(q => [q.gone || q.id === 3, q.next]), '9-ball: the 3 is hollow, and still marked as the ball to hit');
+  ok('pips of the shot in play');
+}
 { // 9-ball plates and strip
   const s = { ...newGame(9), phase: 'play', balls: [2, 4, 5, 6, 7, 8, 9], fouls: [0, 2], turn: 1 };
   const [a, b] = plates(s);

@@ -47,7 +47,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // where = the layout (view.land, s, ox, oy): a change ends a drag (touch) and paints the table again.
 // me = the player's seat in a match that pays (0 against the AI, their seat in a live match): its shots pay, and its
 // guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it);
-// peek = the same of a shot still in play, which changes nothing.
+// peek = the same of a shot still in play, which changes nothing. drop = the HUD draws a potted ball's pip hollow.
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
@@ -63,7 +63,7 @@ export interface LoopCtx {
   lining: RefObject<boolean>; aiCall: RefObject<number>; inPlay: RefObject<{ stats: { aim: number }; cue: Cue }>; pre: RefObject<Ball[]>; won: RefObject<Ledger>; snooker: RefObject<boolean>;
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
-  tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; peek: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
+  tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; peek: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; drop: RefObject<() => void>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[]; replay?: Replay; ran?: () => void; level?: Level; go?: (B: Ball[], ev: Ev[]) => boolean; pieces?: Piece[]; pick?: Piece; bad?: number[][] }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
@@ -71,7 +71,7 @@ export interface LoopCtx {
   coil?: () => boolean; // the AI plays the Coil (Juno's curve, #332): her raised line-up's guide pays the Coil's price too
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, peek, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, peek, stay, drop, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
   const cueNow = useRef({ own, pen }); cueNow.current = { own, pen }; // the loop runs from the first render's functions, and a Workshop table can change cues when its goal does
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
@@ -205,6 +205,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
             const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
             f.tone = L ? goalTone(L, rec as LessonRec, p, B[0]) : run ? (p.id ? undefined : 'bad') : potTone(s, rec, p, me < 0 || s.turn === me, (s, r) => peek(s, r, pushOut));
+            if (p.id && !L && !run && (s.game === 9 || s.solids >= 0)) setTimeout(() => drop.current(), lead); // an open table shows no pips
             if (f.tone === 'bad' && !L && !run) alarm(rec, peek(s, rec, pushOut), lead);
             const once = rec as Rec & { felt?: boolean }; if (f.tone === 'good' && !L && !once.felt) { once.felt = true; setTimeout(() => feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)), lead); } // the first good pot of a shot, with its frame; a lesson buzzes at its verdict
           }
