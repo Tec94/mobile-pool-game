@@ -76,10 +76,10 @@ export function Key({ label, name, on, off, onPress, icon, fill }: { label: stri
 }
 
 // A radio group of keys. label = the group's name for a screen reader; show = an optional small label in front;
-// fill = the keys share the group's width evenly; 'snug' = by their text, on one line.
-export function Keys<T>({ label, show, value, pick, options, fill }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean | 'snug' }) {
+// fill = the keys share the group's width evenly; 'snug' = by their text, on one line. gap = the room between the keys.
+export function Keys<T>({ label, show, value, pick, options, fill, gap = 4 }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean | 'snug'; gap?: number }) {
   return (
-    <View style={[styles.keys, fill === 'snug' && { flexWrap: 'nowrap' }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={[styles.keys, fill === 'snug' && { flexWrap: 'nowrap' }, { columnGap: gap }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {show && <Txt style={styles.keyLabel}>{show}</Txt>}
       {options.map(([text, v, name]) => <Key key={text} label={text} name={name} on={v === value} onPress={() => pick(v)} fill={fill} />)}
     </View>
@@ -144,7 +144,7 @@ export const TYPE = StyleSheet.create({
 const styles = StyleSheet.create({
   key: { height: 34, paddingHorizontal: 8, minWidth: 36, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', flexGrow: 0 },
   keyText: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 8, flexShrink: 1, maxWidth: '100%' },
+  keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8, flexShrink: 1, maxWidth: '100%' },
   keyLabel: { fontFamily: FONT.bold, fontSize: 11, color: C.chalk, opacity: 0.7, marginRight: 4, marginBottom: 3 }, // centred on the key face, not face and lip
   chip: { minHeight: 26, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }, // centred: the 30 pt back chip's glyph overflows its padding evenly
   chipText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
