@@ -9,10 +9,10 @@ import { VARIANTS } from './variants.ts';
 import { nose } from '../rules/rules.ts';
 
 const play = (l, ang, power, tip) => {
-  const { B, ids } = lessonTable(l), r = newLessonRec(), ev = [];
-  strike(B[0], { ang, speed: power * CUE.maxSpeed, ...shotTip(tip) });
+  const { B, ids } = lessonTable(l), r = newLessonRec(), ev = [], sh = { ang, speed: power * CUE.maxSpeed, ...shotTip(tip) };
+  strike(B[0], sh);
   for (let i = 0; i < 40000; i++) { ev.length = 0; const mv = step(B, ev); noteLesson(r, ev, B, ids); if (!mv) break; }
-  return verdict(l, r, B[0]);
+  return verdict(l, r, B[0], sh);
 };
 const at = id => LESSONS.find(l => l.id === id);
 
@@ -68,6 +68,18 @@ assert.match(play(at('safety'), at('safety').ref.ang, 0.02, { x: 0, y: 0, elev: 
     let t = soloTable(l);
     for (let i = 0; i < 20; i++) { const u = soloTable(l, t); assert.notStrictEqual(u, t, `${l.id}: two solo shots in a row on one table`); t = u; }
   }
+}
+{ // A miss never sends the player the wrong way: on each ring table, over the power and the spin, a card asks for more
+  // power only when the shot had less than the reference, and for less only when it had more. The spin the same.
+  const wrong = []; let told = 0;
+  for (const l of LESSONS.filter(l => l.goal.zone)) for (const t of [l, ...VARIANTS[l.id].map(v => ({ ...l, ...v }))]) for (const off of [0, 0.3, -0.3]) for (let p = 0.1; p < 1.01; p += 0.1) {
+    const y = Math.max(-1, Math.min(1, t.ref.tip.y + off)), { ok, say } = play(t, t.ref.ang, p, { ...t.ref.tip, y }), d = p - t.ref.power, dy = y - t.ref.tip.y;
+    if (ok) continue;
+    if (/stopped short|harder|firmer|more power|ran past|softer|less power|higher|lower/i.test(say)) told++;
+    if ((d > 0.001 && /stopped short|harder|firmer|more power/i.test(say)) || (d < -0.001 && /ran past|softer|less power/i.test(say)) || (dy > -0.1 && /higher/.test(say)) || (dy < 0.1 && /lower/.test(say))) wrong.push(`${l.id} ${p.toFixed(1)} ${off}: ${say}`);
+  }
+  assert(told > 300, `the sweep has misses that say what to change (${told})`);
+  assert.deepStrictEqual(wrong, [], `${wrong.length} of ${told} misses point the wrong way`);
 }
 console.log('lessons: all checks passed');
 {

@@ -2,7 +2,7 @@
 // table and one goal, played in three steps: watch (the reference shot plays itself), guided (its spin and power are
 // set and named), solo (three passes in a row). Pure TS: the screen feeds the engine's events in and draws the verdict.
 // The reference shot of every lesson is checked to pass on the engine (lessons.test.mjs), so watch never fails.
-import { type Ball, CUE, type Ev, step, strike } from '../physics/engine.ts';
+import { type Ball, CUE, type Ev, type Shot, step, strike } from '../physics/engine.ts';
 import { ENDS, newRec, type Rec, record } from '../rules/rules.ts';
 import { shotTip, type Tip } from '../render/tip.ts';
 import { VARIANTS } from './variants.ts';
@@ -22,7 +22,6 @@ export interface Lesson {
   cue: [number, number]; balls: [number, number, number][]; // cue ball, and [number, x, y] of each object ball
   goal: Goal;
   ref: { ang: number; power: number; tip: Tip }; // the reference shot: aim in radians, power 0 to 1 of the cue's top speed
-  short?: string; long?: string; // what to change when the cue ball stops before the ring, or runs past it
 }
 export type Stage = 'watch' | 'guided' | 'solo';
 export const SOLO_RUN = 3; // passes in a row that finish a lesson
@@ -33,20 +32,15 @@ export const LESSONS: Lesson[] = [
   { id: 'aim', title: 'Aim and the ghost ball', say: 'Pot the 1 in the marked corner.', how: 'Aim the cue ball at the ghost ball the guide draws, the spot it must reach to send the 1 in.',
     cue: [1.0, 0.45], balls: [[1, 1.8, 0.8]], goal: { pot: 1, pocket: 3 }, ref: { ang: 0.398, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'power', title: 'Power control', say: 'Pot the 1 and stop the cue ball in the ring.', how: 'Soft power. Watch the rail: the cue ball only has to roll as far as the ring.',
-    cue: [0.9, 0.56], balls: [[1, 1.7, 0.9]], goal: { pot: 1, pocket: 3, zone: [1.971, 1.079, 0.16] }, ref: { ang: 0.4067, power: 0.3, tip: { x: 0, y: 0, elev: 0 } },
-    short: 'Use a little more power.', long: 'Use a little less power.' },
+    cue: [0.9, 0.56], balls: [[1, 1.7, 0.9]], goal: { pot: 1, pocket: 3, zone: [1.971, 1.079, 0.16] }, ref: { ang: 0.4067, power: 0.3, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'follow', title: 'Follow: top spin', say: 'Pot the 1 and follow the cue ball into the ring.', how: 'Hit high on the cue ball. Top spin keeps it rolling forward after the hit.',
-    cue: [1.0, 0.4], balls: [[1, 1.7, 0.85]], goal: { pot: 1, pocket: 3, zone: [2.148, 0.743, 0.16] }, ref: { ang: 0.5822, power: 0.45, tip: { x: 0, y: 0.6, elev: 0 } },
-    short: 'Hit higher on the cue ball, or a little harder.', long: 'Hit a little softer, or less high.' },
+    cue: [1.0, 0.4], balls: [[1, 1.7, 0.85]], goal: { pot: 1, pocket: 3, zone: [2.148, 0.743, 0.16] }, ref: { ang: 0.5822, power: 0.45, tip: { x: 0, y: 0.6, elev: 0 } } },
   { id: 'draw', title: 'Draw: back spin', say: 'Pot the 1 and draw the cue ball back into the ring.', how: 'Hit low on the cue ball with firm power. Softer and the back spin wears off before the cue ball arrives.',
-    cue: [1.0, 0.4], balls: [[1, 1.7, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.65, 1.035, 0.16] }, ref: { ang: 0.584, power: 0.6, tip: { x: 0, y: -0.7, elev: 0 } },
-    short: 'Hit lower on the cue ball, or harder.', long: 'Hit softer, or less low.' },
+    cue: [1.0, 0.4], balls: [[1, 1.7, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.65, 1.035, 0.16] }, ref: { ang: 0.584, power: 0.6, tip: { x: 0, y: -0.7, elev: 0 } } },
   { id: 'stun', title: 'Stun: stop the cue ball', say: 'Pot the 1 and stop the cue ball dead in the ring.', how: 'Hit a little below centre, firm. The cue ball slides into the 1 with no spin and stops.',
-    cue: [1.444, 0.558], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.799, 0.841, 0.1] }, ref: { ang: 0.63, power: 0.5, tip: { x: 0, y: -0.5, elev: 0 } },
-    short: 'Hit a little lower, or firmer.', long: 'If it rolled on, hit lower. If it drew back, hit nearer the centre.' },
+    cue: [1.444, 0.558], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.799, 0.841, 0.1] }, ref: { ang: 0.63, power: 0.5, tip: { x: 0, y: -0.5, elev: 0 } } },
   { id: 'side', title: 'Side spin', say: 'Pot the 1 and bring the cue ball off the cushion into the ring.', how: 'Side spin changes the angle the cue ball takes off a cushion. Hit on the side the guide marks.',
-    cue: [1.4, 0.5], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.904, 0.711, 0.16] }, ref: { ang: 0.6558, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } },
-    short: 'More side, or a little more power.', long: 'Less side, or a little less power.' },
+    cue: [1.4, 0.5], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.904, 0.711, 0.16] }, ref: { ang: 0.6558, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } } },
   // Banks off the y = W rail, so the cue lies away from the lesson strip in landscape.
   { id: 'bank', title: 'One-cushion banks', say: 'Bank the 1 off a lit cushion into the marked side pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.',
     cue: [0.7, 0.5176], balls: [[1, 0.76, 0.8176]], goal: { pot: 1, pocket: 4 }, ref: { ang: 1.3848, power: 0.45, tip: { x: 0, y: 0, elev: 0 } } },
@@ -55,11 +49,9 @@ export const LESSONS: Lesson[] = [
   { id: 'combo', title: 'Combos', say: 'Hit the 1 into the 2 and pot the 2.', how: 'Find the ghost ball for the 2 first, then send the 1 to that spot.',
     cue: [1.2, 0.5], balls: [[1, 1.853, 0.85], [2, 1.95, 0.92]], goal: { first: 1, pot: 2, pocket: 3 }, ref: { ang: 0.475, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'position', title: 'Position play', say: 'Pot the 1 and leave the cue ball in the ring for the 2.', how: 'Pick where the cue ball must stop before the shot, then choose spin and power to get there.',
-    cue: [0.8, 0.5], balls: [[1, 1.75, 0.95], [2, 1.2, 0.2]], goal: { pot: 1, pocket: 3, zone: [2.025, 0.901, 0.16] }, ref: { ang: 0.4524, power: 0.5, tip: { x: 0, y: -0.4, elev: 0 } },
-    short: 'More power, or more draw.', long: 'Less power.' },
+    cue: [0.8, 0.5], balls: [[1, 1.75, 0.95], [2, 1.2, 0.2]], goal: { pot: 1, pocket: 3, zone: [2.025, 0.901, 0.16] }, ref: { ang: 0.4524, power: 0.5, tip: { x: 0, y: -0.4, elev: 0 } } },
   { id: 'safety', title: 'Safeties', say: 'Hit the 1 softly, pot nothing, and hide the cue ball in the ring behind the 2.', how: 'A safety still needs a ball to reach a cushion after the hit. Soft power, thin hit.',
-    cue: [0.6, 0.5], balls: [[1, 1.6, 0.9], [2, 1.75, 0.35]], goal: { first: 1, safe: true, zone: [1.998, 0.626, 0.16] }, ref: { ang: 0.3556, power: 0.3, tip: { x: 0, y: 0, elev: 0 } },
-    short: 'Use a little more power.', long: 'Use a little less power.' },
+    cue: [0.6, 0.5], balls: [[1, 1.6, 0.9], [2, 1.75, 0.35]], goal: { first: 1, safe: true, zone: [1.998, 0.626, 0.16] }, ref: { ang: 0.3556, power: 0.3, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'jump', title: 'Jump shots', say: 'Jump the cue ball over the 2 and hit the 1 first.', how: 'Raise the back of the cue into the jump zone and hit hard. The cue ball hops over the 2.',
     cue: [0.9, 0.56], balls: [[2, 1.12, 0.56], [1, 1.6, 0.56]], goal: { first: 1 }, ref: { ang: 0, power: 0.9, tip: { x: 0, y: 0, elev: 40 } } },
   { id: 'masse', title: 'Massé: curve the cue ball', say: 'Curve the cue ball around the 2 to hit the 1 first.', how: 'Raise the cue into the massé zone and hit to one side of the cue ball. It curves toward that side.',
@@ -82,14 +74,16 @@ export function soloTable(l: Lesson, last?: Lesson, rnd = Math.random): Lesson {
 }
 
 // The record of a lesson shot: the rules' record (its cush says which cushions each ball touched), whether the cue ball
-// reached a cushion before any ball (a kick), and where the cue ball was when it first hit a ball.
-export type LessonRec = Rec & { kick: boolean; hit: [number, number] | null };
-export const newLessonRec = (): LessonRec => ({ ...newRec(), kick: false, hit: null });
+// reached a cushion before any ball (a kick), where the cue ball was when it first hit a ball, and the furthest it got
+// from there, squared.
+export type LessonRec = Rec & { kick: boolean; hit: [number, number] | null; far: number };
+export const newLessonRec = (): LessonRec => ({ ...newRec(), kick: false, hit: null, far: 0 });
 export function noteLesson(r: LessonRec, ev: Ev[], B: Ball[], ids: number[]) {
   for (const e of ev) {
     if (e.t === 'rail' && !ids[e.a] && !r.hit) r.kick = true; // r.first is only set by record() below
     if (e.t === 'bb' && !ids[e.a] && !r.hit) r.hit = [B[0].x, B[0].y];
   }
+  if (r.hit) { const dx = B[0].x - r.hit[0], dy = B[0].y - r.hit[1]; r.far = Math.max(r.far, dx * dx + dy * dy); }
   record(r, ev, B, ids);
 }
 
@@ -115,10 +109,20 @@ export function litCushions(l: Lesson): number[] | null {
   return LIT.get(l)!;
 }
 
-// Did the shot pass, and if not, what to change. cue = the cue ball at rest.
-export function verdict(l: Lesson, r: LessonRec, cue: Ball): { ok: boolean; say: string } {
+// What to change, read off the reference shot, which passes: toward it is never the wrong way. '' = so close to it that
+// nothing is sure.
+const PW = 0.03; // the power about the reference that every lesson passes at (lessons.test.mjs)
+function fix({ ref: { power, tip } }: Lesson, sh?: Shot) {
+  if (!sh) return '';
+  const p = sh.speed / CUE.maxSpeed - power, x = sh.a / CUE.tipLimit - tip.x, y = sh.b / CUE.tipLimit - tip.y;
+  const to = [y > 0.1 ? 'lower' : y < -0.1 ? 'higher' : '', x > 0.1 ? 'further left' : x < -0.1 ? 'further right' : '', Math.abs(p) > PW && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
+  return to.length ? ` Hit ${to.join(' and ')}.` : '';
+}
+
+// Did the shot pass, and if not, what to change. cue = the cue ball at rest; sh = the stroke, where the words matter.
+export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: boolean; say: string } {
   const g = l.goal, want = g.first ?? g.pot ?? -1, no = (say: string) => ({ ok: false, say });
-  if (r.pots.some(p => !p.id) || r.off.includes(0)) return no(`The cue ball went in. ${l.long ?? 'Change the spin or the power.'}`);
+  if (r.pots.some(p => !p.id) || r.off.includes(0)) return no(`The cue ball went in.${fix(l, sh) || ' Change the spin or the power.'}`);
   if (r.first < 0) return no('The cue ball hit nothing. Use more power, or follow the guide to the ghost ball.');
   if (g.kick && !r.kick) return no('Go off a cushion first: a kick reaches the rail before any ball.');
   if (r.first !== want) return no(`The cue ball hit the ${r.first} first. ${l.how}`);
@@ -132,12 +136,14 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball): { ok: boolean; say:
   if (g.safe && r.pots.length) return no('A ball went in. A safety leaves the balls on the table.');
   if (g.safe && !r.railAfter) return no('No ball reached a cushion after the hit: that is a foul. A touch more power.');
   if (g.zone) {
-    // short or long is measured along the line from the hit to the ring: a draw comes back toward the shooter. Squared
-    // lengths, no square root: the board replay (src/online/clear.ts) judges with this, and uses only exact maths.
+    // short or past: did the cue ball get as far from the hit as the ring. One that went through and came back is past.
+    // Squared lengths, no square root: the board replay (src/online/clear.ts) judges with this, and uses only exact maths.
     const [zx, zy, zr] = g.zone, [hx, hy] = r.hit ?? l.cue, ux = zx - hx, uy = zy - hy, dx = cue.x - zx, dy = cue.y - zy;
-    const along = (cue.x - hx) * ux + (cue.y - hy) * uy; // the distance along times the line's length
-    if (dx * dx + dy * dy > zr * zr) return no(along < 0 ? `The cue ball went the wrong way. ${l.how}`
-      : along < ux * ux + uy * uy ? `The cue ball stopped short of the ring. ${l.short ?? ''}`.trim() : `The cue ball ran past the ring. ${l.long ?? ''}`.trim());
+    const back = (cue.x - hx) * ux + (cue.y - hy) * uy < 0; // on a shot too hard it came back off a cushion
+    const past = r.far >= ux * ux + uy * uy, p = sh ? sh.speed / CUE.maxSpeed - l.ref.power : 0;
+    if (dx * dx + dy * dy > zr * zr) return no(back && p <= PW ? `The cue ball went the wrong way.${fix(l, sh) || ` ${l.how}`}`
+      // "short" on a shot too hard, or "past" on one too soft, would say the opposite of what to change
+      : `The cue ball ${(past ? p < -PW : p > PW) ? 'missed' : past ? 'ran past' : 'stopped short of'} the ring.${fix(l, sh)}`);
   }
   return { ok: true, say: 'That is the shot.' };
 }

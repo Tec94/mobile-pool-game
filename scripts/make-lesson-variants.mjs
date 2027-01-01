@@ -62,8 +62,7 @@ function variant(l, base) {
   // what lessons.test.mjs asks of every lesson
   if (![0, -0.002, 0.002].every(d => play(v, v.ref.ang + d).ok) || ![-0.03, 0.03].every(d => play(v, v.ref.ang, v.ref.power + d).ok)) return null;
   if (base !== null && level(v) > base) return null;
-  const { short, long, ...keep } = v; // a variant carries only what differs from its lesson
-  return { cue: keep.cue, balls: keep.balls, goal: keep.goal, ref: keep.ref };
+  return { cue: v.cue, balls: v.balls, goal: v.goal, ref: v.ref }; // a variant carries only what differs from its lesson
 }
 
 const out = {};
