@@ -153,6 +153,8 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     let was = performance.now();
     let dead = false, beat = false; // beat = the marks moved last turn: one more picture shows them at rest
     const busy = () => { const rp = run?.current.replay; return rp ? !held.current && rolls(rp) : moving.current || table.current.look.fx.length > 0; }; // effects (a ball falling into a pocket) outlive the last moving ball; the pause card holds a replay, not a shot
+    // The Warning of a foul, once a shot: on the frame that makes it, or at the ruling when only that can tell (no rail, no ball hit). wait = ms to that frame.
+    const alarm = (r: Rec & { warned?: boolean }, n: State, wait = 0) => { if (!warns(n) || r.warned) return; r.warned = true; setTimeout(() => feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)), wait); };
     const tick = (t: number) => {
       raf = 0; if (dead) return;
       const { B, ids, look, rules: s, rec, push: pushOut } = table.current;
@@ -199,10 +201,11 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), lead);
-          if (rec && unhit && rec.first >= 0 && !L && !run && !pushOut && !legalFirst(s, rec.first)) look.fx.push({ t: 'bad', i: ids.indexOf(rec.first), age: 0, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }); // the foul, on the frame it is made
+          if (rec && unhit && rec.first >= 0 && !L && !run && !pushOut && !legalFirst(s, rec.first)) { look.fx.push({ t: 'bad', i: ids.indexOf(rec.first), age: 0, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }); alarm(rec, peek(s, rec, pushOut), lead); } // the foul, on the frame it is made
           if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
             const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
             f.tone = L ? goalTone(L, rec as LessonRec, p, B[0]) : run ? (p.id ? undefined : 'bad') : potTone(s, rec, p, me < 0 || s.turn === me, (s, r) => peek(s, r, pushOut));
+            if (f.tone === 'bad' && !L && !run) alarm(rec, peek(s, rec, pushOut), lead);
             const once = rec as Rec & { felt?: boolean }; if (f.tone === 'good' && !L && !once.felt) { once.felt = true; setTimeout(() => feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)), lead); } // the first good pot of a shot, with its frame; a lesson buzzes at its verdict
           }
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
@@ -225,7 +228,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             noteShot(won.current, p, fouled(next), s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me, next.phase !== 'over' && next.turn !== me);
           } else if (me >= 0) won.current.theirs = (won.current.theirs ?? 0) + rec.pots.filter(p => p.id).length; // the opponent's pots, for a 9-ball margin
           // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
-          if (warns(next)) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+          alarm(rec, next);
           tr.k.brake.live = false; tr.k.brake.frames = []; // the braked shot is over, tapped or not
           const ask = hind && s.turn === 0 && tr.k.past.was ? hindsight(next, 0) : 'no';
           if (ask === 'keep') tr.k.past.was!.kept = true; else if (ask === 'no') tr.k.past.was = null;
