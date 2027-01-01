@@ -43,7 +43,7 @@ const SPOTS: [Sheet, Sheet, Sheet] = [{ sides: [{ race: 1 }, { race: 2 }], break
 const WEIGHT: StageDef['goals'] = ['Win with the full spot', 'Win with half the spot', 'Win even'];
 // Chapter 1 calls the 8 only, as a new player's first match does (App.tsx FIRST).
 export const STAGES: StageDef[] = [
-  { id: 'garage-1', type: 'match', name: 'First Rack', line: 'Benji missed. Two balls and the 8 to go. Your shot.', goals: [GARAGE[0], GARAGE[1], 'Win without a miss'],
+  { id: 'garage-1', type: 'match', name: 'First Rack', line: 'Benji missed: two balls, then the 8.', goals: [GARAGE[0], GARAGE[1], 'Win without a miss'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank', star3: 'nomiss', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', from: 'first-rack' } } },
   // Targets are first values, tuned in the content tickets (SPEC "Stage table").
   { id: 'garage-2', type: 'solo', name: 'Three-Ball', line: 'Three balls, fewest shots. The break counts.', goals: ['7 shots', '6 shots', '5 shots'],
