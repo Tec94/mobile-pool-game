@@ -64,8 +64,9 @@ const whose = (s: State, names: readonly string[], novice?: boolean) => {
   return s.solids === you ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
 };
 
-// The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
-export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
+// The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named. An 8 that fell with balls of that side still up was early, foul or not.
+export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/went down (early|on a foul)\.$/, own => (s.balls.some(id => id !== 8 && (s.solids < 0 || id < 8 === (s.solids !== s.winner))) ? `went down before ${names[1 - s.winner] === 'You' ? 'your' : 'their'} seven.` : own))
+  .replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
   .replace(/^The ([89]) is down\.$/, (own, ball) => (names[s.winner] === 'You' ? own : `${names[s.winner]} potted the ${ball}.`)); // on a loss "The 8 is down." reads as the win does
 
 // The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card (a first Masters win of a day with a new level, a rank and three notes) is 767 pt at 360 wide, and 830 at text size 1.3 (fs). Every other card keeps what it had.
