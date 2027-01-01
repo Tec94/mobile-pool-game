@@ -28,7 +28,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
 | **AI** | | |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
-| It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 |
+| It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 (an open table with one group gone: see blame of this row) |
 | A safety stays a safety; a fancy pot only when as good | `ai/tricks` | R 3885e73 d5d3475; M c13e342 f2aab07 |
 | A think that fails still plays a legal shot | `ai/turn` | M 7bfa7d4 |
 | One think for a table; a move that stops leaves no called pocket shown | `game/phase` | M bc06214 3714cbd |

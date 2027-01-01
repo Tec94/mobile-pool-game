@@ -146,7 +146,9 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
   const od = (sh: Shot, on: boolean) => (T.over && on ? { shot: { ...sh, speed: sh.speed * T.over }, over: true } : { shot: sh }); // overdrive
   if (s.phase === 'break') return { ...od(T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), true), at: null, call: -1, safety: false };
   // open table: the group it would pick from where the cue ball lies now. By value: on the runtime its SOLIDS is a copy
-  const g = groupsOf(s, s.turn) ?? (chooseGroup({ x: B[0].x * 1000, y: B[0].y * 1000 }, mm(B, ids), T)[0] === 1 ? [SOLIDS, STRIPES] : [STRIPES, SOLIDS]);
+  // A group with no ball left is no choice: the picker would take it as being on the 8, which rules.ts has as a foul.
+  const up = (l: number[]) => l.some(id => s.balls.includes(id));
+  const g = groupsOf(s, s.turn) ?? (up(SOLIDS) && (!up(STRIPES) || chooseGroup({ x: B[0].x * 1000, y: B[0].y * 1000 }, mm(B, ids), T)[0] === 1) ? [SOLIDS, STRIPES] : [STRIPES, SOLIDS]);
   // From the kitchen a ball behind the head string may not be hit first (rules.ts, crossed): leave those out, unless no other is left.
   // shortcut: 9-ball keeps NINE whole (the picker knows it by its length), so a lowest ball behind the line is still a foul.
   const ahead = (l: number[]) => { const k = s.hand === 'kitchen' ? l.filter(id => { const b = B[ids.indexOf(id)]; return b && b.on && b.x >= P.L / 4; }) : l; return k.length ? k : l; };

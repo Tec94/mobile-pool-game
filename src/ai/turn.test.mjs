@@ -24,6 +24,17 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   eq(groupsOf(newGame(9), 1), [NINE, NINE]);
   ok('groups for the picker');
 }
+{ // An open table with all the solids down (Bank shots: a straight pot stays down and sets no groups). The 8 hangs in a
+  // pocket, but rules.ts has it as no legal first ball: every tier goes for the stripe.
+  const B = [mk(1.1, 0.6), mk(0.1, 0.1), mk(1.9, 0.6)];
+  for (const [balls, name] of [[[8, 10], 'solids'], [[8, 2], 'stripes']]) for (let level = 1; level <= TIER_COUNT; level++) {
+    const C = B.map(b => ({ ...b })), t = [0, ...balls], s = play8({ solids: -1, balls }), r = newRec(), ev = [];
+    const m = think(C, t, s, level, 1, 0); strike(C[0], m.shot);
+    while (r.first < 0 && step(C, ev)) { record(r, ev, C, t); ev.length = 0; }
+    assert(r.first !== 8, `level ${level}, the ${name} gone from an open table: it hit the 8 first`);
+  }
+  ok('an open table with one group gone: it plays the other group, never the 8');
+}
 { // 9-ball in hand: the 9 hangs in a corner with the 1 near it, the rest frozen on the rails, so no run is on. A tier
   // with combos puts the cue ball on the line 1 -> 9 -> pocket; Regular (no combos) keeps the straight pot of the 1.
   const rails = [[1.9, 0.03], [1.4, 1.09], [2.2, 0.56], [0.9, 0.03], [1.5, 0.2], [1.8, 0.9], [2.2, 0.8]];
