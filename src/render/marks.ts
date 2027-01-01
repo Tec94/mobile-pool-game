@@ -60,15 +60,17 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
     if (k.label && m.font) { const f = api.Paint(); f.setAntiAlias(true); f.setColor(api.Color(C.chalk)); canvas.drawText(k.label, c.x + 1.2 * R, c.y + 1.2 * R, f, m.font); }
   }
   // The pockets, all inside the black of the hole. A call is asked: a still chalk ring in every pocket. The called (or a
-  // lesson's marked) pocket: three red arcs close into a red ring, lit from behind, over SETTLE ms from m.at; at rest it
-  // is a still picture. The other rings fall back while one is called.
+  // lesson's marked) pocket: three red arcs close into a red ring round a chalk dot, lit from behind, over SETTLE ms from m.at;
+  // at rest it is a still picture. The other rings fall back while one is called.
   if (m.call < 0 && !m.ask) return;
   const e = v.calm ? 1 : 1 - (1 - Math.min(1, Math.max(0, (m.ms - (m.at ?? 0)) / SETTLE))) ** 4; // a strong ease-out
   p.setStyle(1); p.setStrokeCap(1); // 1 = StrokeCap.Round
   HOLES.forEach(([x, y, rad], k) => {
     if (k !== m.call && !m.ask) return;
-    if (k === m.call) return lit(k, C.call, e);
     const c = toScreen(v, x, y), R = rad * v.s;
+    if (k === m.call) { // the chalk dot tells the called pocket without the red, which a colour-blind player sees as the chalk of the others
+      lit(k, C.call, e); p.setStyle(0); p.setColor(api.Color(C.chalk)); p.setAlphaf(e); canvas.drawCircle(c.x, c.y, 0.2 * R, p); p.setStyle(1); return; // 0 = PaintStyle.Fill, 1 = Stroke
+    }
     p.setColor(api.Color(C.chalk)); p.setAlphaf(m.call < 0 ? 1 : 1 - 0.6 * e); p.setStrokeWidth(0.17 * R); // the others fall back to 40%: 3.5:1 on the hole
     canvas.drawCircle(c.x, c.y, 0.64 * R, p);
   });
