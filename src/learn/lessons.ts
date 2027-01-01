@@ -65,7 +65,7 @@ export const setsSpin = ({ ref: { tip } }: Lesson) => !!(tip.x || tip.y) && !tip
 // What to do in the guided step, on one line of the strip.
 export function guidedLine(l: Lesson) {
   const { tip, power } = l.ref, m = Math.abs(tip.y || tip.x), dot = m ? `dot ${m > 0.6 ? 'well' : 'halfway'} ${tip.y ? (tip.y > 0 ? 'up' : 'down') : tip.x > 0 ? 'right' : 'left'}` : '';
-  return `${tip.elev ? `Cue at ${tip.elev}°${dot && `, ${dot}`}` : dot ? `Spin ball: ${dot}` : 'No spin'}. Power ${Math.round(power * 100)}%.`;
+  return `${l.id === 'aim' ? 'Aim the 1\'s line at the pocket' : tip.elev ? `Cue at ${tip.elev}°${dot && `, ${dot}`}` : dot ? `Spin ball: ${dot}` : 'No spin'}. Power ${Math.round(power * 100)}%.`;
 }
 
 // The table of a lesson: ball 0 is the cue ball. ids[i] = the number of ball i.

@@ -478,15 +478,16 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     onPanResponderTerminate: () => { if (grab.current) dirty(); touch.current = grab.current = null; },
   })).current;
 
-  // A lesson: the table is set again for every shot, and in solo it is a new table each shot. Guided sets the cue
-  // angle of a jump or a massé, never the spin of a spin lesson; watch lines up the reference shot and plays it after a moment.
+  // A lesson: the table is set again for every shot, and in solo it is a new table each shot. Guided starts on the
+  // reference aim (but for lesson 1, which is about the aim) and sets a raised cue, never the spin of a spin lesson;
+  // watch lines up the reference shot and plays it after a moment.
   const reset = (to: Stage) => {
     peeked.current = false;
     const was = les.current.stage; // a try on the same table keeps the aim of the last try; after watch or on a new table it starts fresh
     const prev = at.current; at.current = to === 'solo' && !S ? soloTable(L!, prev) : L!;
     table.current = newLesson(at.current); moving.current = false; setSaid(null); les.current = { ...les.current, stage: to, said: null }; setStage(to);
     tip.set(to === 'solo' || (to === 'guided' && setsSpin(L!)) ? LEVEL : L!.ref.tip);
-    shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was === 'watch' || at.current !== prev ? nearest(table.current.B) : shot.get().aim, power: 0, fine: false, locked: false });
+    shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was !== 'watch' && at.current === prev ? shot.get().aim : to === 'guided' && L!.id !== 'aim' ? L!.ref.ang : nearest(table.current.B), power: 0, fine: false, locked: false });
     paint(); redraw();
   };
   useEffect(() => { if (L) reset(S ? 'solo' : 'watch'); }, []);

@@ -91,7 +91,7 @@ for (const [id, where] of [['follow', 'high'], ['draw', 'low'], ['stun', 'low'],
 assert.doesNotMatch(play(at('power'), at('power').ref.ang, 0.9, { x: 0, y: 0, elev: 0 }).say, /spin/, 'power: no spin to ask for');
 { // Guided: a spin lesson has the player set the dot, and the line says where. The dot and the power the line names pass
   // with room for a thumb: the dot within 0.1 of the limit either way, on the reference aim.
-  assert.deepStrictEqual(['power', 'follow', 'draw', 'stun', 'side', 'jump', 'masse'].map(id => guidedLine(at(id))), ['No spin. Power 30%.', 'Spin ball: dot halfway up. Power 45%.', 'Spin ball: dot well down. Power 60%.',
+  assert.deepStrictEqual(['aim', 'power', 'follow', 'draw', 'stun', 'side', 'jump', 'masse'].map(id => guidedLine(at(id))), ['Aim the 1\'s line at the pocket. Power 40%.', 'No spin. Power 30%.', 'Spin ball: dot halfway up. Power 45%.', 'Spin ball: dot well down. Power 60%.',
     'Spin ball: dot halfway down. Power 50%.', 'Spin ball: dot halfway right. Power 50%.', 'Cue at 40°. Power 90%.', 'Cue at 65°, dot halfway right. Power 50%.']);
   for (const l of LESSONS.filter(setsSpin)) for (const d of [-0.1, 0.1]) { const { ang, power, tip } = l.ref, a = tip.y ? 'y' : 'x'; assert(play(l, ang, power, { ...tip, [a]: tip[a] + d }).ok, `${l.id}: the dot ${d} off misses`); }
 }
