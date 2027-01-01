@@ -495,7 +495,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     const was = les.current.stage; // a try on the same table keeps the aim of the last try; after watch or on a new table it starts fresh
     const prev = at.current; at.current = to === 'solo' && !S ? soloTable(L!, prev) : L!;
     table.current = newLesson(at.current); moving.current = false; setSaid(null); les.current = { ...les.current, stage: to, said: null }; setStage(to);
-    tip.set(to === 'solo' || (to === 'guided' && setsSpin(L!)) ? LEVEL : L!.ref.tip);
+    const sets = to === 'guided' && setsSpin(L!); // a retry puts the dot back where the last stroke had it: "Hit higher" is measured from there
+    tip.set(sets && was === 'guided' && last.current ? tipOf(last.current, cue) : to === 'solo' || sets ? LEVEL : L!.ref.tip);
     shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was !== 'watch' && at.current === prev ? shot.get().aim : to === 'guided' && L!.id !== 'aim' ? L!.ref.ang : nearest(table.current.B), power: 0, fine: false, locked: false });
     paint(); redraw();
   };
