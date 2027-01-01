@@ -81,13 +81,13 @@ let back: ReturnType<typeof rejoin> = null; // the match this start of the app g
 // from = what App.tsx needs to open this match again (liveLeft), kept on the phone while it is on. A shot not ruled in
 // 1 s is kept at once: an app killed on a dead network sends it at the next start, so it is not lost, nor taken again.
 // Not in the first minute of a match gone back to: a crash in it must lead to Home, not into the match at every start.
-export function useNet(code: string, from: { friend: boolean; stakes?: number }) {
+export function useNet(code: string, from: { friend: boolean; again?: boolean; stakes?: number }) {
   const left = back?.code === code ? back : null;
   const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, left?.steps)));
   const ws = useRef<WebSocket | null>(null), aimed = useRef(() => {}), kept = useRef(0), quiet = useRef(left ? Date.now() + 60_000 : 0), owed = useRef<ReturnType<typeof setTimeout>>(undefined);
   const save = (n: Net) => {
     if (Platform.OS === 'web' || n.async || n.end || Date.now() < quiet.current) return;
-    kept.current = Date.now(); saveJson('live', { code, friend: from.friend, stakes: from.stakes, steps: n.steps.slice(n.official!.n), at: kept.current }, false);
+    kept.current = Date.now(); saveJson('live', { code, friend: from.friend, again: from.again, stakes: from.stakes, steps: n.steps.slice(n.official!.n), at: kept.current }, false);
   };
   const keep = (n: Net) => { if (n.end) dropJson('live'); else if (Date.now() - kept.current > 60_000) save(n); };
   const feed = useRef((m: In) => {

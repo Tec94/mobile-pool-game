@@ -189,7 +189,7 @@ export const foePts = (n: Net) => (n.rated === false ? undefined : n.ranked?.[1 
 // those, a step and its clock take up to 75 s, and a player away for 60 s in all has lost: after REJOIN_MS there is only
 // a lost match to see.
 const REJOIN_MS = 5 * 60_000;
-export function rejoin(o: any, now: number): { code: string; friend: boolean; stakes?: number; steps: Step[] } | null {
+export function rejoin(o: any, now: number): { code: string; friend: boolean; again?: boolean; stakes?: number; steps: Step[] } | null {
   const ok = o && CODE.test(o.code) && typeof o.friend === 'boolean' && (o.stakes === undefined || typeof o.stakes === 'number') && Array.isArray(o.steps) && o.at <= now && now - o.at < REJOIN_MS;
-  return ok ? { code: o.code, friend: o.friend, stakes: o.stakes, steps: o.steps } : null;
+  return ok ? { code: o.code, friend: o.friend, ...(o.again === true && { again: true }), stakes: o.stakes, steps: o.steps } : null;
 }

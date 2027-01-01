@@ -4,8 +4,10 @@
 // was killed, a server that restarts. React, React Native and the account are faked. match.prop.test.mjs has the same
 // server with the messages in any order; here the timers, the sockets and the words on the screen are under test.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { mock, test } from 'node:test';
+import ts from 'typescript';
 import { dice } from '../forall.mjs';
 import { disk } from '../phone.mjs';
 import { d1 } from '../../site/test/d1.mjs';
@@ -14,11 +16,12 @@ import { next, waited } from './match.ts';
 import { matchOver, play, stateHash } from './replay.ts';
 
 const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
-const FAKES = { 'react-native': "export const Platform = { OS: 'ios' }, AppState = { addEventListener: (_, f) => { const p = it.cur; p.heard.add(f); return { remove: () => p.heard.delete(f) }; } };",
-  react: 'const one = v => { const k = it.i++; if (!(k in it.cur.slots)) it.cur.slots[k] = v(); return k; }; export const useState = v => { const s = it.cur.slots, k = one(() => (typeof v === "function" ? v() : v)); return [s[k], x => { s[k] = x; }]; }, useRef = v => it.cur.slots[one(() => ({ current: v }))], useEffect = f => { it.cur.ends.push(f()); };',
+const FAKES = { 'react-native': "export const Platform = { OS: 'ios' }, StyleSheet = { create: x => x }, View = 0, AppState = { addEventListener: (_, f) => { const p = it.cur; p.heard.add(f); return { remove: () => p.heard.delete(f) }; } };",
+  react: 'const one = v => { const k = it.i++; if (!(k in it.cur.slots)) it.cur.slots[k] = v(); return k; }; export const useState = v => { const s = it.cur.slots, k = one(() => (typeof v === "function" ? v() : v)); return [s[k], x => { s[k] = x; }]; }, useRef = v => it.cur.slots[one(() => ({ current: v }))], useEffect = (f, deps) => { const p = it.cur, e = p.slots[one(() => { const e = {}; p.ends.push(() => e.end?.()); return e; })]; if (e.deps && deps?.every((d, i) => Object.is(d, e.deps[i]))) return; e.end?.(); e.deps = deps; e.end = f(); };',
+  'react/jsx-runtime': 'export const jsx = (type, props) => ({ type, props }), jsxs = jsx, Fragment = 0;', '../../clip': 'export const update = 0;', '../../game/GameScreen': 'export const Game = "Game";', '../../theme': 'export const C = {}, FONT = {};', '../shell': 'export const Cta = 0, Shell = 0, useFrame = () => ({ side: 0, pad: { bottom: 0 } });', '../slab': 'export const Txt = 0, TYPE = {};',
   '../account/device': "export const BASE = 'https://do.test', cloud = { account: () => ({ id: it.cur.id }), heard: () => {} };" };
-registerHooks({ resolve: (s, c, go) => (FAKES[s] ? url(FAKES[s]) : go(s, c)) });
-const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts');
+registerHooks({ resolve: (s, c, go) => (FAKES[s] ? url(FAKES[s]) : go(s, c)), load: (u, c, go) => (u.endsWith('.tsx') ? { format: 'module', shortCircuit: true, source: ts.transpileModule(readFileSync(new URL(u), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText } : go(u, c)) });
+const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts'), { Live } = await import(new URL('../ui/screens/Live.tsx', import.meta.url).href);
 
 const IDS = ['A'.repeat(26), 'B'.repeat(26)], PIDS = ['A'.repeat(12), 'B'.repeat(12)], CODE = 'ABCD2345', OPEN = 1, hash = t => stateHash(t.B, t.s), toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const soon = setImmediate, idle = () => new Promise(r => soon(r)); // every promise of the server settles before the next event
@@ -211,4 +214,13 @@ test('the app killed after a shot on a dead network: the shot counts once it is 
     await run(ms); kill(p); await run(2000); assert(reopen(p)); await run(10_000); const { log } = await server(), at = p.live.now();
     assert.deepEqual([log[shot.turn], at.shown > shot.turn, hash(at.official)], [shot, true, hash((await server()).table)], `seed ${seed}, killed ${ms} ms after the shot`); for (const x of ps) leave(x);
   }
+});
+
+test('the app killed in the rematch of a ranked match: back in it, the match still says that it is not rated', async () => {
+  const [a, b] = await world(12, { race: 3 }), app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8'), [, says] = app.match(/<Live key=\{route\.code\} (.*?) set=/);
+  const fromApp = route => Object.fromEntries([...says.matchAll(/(\w+)=\{route\.(\w+)\}/g)].map(([, prop, k]) => [prop, route[k]])), draw = (p, props) => on(p, () => { it.i = 0; const m = Live(props); return m.type(m.props); });
+  const first = { code: 'RANKED22', friend: false }; on(a, () => { device.liveLeft(); Object.assign(a, { slots: {}, ends: [], heard: new Set() }); it.i = 0; Live(first).props.onNext(CODE, true); }); // both asked for the rematch of a ranked match: Live goes to it
+  let game = draw(a, first); mount(b, CODE); await run(20_000); game = draw(a, first); assert.deepEqual([game.type, game.props.again], ['Game', true], 'the rematch says so');
+  kill(a); await run(2000); const left = on(a, device.liveLeft); assert.equal(left.code, CODE); const props = fromApp(left); a.slots = {}; a.ends = []; draw(a, props); await run(2000); game = draw(a, props);
+  assert.deepEqual([game.type, game.props.again], ['Game', true], 'and after the app was killed in it'); leave(a); leave(b);
 });
