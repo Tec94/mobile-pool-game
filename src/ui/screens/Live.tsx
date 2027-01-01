@@ -10,6 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { update } from '../../clip';
 import { Game } from '../../game/GameScreen';
 import { invitesCall, useNet } from '../../online/device';
+import { waited } from '../../online/match';
 import type { Settings } from '../../settings/settings';
 import { C, FONT } from '../../theme';
 import { Cta, Shell, useFrame } from '../shell';
@@ -35,7 +36,7 @@ function Match({ code, friend, again, stakes, set, change, onQuit, onNext }: Pro
           <Txt style={styles.line}>Your opponent did not come within 15 minutes. The cup moves on.</Txt>
         </> : live.net.say ? <Txt accessibilityRole="alert" style={styles.say}>{live.net.say}</Txt> : <>
           <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your opponent…</Txt>
-          <Txt style={styles.line}>The match starts when you are both in.</Txt>
+          <Txt style={styles.line}>{waited(live.net, friend, Date.now()) ? 'They may not come. Leave and find another player.' : 'The match starts when you are both in.'}</Txt>
         </>}
         {live.net.error === 'version' && <Cta label="Update Runout" onPress={update} />}
         {live.net.end ? <Cta label="Back" onPress={onQuit} /> : <Cta label="Leave" name={stakes === undefined ? 'Leave and take the invite back' : undefined} onPress={leave} />}

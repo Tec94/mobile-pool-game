@@ -10,7 +10,7 @@ import { dice } from '../forall.mjs';
 import { disk } from '../phone.mjs';
 import { d1 } from '../../site/test/d1.mjs';
 import { namespace } from '../../site/test/do.mjs';
-import { next } from './match.ts';
+import { next, waited } from './match.ts';
 import { matchOver, play, stateHash } from './replay.ts';
 
 const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
@@ -143,6 +143,14 @@ test('a shot played on a socket that was already dead stands: the table does not
     const was = p.laid, n = p.made.length; await run(4000); assert(p.made.length > n, 'played on the dead socket'); const shot = p.made[n];
     await run(40_000); const { log } = await server(); assert.deepEqual([log[shot.turn], p.laid], [shot, was], `seed ${seed}, ${gone} ms: the server has the shot, and no table was laid again`);
   }
+});
+test('found in the queue by an opponent whose phone was gone: the player is not left to wait with no word, and a late opponent still plays', async () => {
+  const [a, b] = await world(10, { Server: Queue }); open(b, () => device.useQueue()); await run(20_000); die(b); open(a, () => device.useQueue()); await run(1000);
+  assert.deepEqual([a.slots[1].phase, b.slots[1].phase], ['match', 'search'], 'paired with a dead socket'); leave(a); leave(b);
+  const [c, d] = await world(11), late = (friend = false) => waited(c.slots[1], friend, Date.now()); mount(c, CODE); await run(30_000); assert(!late()); await run(31_000); assert(late()); assert(!late(true), 'a friend is waited for');
+  c.net = 'off'; die(c, 0); await run(50_000); c.net = 'ok'; await run(5000); assert(c.socks.at(-1).readyState === 1 && !late(), 'the player was the one gone: nobody could come'); await run(46_000); assert(late());
+  await sleep(c, 50_000); await run(50_500); assert(!late(), 'nor while the app was away'); await run(65_000); assert(late());
+  mount(d, CODE); await run(1000); assert.deepEqual([c.live.now().seat, late()], [0, false]); leave(c); leave(d);
 });
 // Any trouble, at any moment of a match, on either phone or both: dead sockets, no network, sockets that hang, the app in
 // the background for 1 s, 30 s or 10 min, the app killed and opened again, the server evicted or started again.

@@ -39,6 +39,7 @@ export interface Net {
   offers: [boolean, boolean]; // by seat: asked for a rematch
   next: string;               // the rematch's match code, once both asked: the screen goes to it
   pinged: number;             // when the ping not answered yet went out (0 = none)
+  since: number;              // from when an opponent could come in without a break (0 = not now): the first ping since the socket was lost or the app was away
   aim: Extract<Msg, { t: 'aim' }> | null; // the opponent's aim at the step now (#251): only the screen reads it, between renders
   async: boolean;             // a turn-by-turn game (#254): a day for each turn, and the player may leave between them
   ranked: [number, number] | null; // a ranked match (#256): both season points by seat as it began
@@ -59,7 +60,7 @@ export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 // steps = the player's own that the server may not have, in an app killed in the match (rejoin).
 export const start = (hello: Hello, steps: Step[] = []): Net =>
-  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps, official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, aim: null, async: false, ranked: null, rated: null });
+  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps, official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, since: 0, aim: null, async: false, ranked: null, rated: null });
 
 // The server's errors about a chat line (site/worker.js ERR): the match goes on.
 const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
@@ -68,6 +69,10 @@ const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
 // out. Not after an error: a client told to update would get, and replay, the whole match each time. Not once it is over
 // (a friend cup's walkover, #262).
 export const asking = (n: Net): boolean => n.seat < 0 && !n.say && !n.end;
+
+// An opponent from the queue gets the match's code with the player, so one not in by now may never come: their phone was
+// gone when they were paired. A friend may take their time. Asked at each beat, as a beat draws the screen.
+export const waited = (n: Net, friend: boolean, now: number): boolean => !friend && n.seat < 0 && n.since > 0 && now - n.since >= 45_000;
 
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];
@@ -109,9 +114,9 @@ export function step(n: Net, m: In): Out {
     return keep(n.setup && sent.length ? all : lay({ ...all, local: [] }), sent);
   }
   if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
-  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null, say: n.say || (n.seat < 0 ? DOWN : '') }); // a step now would not reach the server; the clocks come again with the sync. The table has its own words for it (Reconnecting)
+  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null, since: 0, say: n.say || (n.seat < 0 ? DOWN : '') }); // a step now would not reach the server; the clocks come again with the sync. The table has its own words for it (Reconnecting)
   if (m.t === 'pong') return keep({ ...n, pinged: 0 });
-  if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
+  if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at, since: (!m.fresh && n.since) || m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
   if (m.t === 'error') {
     if (LINE_ERRORS.includes(m.error)) return keep({ ...n, note: m.message }); // a refused line leaves the match as it was
     // a rematch D1 could not make: the player's ask is off, so the button asks again
