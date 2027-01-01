@@ -2,12 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { newGame } from '../rules/rules.ts';
-import { ended, points, run, split, weekKey, weekSeed } from './week.ts';
+import { ended, isOn, points, run, split, weekKey, weekSeed } from './week.ts';
 import { OVER_HOUSE, WEEK } from './fixtures.ts';
 
 test('a week is the Monday (UTC) it starts on', () => {
   for (const [at, want] of [['2026-11-30T00:00:00Z', '2026-11-30'], ['2026-12-06T23:59:59.999Z', '2026-11-30'], ['2026-12-03T12:00:00Z', '2026-11-30'],
     ['2026-11-29T23:59:59.999Z', '2026-11-23'], ['2027-01-01T08:00:00Z', '2026-12-28']]) assert.equal(weekKey(Date.parse(at)), want, at);
+});
+
+test('a week is on from its Monday 00:00 UTC to the last moment before the next one', () => {
+  const on = at => isOn('2026-11-30', Date.parse(at));
+  assert.deepEqual(['2026-11-29T23:59:59.999Z', '2026-11-30T00:00:00Z', '2026-12-06T23:59:59.999Z', '2026-12-07T00:00:00Z'].map(on), [false, true, true, false]);
 });
 
 test('the seed is fixed for a week and new each week: FNV-1a 32 of "week#" and the week', () => {

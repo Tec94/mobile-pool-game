@@ -35,7 +35,7 @@ if (scen) { // a custom Scenarios table (build-web.sh: Root plays globalThis.__R
   await p.evaluate((r) => { globalThis.__REEL = r; }, { id: 'reel', pack: 0, type: 'direct', tol: spec.tol ?? 0.02, title: spec.title ?? 'Reel', say: spec.say ?? `Pot the ${tg.ball}.`, how: '', cue: c,
     balls: Object.entries(spec.balls).filter(([id]) => +id).map(([id, q]) => [+id, q[0], q[1]]), goal: spec.goal ?? { pot: tg.ball, ...(tg.pocket !== undefined && { pocket: tg.pocket }) }, ref: { ang: 0, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } });
   await p.getByText('Scenarios', { exact: true }).first().click(); await p.waitForTimeout(1500);
-  await p.getByText('☆☆☆').first().click(); await p.waitForTimeout(2500);
+  await p.getByRole('button', { name: /, next$/ }).first().click(); await p.waitForTimeout(2500);
 } else { // mode 'quick': a Quick match against spec.tier. Without it Play opens the Career's next match, and an AI shooter is that stage's foe
   const press = async (n) => { await p.getByRole('button', { name: n }).first().click(); await p.waitForTimeout(1200); }, tap = async (n) => { await p.getByText(n, { exact: true }).first().click(); await p.waitForTimeout(1200); };
   if (spec.mode === 'quick') { // the QA unlock is read only once a locked tile is tapped, and a locked tier falls back to Rookie: open one, then set the tier

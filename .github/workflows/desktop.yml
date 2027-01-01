@@ -1,0 +1,33 @@
+name: Desktop build
+# The PC app (desktop/): a window around the live web game. The Windows artifact is the zip for itch.io.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [desktop/**, .github/workflows/desktop.yml]
+jobs:
+  build:
+    strategy: { fail-fast: false, matrix: { include: [{ os: windows-latest, name: windows }, { os: ubuntu-latest, name: linux }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run pack
+      # The packaged app must draw the live game. --no-sandbox: the Linux runner allows no user namespaces; the app itself ships with the sandbox on.
+      # The log decides, not the exit code: xvfb-run can fail on its own cleanup after a good run.
+      - timeout-minutes: 5
+        shell: bash
+        env: { RUNOUT_SMOKE: 1 }
+        run: |
+          if [ ${{ matrix.name }} = linux ]; then xvfb-run -a dist/Runout-linux-x64/Runout --no-sandbox; else dist/Runout-win32-x64/Runout.exe; fi 2>&1 | tee smoke.log || true
+          grep -q '^SMOKE ok' smoke.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Runout-${{ matrix.name }}
+          path: desktop/dist/Runout-*
+          if-no-files-found: error
+          retention-days: 14

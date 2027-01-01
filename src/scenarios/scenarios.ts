@@ -29,6 +29,13 @@ export function isOpen(i: number, st: Stars, xp: number) {
   return levelOf(xp).level >= PACKS[s.pack][1] && (SCENARIOS[i - 1]?.pack !== s.pack || !!prev(i - 1) || !!prev(i - 2));
 }
 
+// Why a table is shut, for a tap on it: the pack's level, else the tables that open it, by the number on their tile. '' = open.
+export function shutWhy(i: number, st: Stars, xp: number) {
+  if (isOpen(i, st, xp)) return '';
+  const { pack } = SCENARIOS[i], level = PACKS[pack][1], n = i - SCENARIOS.findIndex(x => x.pack === pack) + 1;
+  return levelOf(xp).level < level ? `Opens at level ${level}.` : `Clear table ${n > 2 ? `${n - 2} or ` : ''}${n - 1} first.`;
+}
+
 // A clear: the stars it adds and their pay. had = the star bits before; cue = the cue it was played with (the Twig pays x1.5).
 export function clear(s: Scenario, had: number, tries: number, guideOff: boolean, cue: CueId) {
   const bits = had | starsFor(s, tries, guideOff), n = starCount(bits) - starCount(had);

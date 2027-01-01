@@ -7,7 +7,7 @@ globalThis.INS = '0,0,0,0';
 const out = process.argv[2]; if (!out) throw new Error('usage: site.mjs <out-dir>');
 const tap = (p, label) => p.locator(`[aria-label^="${label}"]`).first().click();
 const WEBP = 'import sys, io; from PIL import Image; i = Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB"); i.save(sys.argv[1], quality=82, method=6); print(sys.argv[1], *i.size)';
-const career = p => tap(p, 'Map: the Career screen'), shop = p => p.getByRole('tab', { name: /^Shop/ }).click();
+const career = p => tap(p, 'Career: all stages'), shop = p => p.getByRole('tab', { name: /^Shop/ }).click();
 // The Banker can level up: its key lit. Its row goes to the top of the list, so no card is cut there.
 const cues = async p => {
   await p.getByRole('tab', { name: /^Cues/ }).click(); await p.waitForTimeout(1500); await tap(p, 'Banker,'); await p.waitForTimeout(800);

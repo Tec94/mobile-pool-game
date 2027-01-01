@@ -8,7 +8,7 @@ export const C = { ground: '#101F1C', frame: '#D9A866', sight: '#16302B', pocket
   menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C',
   keyLock: '#EEF2EA0D', lockText: 0.6 }; // a locked key: a fainter face, and its text (what opens it) at 60% chalk, 5.7 : 1 on that face
 // Loot rarity, 0 to 3: [face, lip] and the text on the face (the loot kit's kit.mjs). Colour is never
-// the only sign: a slot also shows the tier as four cue points, tier + 1 filled. Legendary is red-orange, clear of the gold of coins and XP.
+// the only sign: a slot also names the tier, and a drop's tile shows it as four cue points, tier + 1 filled. Legendary is red-orange, clear of the gold of coins and XP.
 export const RARITY = [
   { name: 'Common', face: '#8FA39D', lip: '#5E726C', ink: C.ink }, { name: 'Rare', face: '#3FBF7F', lip: '#2A8C5A', ink: C.ink },
   { name: 'Epic', face: '#8448C8', lip: '#5A2B93', ink: C.chalk }, { name: 'Legendary', face: '#E8552B', lip: '#A83A16', ink: C.ink },
@@ -20,6 +20,7 @@ export const CLOTHS = [{ name: 'Slate', felt: '#27504A', cushion: '#1C3A35' }, {
 // A slab's colours: [face, lip]. Cream = the thing you press to go, and the player to shoot; dark = secondary, locked, missed.
 export type Paint = readonly [string, string];
 export const CREAM: Paint = ['#EFE6D2', '#B9AD92'], DARK: Paint = ['#1B3530', '#0A1513'];
+export const SECOND: Paint = ['#324A44', DARK[1]]; // the second button of a card or the results: a dark slab a step lighter than the card, so its face shows on it (keyOff's colour over DARK)
 export const SEAL: Paint = ['#B8312A', '#7A1A15']; // the Chinese Masters' chip: seal red, so the meme tier reads as off the ladder
 // Each mode takes its ball's colour. Quick match is cream.
 export const MODE = { daily: ['#4B98EE', '#2A69B8'], scenarios: ['#E0483C', '#A52B22'], learn: ['#8448C8', '#5A2B93'], pass: ['#EC7428', '#B04F12'], cues: ['#3FBF7F', '#2A8C5A'], tour: ['#A8323F', '#74202A'], online: ['#2FA7A0', '#1E7A75'] } satisfies Record<string, Paint>;

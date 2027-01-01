@@ -5,7 +5,9 @@ import type { Picks } from '../career/racks.ts';
 import type { Sheet } from '../career/sheet.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Pay } from '../progress/pay.ts';
-import { breakerOf, endMatch, type Live, nextMatch, plays, prize, raceOf, recordMatch, roundName, roundOf, roundTitle, type Run, sides, stakes, wins } from './bracket.ts';
+import { rng } from '../ai/shot-ai.ts';
+import { payFirst } from '../saves.ts';
+import { breakerOf, endMatch, type Live, newRun, nextMatch, type Opts, plays, prize, raceOf, recordMatch, roundName, roundOf, roundTitle, type Run, sides, stakes, wins } from './bracket.ts';
 import { fits } from './snap.ts';
 
 // What Game needs to play a tournament match: the opponent, the rules, the breaker of the first rack, the saved state,
@@ -25,6 +27,14 @@ export interface TourMatch<Paid = unknown> {
   racks?: { at: (k: number, p: Picks) => Rack; offer: (k: number, p: Picks) => string[] };
 }
 export type Rack = Pick<TourMatch, 'name' | 'style' | 'boss' | 'sheet' | 'callAll' | 'bank'> & { say: string };
+
+// A new cup. Anything the old run still owes is paid first: once the new run is saved, the old one's pay mark no longer
+// matches. false = that pay was not saved, and no run started. The seed comes from the old run's, so abandoning a field and
+// starting again cannot re-roll it; only the first run, or one after a damaged save, is random.
+export const startRun = (o: Opts, io: { get: () => Run | null; put: (r: Run) => boolean; pay: (r: Run) => { saved: boolean } | null }) => {
+  const old = io.get();
+  return payFirst(old && io.pay(old), () => io.put(newRun(o, Math.floor((old ? rng(old.seed + 1)() : Math.random()) * 2 ** 31))));
+};
 
 // The player's next match of the run io.get() holds, or undefined when the run is over. io.put saves a run (false if
 // the save failed), io.pay pays a saved run's earnings, io.keep saves the live match without a render.

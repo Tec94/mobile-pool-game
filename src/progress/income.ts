@@ -7,6 +7,7 @@ import { addDays } from '../daily/daily.ts';
 import { due } from './cases.ts';
 import { FAUCETS } from './economy.ts';
 import type { CaseId, Drop } from './loot.ts';
+import type { Pay } from './pay.ts';
 import { type FeatId, FEATS, featCount, MAX_LEVEL, type Profile } from './profile.ts';
 import type { Stash } from './stash.ts';
 
@@ -77,6 +78,9 @@ export function medalPay(s: Stash, trophies: number[], cup: number, won: number)
   if (won <= m) return NONE;
   return { drops: [...diamonds(FAUCETS.medal.slice(m + 1, won + 1).reduce((a, b) => a + b, 0)), ...(won === 3 ? [{ kind: 'wild' as const, rarity: r, n }] : [])], mark: { medalsPaid: s.medalsPaid.map((x, i) => (i === cup ? won : x)) } };
 }
+
+// A pay as drops, for the reward chips (StageParts.tsx Rewards): the XP, then the coins.
+export const payDrops = (p: Pay): Drop[] => [{ kind: 'xp', n: p.xp }, { kind: 'coins', n: p.coins }];
 
 // The drops of the pays that end a match, a lesson, a scenario or a Daily Table for their results' drops row (MatchHud
 // Results, the lesson and scenario card): one drop per kind of thing (summed), a new cue first, then the currencies, then

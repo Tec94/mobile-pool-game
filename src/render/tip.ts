@@ -2,7 +2,7 @@
 // The ring around the cue ball sets the elevation, and a side picture shows the cue tilt. The app and
 // scripts/ball-frames.mjs both draw it with the functions below.
 import type { Skia, SkCanvas } from '@shopify/react-native-skia';
-import { CUE } from '../physics/engine.ts';
+import { CUE, type Cue, type Shot } from '../physics/engine.ts';
 import { BALLS, C } from '../theme.ts';
 
 // x, y = tip offset as a part of the miscue limit (right and up are positive); elev = cue elevation in whole degrees.
@@ -12,6 +12,7 @@ export const MAX_ELEV = 80, NOTCHES = [15, 44, 60];
 export const SIDE = { w: 104, h: 84 }; // size of the side picture
 
 export const shotTip = (t: Tip, cue = CUE) => ({ a: t.x * cue.tipLimit, b: t.y * cue.tipLimit, elev: t.elev * Math.PI / 180 });
+export const tipOf = (s: Shot, cue: Cue): Tip => ({ x: s.a / cue.tipLimit, y: s.b / cue.tipLimit, elev: Math.round((s.elev ?? 0) * 180 / Math.PI) }); // the way back, for a stroke taken back
 export const zone = (e: number) => (e >= 60 ? 'Massé' : e >= 44 ? 'Hop fades' : e >= 15 ? 'Jump' : 'Level');
 export const zoneLabel = (t: Tip) => { const z = zone(t.elev); return z === 'Level' ? 'Level cue' : z === 'Jump' ? 'Jump zone' : z === 'Massé' ? (t.x ? 'Massé zone' : 'Massé: move the dot to one side') : z; };
 export function spinLabel(t: Tip) {
