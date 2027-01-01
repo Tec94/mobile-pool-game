@@ -80,6 +80,7 @@ let back: ReturnType<typeof rejoin> = null; // the match this start of the app g
 // (match.ts beat). The opponent's aim (up to 10 a second) renders nothing: the screen reads it from now(), told by aimed.
 // from = what App.tsx needs to open this match again (liveLeft), kept on the phone while it is on. A shot not ruled in
 // 1 s is kept at once: an app killed on a dead network sends it at the next start, so it is not lost, nor taken again.
+// rejoined = this start of the app went back to this match: the table screen pays what ended meanwhile (useLiveMatch.ts).
 // Not in the first minute of a match gone back to: a crash in it must lead to Home, not into the match at every start.
 export function useNet(code: string, from: { friend: boolean; again?: boolean; stakes?: number }) {
   const left = back?.code === code ? back : null;
@@ -89,10 +90,10 @@ export function useNet(code: string, from: { friend: boolean; again?: boolean; s
     if (Platform.OS === 'web' || n.async || n.end || Date.now() < quiet.current) return;
     kept.current = Date.now(); saveJson('live', { code, friend: from.friend, again: from.again, stakes: from.stakes, steps: n.steps.slice(n.official!.n), at: kept.current }, false);
   };
-  const keep = (n: Net) => { if (n.end) dropJson('live'); else if (Date.now() - kept.current > 60_000) save(n); };
+  const keep = (n: Net) => { if (n.end && (n.end.why !== 'played' || n.shown === n.steps.length)) dropJson('live'); else if (Date.now() - kept.current > 60_000) save(n); }; // a match played out stays until its last shot is ruled on the screen, which pays it
   const feed = useRef((m: In) => {
     const was = ref.current, r = step(was!, m); ref.current = r.net;
-    if (r.net !== was) { if (m.t === 'aim') aimed.current(); else setNet(r.net); if (r.net.steps !== was!.steps || r.net.end !== was!.end) keep(r.net); } // an aim heard renders nothing; the player's own, and a dropped one, change nothing
+    if (r.net !== was) { if (m.t === 'aim') aimed.current(); else setNet(r.net); if (r.net.steps !== was!.steps || r.net.end !== was!.end || (r.net.end && r.net.shown !== was!.shown)) keep(r.net); } // an aim heard renders nothing; the player's own, and a dropped one, change nothing
     for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x));
     if (m.t === 'mine') { clearTimeout(owed.current); owed.current = setTimeout(() => { const n = ref.current!; if (n.official && n.steps.length > n.official.n) save(n); }, 1000); }
     return r;
@@ -124,7 +125,7 @@ export function useNet(code: string, from: { friend: boolean; again?: boolean; s
     });
     return () => { live = false; clearTimeout(again); clearTimeout(check); clearTimeout(owed.current); clearInterval(ask); clearInterval(beats); sub.remove(); ws.current?.close(); dropJson('live'); };
   }, [code]);
-  return { net, feed, now: () => ref.current!, aimed };
+  return { net, feed, now: () => ref.current!, aimed, code, rejoined: !!left };
 }
 export type Live = ReturnType<typeof useNet>;
 // The live match this app was killed in (by the system, a crash or the player), for App.tsx to open again at launch. Taken

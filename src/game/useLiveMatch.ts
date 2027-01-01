@@ -11,7 +11,7 @@ import type { Settled } from '../progress/pay';
 import type { Live } from '../online/device';
 import { glide, next } from '../online/match';
 import { AIM_SEND } from '../online/protocol';
-import { cueAt, endsAt, placeCue, type Table as Official } from '../online/replay';
+import { cueAt, endsAt, matchOver, placeCue, type Table as Official } from '../online/replay';
 import type { ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import type { Table } from './GameScreen';
@@ -96,6 +96,8 @@ export function useLiveMatch({ net, live, seat, game, callAll, table, score, end
   };
   // The server's table is laid when this one is not it (the reducer raised reset), then the steps after it play.
   const resets = useRef(net?.net.reset);
+  // The match the app was killed in was played out meanwhile: it pays now (awardLive pays a match once).
+  useEffect(() => { const o = net?.rejoined && net.now().official; if (o && matchOver(live!, o)) { payLive(o.s); paint(); } }, []);
   useEffect(() => {
     if (!net) return;
     if (resets.current === net.net.reset) { pull(); follow(); return; } // an aim heard while this table moved shows once it rests

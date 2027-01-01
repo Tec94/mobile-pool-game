@@ -82,6 +82,7 @@ import { type Carry, useCareerRun } from './useCareerRun';
 import { type Bench, useSandbox } from './useSandbox';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
+import { earned } from '../online/earned';
 import { foePts } from '../online/match';
 import { ratedLine } from '../online/rating';
 import { cueAt, placeCue, rackAt, stateHash } from '../online/replay';
@@ -197,7 +198,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
-  const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
+  const [won0] = useState(() => (snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : net?.rejoined ? earned(net.now(), online(friend, foePts(net.now()), stakes)) : newLedger())); // rejoined: the app was killed in this match, and its ledger with it
+  const won = useRef(won0), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
@@ -331,11 +333,11 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); moving.current = true; pace.current = null; // the frames made ahead are dropped: the next one starts the queue again
     scheduleOnUI(still, draw.current(), mark.current(), ...ringOf()); redraw(); wake.current();
   };
-  // A live match pays once, at its end, on the shots this screen noted and the result. No feats or streak online.
-  // shortcut: pay lives on this screen and trusts its own ruling: re-entry drops earlier shots, a match that ends while away pays nothing, a win the server later refuses stays paid; pay from the server's result if players notice.
+  // A live match pays once (awardLive's mark), at its end, on the shots noted and the result. No feats or streak online.
+  // shortcut: pay lives on this screen and trusts its own ruling: a win the server later refuses stays paid; a turn-by-turn game left and entered again drops the shots before, and pays nothing when it ended while away; pay from the server's result if players notice.
   const payLive = (s: State) => {
-    end.current = settle(won.current, { ...online(friend, net && foePts(net.now()), stakes), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
-    xp0.current = profile().xp; const g = awardLive(end.current.total); gained.current = g.saved ? g : null;
+    const e = settle(won.current, { ...online(friend, foePts(net!.now()), stakes), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] }), xp = profile().xp, g = awardLive(net!.code, e.total);
+    if (g) { end.current = e; xp0.current = xp; gained.current = g.saved ? g : null; } // none: paid before the app was killed
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
   apply.current = (s: State, lay?: Table) => {
