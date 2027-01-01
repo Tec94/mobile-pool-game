@@ -810,14 +810,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
               {!side && benchActs}
               {tour && !done ? <>
                 <Act label={leave.label} onPress={onQuit} />{/* every strike and ruling is saved: Play on the bracket, or Resume on the stage, picks the match up */}
-                <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? lose!.sure! : lose!.label} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
+                <Act paint={sure ? [C.warn, '#A33A30'] : undefined} room={lose!.sure} label={sure ? lose!.sure! : lose!.label} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
               </>
                 : net && !done ? <>
-                <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? leave.sure! : leave.label} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
-                <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? lose!.sure! : lose!.label} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
+                <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} room={leave.sure} label={sure === 'leave' ? leave.sure! : leave.label} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
+                <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} room={lose!.sure} label={sure === true ? lose!.sure! : lose!.label} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
               </>
                 : CLIP ? <Act label="Get the full game" onPress={fullGame} />
-                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={done || sr?.over || (wk && visited(rules)) ? exit : sure && leave.sure || leave.label} onPress={() => { if (!done && !career && !tour && !L && !wk && !sb && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
+                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} room={leave.sure} label={done || sr?.over || (wk && visited(rules)) ? exit : sure && leave.sure || leave.label} onPress={() => { if (!done && !career && !tour && !L && !wk && !sb && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
             </View>
           </Animated.View>
         </View>

@@ -375,11 +375,13 @@ function Coin({ t, at, d, right, dy }: { t: SharedValue<number>; at: number; d: 
 }
 
 // A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack); by default the second
-// button's dark slab, the same on every card. disabled = dim, and takes no tap.
-export function Act({ label, paint = SECOND, disabled, onPress }: { label: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
+// button's dark slab, the same on every card. disabled = dim, and takes no tap. room = the longest
+// label the key can show (a second tap's): the key has its size from the start, so the change moves no other key.
+export function Act({ label, room, paint = SECOND, disabled, onPress }: { label: string; room?: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
   return (
     <Slab paint={paint} lip={LIP} radius={3} onPress={onPress} disabled={disabled} accessibilityLabel={label} face={styles.act}>
-      <Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt>
+      {!!room && <Txt aria-hidden style={[styles.actText, { opacity: 0 }]}>{room}</Txt>}
+      <View style={!!room && styles.actOver}><Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt></View>
     </Slab>
   );
 }
@@ -457,5 +459,6 @@ const styles = StyleSheet.create({
   slabDust: { left: 14, right: 14, bottom: 1 },
   tileDust: { left: 4, right: 4, top: 79 },
   act: { minHeight: 41, paddingHorizontal: 16, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  actOver: { position: 'absolute', top: 0, bottom: 0, left: 12, right: 12, alignItems: 'center', justifyContent: 'center' },
   actText: { fontFamily: FONT.bold, fontSize: 15, color: C.chalk, textAlign: 'center' },
 });
