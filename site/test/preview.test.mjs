@@ -39,3 +39,8 @@ test('a shared link opens the web game counted as share, and the reel link /t do
     assert.ok(html.includes(`<meta http-equiv="refresh" content="0; url=${to}">`), path); assert.ok(html.includes(`<a href="${to}">`), path);
   }
 });
+
+test('a mistyped friend or table link gets the 404 page, not an empty answer', async () => {
+  const ASSETS = { fetch: async () => new Response('the 404 page', { status: 404 }) };
+  for (const path of ['/f/nope', '/t/nope']) { const r = await worker.fetch(new Request(`https://runout.win${path}`), { ASSETS }); assert.equal(r.status, 404); assert.equal(await r.text(), 'the 404 page', path); }
+});
