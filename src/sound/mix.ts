@@ -5,7 +5,7 @@ import type { Ball, Ev } from '../physics/engine.ts';
 
 export type Kind = 'cue' | 'clack' | 'cluster' | 'pocket';
 export const TAKES: Record<Kind, number> = { cue: 3, clack: 5, cluster: 5, pocket: 5 }; // files per kind in assets/sfx, softest first
-export interface Hit { k: Kind; take: number; gain: number; at: number; key: number } // at = ms into the frame; key = who made it (one ball pair, one ball)
+export interface Hit { k: Kind; take: number; gain: number; at: number; key: number; rate?: number } // at = ms into the frame; key = who made it (one ball pair, one ball); rate = the recording's speed, and its pitch with it
 
 // Impact speed in m/s: silent below the first, full loudness at the second (CUE.maxSpeed; the break goes past it). A cue strike is the cue ball's speed, a
 // clack the closing speed of the two balls along the line of centres, a pot the ball's speed into the pocket. A cluster
@@ -21,6 +21,9 @@ export function hit(k: Kind, s: number, at: number, key: number, salt: number): 
   const n = TAKES[k], band = Math.min(n - 1, Math.floor(s * n)), take = salt & 1 ? (band < n - 1 ? band + 1 : band - 1) : band;
   return { k, take: Math.max(0, take), gain: 10 ** (-SPAN * (1 - s) / 20), at, key };
 }
+
+// The rate of a pot n balls into a visit: 1.5 semitones a ball, and no higher after the sixth, so it still sounds like a ball in a pocket.
+export const climb = (n: number) => 2 ** (1.5 * Math.min(n, 5) / 12);
 
 // The strike: the cue ball's speed (m/s) as it leaves the tip.
 export function strikeHit(speed: number): Hit | null { const s = strength('cue', speed); return s < 0 ? null : hit('cue', s, 0, -1, 0); }

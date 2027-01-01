@@ -10,17 +10,19 @@ import { toScreen, type View } from './table.ts';
 // -1 none; ask = a pocket must be called before the shot; ms = a clock for the pulse and the settle; at = when on that clock the
 // player called the pocket (none = long ago); zone = a lesson's ring [x, y, r] in metres, where the cue ball must stop;
 // own = the balls that just became the player's, [x, y] each, and since = when on that clock: a chalk ring round each for OWN ms.
-// pay = what the last shot paid, by its pocket: the pot's kind in chalk, the sum in gold, clear of the balls in B.
+// pay = what the last shot paid, by its pocket: the pot's kind in chalk, the sum in gold, clear of the balls in B and of the stick at its aim.
 // pulse = draw the ring that grows out of the cue ball in hand (false: the app draws it on the UI thread).
 // stage = a solo run's marks (src/career/run.ts): a pocket mark is drawn (lit: the called pocket's ring in gold, at rest;
 // closed: a chalk cross over the hole; label: its text by the pocket, with font; side: a ring at the hole's edge in that
 // side's colour, outside the call rings, the player's wider than the opponent's so both show in one pocket), a gate (two
 // gold posts and a line) and a ring (Hot Felt's zones: the lesson ring in gold or red). A rect is not drawn yet; a hazard
 // ball is (balls.ts drawBalls).
-export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; own?: number[][]; pay?: { pocket: number; kind: string; sum: string }; B?: Ball[]; since?: number; pulse?: boolean; stage?: Mark[]; font?: SkFont | null }
+export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; own?: number[][]; pay?: { pocket: number; kind: string; sum: string; aim?: number }; B?: Ball[]; since?: number; pulse?: boolean; stage?: Mark[]; font?: SkFont | null }
 const SIDE = [C.accent, C.gold]; // the player's colour (the blue of its cue ball in hand), the opponent's (gold: clear on the hole, apart from the chalk and red call rings)
 export const OWN = 1000; // ms the rings round the player's new balls last, the last 300 of them fading
 export const SETTLE = 240; // ms the called pocket takes to close its ring: the frame loop redraws the marks that long
+// Points on the stick, pulled back or not, for payBox to go round as it does balls. x, y = the cue ball.
+export const stickOn = (x: number, y: number, aim: number) => Array.from({ length: 48 }, (_, i) => ({ x: x - (i + 1) * P.R * Math.cos(aim), y: y - (i + 1) * P.R * Math.sin(aim), on: true }));
 // The box, w x h px, for words by pocket k: on the cloth on the pocket's inner side, then up or down the table in steps
 // until no ball lies over it.
 export function payBox(v: View, k: number, w: number, h: number, B: Pick<Ball, 'x' | 'y' | 'on'>[]) {
@@ -50,7 +52,7 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
     if (!v.calm && m.pulse !== false) ring(c.x, c.y, (1.7 + 1.6 * e) * r, C.accent, 0.7 * (1 - t), Math.max(1, 0.16 * r));
   }
   if (m.pay && m.font) {
-    const { ascent, descent } = m.font.getMetrics(), words = `${m.pay.kind} `, w = m.font.getTextWidth(words), b = payBox(v, m.pay.pocket, w + m.font.getTextWidth(m.pay.sum), descent - ascent, m.B ?? []);
+    const { ascent, descent } = m.font.getMetrics(), words = `${m.pay.kind} `, w = m.font.getTextWidth(words), b = payBox(v, m.pay.pocket, w + m.font.getTextWidth(m.pay.sum), descent - ascent, [...m.B ?? [], ...(m.pay.aim === undefined ? [] : stickOn(m.x, m.y, m.pay.aim))]);
     p.setStyle(0); p.setAlphaf(1); p.setColor(api.Color(C.chalk)); canvas.drawText(words, b.x, b.y - ascent, p, m.font);
     p.setColor(api.Color(C.gold)); canvas.drawText(m.pay.sum, b.x + w, b.y - ascent, p, m.font);
   }

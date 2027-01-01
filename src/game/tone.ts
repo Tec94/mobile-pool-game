@@ -28,3 +28,14 @@ export const newlyOwn = (was: State, now: State, side: Player): number[] => {
 // A lesson's: its ball in its pocket. Where the cue ball must stop is not known yet.
 export const goalTone = (l: Lesson, r: LessonRec, p: Pot, cue: Ball): Tone | undefined =>
   !p.id ? 'bad' : p.id === l.goal.pot && verdict({ ...l, goal: { ...l.goal, zone: undefined } }, r, cue).ok ? 'good' : undefined;
+
+// The pots of the player's visit in play, for the sound that climbs with them (sound/mix.ts climb). of = the table they
+// are on (a new rack is another), from = the pots before this shot.
+export interface Visit { of: object | null; turn: Player; from: number; pots: number }
+// At a strike: the visit goes on after a shot of theirs that potted and was no foul.
+export const visitOn = (v: Visit, of: object, s: State): Visit => {
+  const n = v.of === of && v.turn === s.turn && !s.foul && v.pots > v.from ? v.pots : 0;
+  return { of, turn: s.turn, from: n, pots: n };
+};
+// A ball that dropped: the steps its sound is up. own = it counts for the player; a bad one ends the visit.
+export const potStep = (v: Visit, bad: boolean, own: boolean) => { if (bad) v.of = null; return own && !bad ? v.pots++ : 0; };

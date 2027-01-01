@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { test } from 'node:test';
 import { HOLES, P } from '../physics/engine.ts';
-import { payBox } from './marks.ts';
+import { payBox, stickOn } from './marks.ts';
 import { toScreen, toTable } from './table.ts';
 
 const W = 90, H = 13, VIEWS = [{ s: 250, ox: 30, oy: 120, land: false }, { s: 250, ox: 130, oy: 60, land: true }];
@@ -27,4 +27,11 @@ test('balls where it would go: it moves until no ball is under it, and stays on 
     }
     assert.deepStrictEqual(payBox(v, k, W, H, B.map(b => ({ ...b, on: false }))), payBox(v, k, W, H, []), 'a ball that is down is in no way');
   });
+});
+
+test('the stick as the turn begins: the words go beside it, by every pocket and at every aim', () => {
+  for (const v of VIEWS) HOLES.forEach(([x, y], k) => { for (let a = 0; a < 24; a++) {
+    const c = [Math.min(P.L - 0.1, Math.max(0.1, x)), Math.min(P.W - 0.1, Math.max(0.1, y))], aim = a * Math.PI / 12, b = payBox(v, k, W, H, stickOn(...c, aim));
+    for (let d = P.R; d < 1.3; d += 0.005) { const s = toScreen(v, c[0] - d * Math.cos(aim), c[1] - d * Math.sin(aim)); assert(!(s.x > b.x && s.x < b.x + W && s.y > b.y && s.y < b.y + H), `${v.land} ${k} ${a}`); }
+  } });
 });
