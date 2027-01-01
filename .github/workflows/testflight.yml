@@ -1,0 +1,68 @@
+# Builds the iPhone app on EAS and uploads it to TestFlight when no computer is at hand. Only a push to a testflight-*
+# branch starts it, and it builds the commit in BUILD, not that branch. EAS holds the signing keys, and GitHub holds only
+# EXPO_TOKEN. The repository is public, so what EAS prints stays out of the log but for the lines below.
+name: TestFlight
+on:
+  push:
+    branches: ['testflight-*']
+env:
+  BUILD: 3ea60d797ddc67281ee4ee7f31305f620608ff58
+  VERSION: 1.5.1
+  EAS: eas-cli@28.5.0
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      id: ${{ steps.build.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.BUILD }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: The right version, with play counts off
+        run: |
+          test "$(jq -r .expo.version app.json)" = "$VERSION"
+          grep -q '^export const LIVE: boolean = false;' src/account/counts.ts
+      - id: build
+        name: Start the build, and its upload to TestFlight after it
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: | # --freeze-credentials: it makes and changes no certificate
+          test -n "$EXPO_TOKEN" || { echo "::error::The secret EXPO_TOKEN is not set"; exit 1; }
+          npx -y "$EAS" build -p ios --profile production --auto-submit --freeze-credentials --no-wait --json > out.json 2> err.txt || { grep -iE 'error|fail|must|cannot' err.txt | sed -E 's/[^ ]+@[^ ]+/(mail)/g' | head -20; exit 1; }
+          jq -r '.[0] | "BUILD \(.appVersion) (\(.appBuildVersion)) \(.status) of \(.gitCommitHash)\nLINK https://expo.dev/accounts/jackcao/projects/pool/builds/\(.id)"' out.json
+          echo "id=$(jq -r '.[0].id' out.json)" >> "$GITHUB_OUTPUT"
+  finish:
+    needs: start
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.BUILD }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Wait for the build and the upload
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}', ID: '${{ needs.start.outputs.id }}' }
+        run: |
+          for _ in $(seq 130); do
+            npx -y "$EAS" build:view "$ID" --json > b.json 2> /dev/null || { sleep 60; continue; }
+            case $(jq -r .status b.json) in
+              FINISHED) break ;;
+              ERRORED | CANCELED) jq -r '"BUILD \(.status) \(.error.errorCode) \(.error.message)"' b.json; exit 1 ;;
+            esac
+            sleep 60
+          done
+          jq -r '"BUILD \(.status) \(.appVersion) (\(.appBuildVersion))"' b.json
+          for _ in $(seq 40); do
+            npx -y "$EAS" status --json --limit 5 2> /dev/null | jq --arg id "$ID" '[.submissions[] | select(.buildId == $id)][0]' > s.json
+            case $(jq -r .status s.json) in
+              FINISHED) echo "UPLOAD FINISHED"; exit 0 ;;
+              ERRORED | CANCELED) jq -r '"UPLOAD \(.status) \(.error // "" | tostring)"' s.json; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "UPLOAD still not finished"; exit 1
