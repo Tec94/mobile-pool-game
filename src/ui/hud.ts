@@ -75,6 +75,9 @@ export const noteKey = (note: string, came = false) => (note && came ? `${note} 
 // back after a decision card closes was already read.
 export const fresh = (last: { note: string; balls: number[] } | null, note: string, balls: number[]) => !!note && (!last || last.note !== note || last.balls !== balls);
 
+// What VoiceOver says after a shot: the new ruling, and the plate of the player to shoot when it changed (was = as last said).
+export const spoken = (note: string, was: string, label: string) => [note, label !== was && label].filter(Boolean).join(' ');
+
 // Whether a ruling buzzes the table (a Warning haptic, useGameLoop.ts): a foul with the rack still on. A finished rack
 // buzzes nothing here: the results sheet owns that haptic (loot/timeline.ts results: a win with pay, never a loss).
 export const warns = (s: State) => s.foul && s.phase !== 'over';

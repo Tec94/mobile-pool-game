@@ -1,7 +1,7 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
 import { Children, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, type LayoutChangeEvent, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import type { State } from '../rules/rules';
 import type { Box } from '../render/cue';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, FOUL, MODE, type Paint, SECOND } from '../theme';
-import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
+import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, spoken, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
@@ -75,7 +75,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
       ))}
     </View>
   );
-  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const say = <Banner rules={rules} shooter={(a.on ? a : b).label} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -176,7 +176,7 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
 // The hint waits for the note to go: side by side, the hint slid to the middle as the note went, and on a narrow banner they cut each other.
 const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
-function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
+function Banner({ rules, shooter, push, calm, wait, tag, free, rule, came, mine, held, fill, style }: { rules: State; shooter: string; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
   const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
   useLayoutEffect(() => { // before the frame is drawn, or the hint shows alone for one frame; a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
     const first = born.current; born.current = false;
@@ -184,6 +184,13 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
     last.current = { note: key, balls: rules.balls };
     setShown(s => ({ n: s.n + 1, old: false, ms: first || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600 })); // the line a match or a rack opens on is read, not glanced at
   }, [key, foul, rules.balls, rules.phase]);
+  const told = useRef<{ last: { note: string; balls: number[] } | null; shooter: string }>({ last: null, shooter });
+  useEffect(() => { // live regions are Android and the web only: on iOS the banner says the ruling and the turn itself. Not at the end of a rack: the results say it
+    if (Platform.OS !== 'ios' || rules.phase === 'over') return;
+    const was = told.current, words = spoken(fresh(was.last, key, rules.balls) ? note : '', was.shooter, shooter);
+    told.current = { last: key ? { note: key, balls: rules.balls } : was.last, shooter };
+    if (words) AccessibilityInfo.announceForAccessibility(words);
+  }, [key, shooter, rules.balls, rules.phase]);
   useEffect(() => { // held = the pause card is up: a note that came under it, or before it, has its whole time after it
     if (held || shown.old) return;
     const t = setTimeout(() => setShown(s => ({ ...s, old: true })), shown.ms);

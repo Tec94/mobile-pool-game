@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, strip, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, spoken, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -107,6 +107,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(fresh(last, 'Push out.', balls), false, 'the same note back after a decision card closes does not pop again');
   eq([fresh(last, 'Solids.', balls), fresh(last, 'Push out.', [1, 2])], [true, true], 'a new ruling or a new shot pops');
   ok('banner pop');
+}
+{ // what VoiceOver says after a shot: one sentence, as a second announcement would cut the first one off
+  const names = ['You', 'Rookie'], shooter = s => plates(s, names).find(p => p.on).label, before = play8({ solids: 0 });
+  const say = (a, b, mine) => spoken(banner(b, false, undefined, false, '', false, mine).note, shooter(a), shooter(b));
+  eq(say(before, judge(before, rec(-1))), 'Foul: no ball hit. Rookie, to shoot, stripes, 7 left', 'the ruling, then whose turn it is');
+  eq(say(before, judge(before, rec(1, [[1, 0]]))), 'You, to shoot, solids, 6 left', 'a pot that keeps the turn has no ruling: the balls left');
+  eq([spoken('', 'You, to shoot', 'You, to shoot'), spoken('Push out.', 'You, to shoot', 'You, to shoot')], ['', 'Push out.'], 'nothing new, nothing said; the same shooter is not said again');
+  ok('spoken on iOS');
 }
 { // the table's haptic at a ruling: a foul warns; a finished rack has none here, as the results sheet owns it (a win only)
   const onEight = play8({ solids: 0, balls: [8, 9, 10] });
