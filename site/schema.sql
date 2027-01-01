@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- Until then /api/score and /api/board answer 503.
 
 -- Live friend matches (#249). code = the match's id (8 chars, same alphabet as the ids): the match server's name and the
--- only id in its socket's URL. host and guest = public ids (players.pid); game 8 or 9; race = frames to win; call_all 1 =
+-- only id in its socket's URL. host and guest = public ids (players.pid; '' in a match that its deleted account ended); game 8 or 9; race = frames to win; call_all 1 =
 -- call every shot, 0 = call the 8 only; stats = the cues the host picked, 'equal' or 'own' (#253, src/online/protocol.ts
 -- statsFor); seed = where the match's racks come from (src/online/replay.ts). An invite until the guest accepts it
 -- (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a declined or taken

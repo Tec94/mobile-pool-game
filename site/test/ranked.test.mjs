@@ -132,7 +132,7 @@ test('the same pair is rated once a UTC day: a second game that day is unrated, 
 test('a ranked match under way when a player deletes their account (#259) rates only the other one at its end', async t => {
   const s = await setup(t), b = s.pid(B), { x, y } = await s.made(A, B);
   assert.deepEqual(await call(s.env, '/api/forget', { id: B }), [200, { ok: true }]);
-  await say(y, { t: 'concede' }); // the socket it had plays on to the end
+  assert.equal(y.closeCode, 4400, 'the match ends at the deletion, and the socket it had is closed');
   const count = (t, where) => s.DB.db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${where}`).get(b).n;
   assert.deepEqual([count('ratings', 'pid = ?'), count('scores', 'pid = ?'), count('rated', 'a = ?1 OR b = ?1'), count('accuracy', 'pid = ?')], [0, 0, 0, 0], 'nothing of the deleted account comes back');
   assert.ok(s.rating(A).r > START.r, 'the winner is rated');

@@ -1399,6 +1399,8 @@ export class Match {
   async quit(pid) {
     const st = await this.read(), seat = st.pids?.indexOf(pid) ?? -1;
     if (seat >= 0 && !st.end && st.joined?.[0] && st.joined[1]) { await this.end(st, 1 - seat, 'forfeit'); await this.finish(); }
+    // Their sockets close for good, so a rematch is never made with an account that is gone.
+    for (const w of this.seated()) if (seatOf(w) === seat) { w.serializeAttachment({ ...w.deserializeAttachment(), seat: -1 }); w.close(4400, 'deleted'); }
     if (seat >= 0) await this.ctx.storage.put('names', st.names.map((n, k) => (k === seat ? '' : n)));
     return new Response(null, { status: 204 });
   }

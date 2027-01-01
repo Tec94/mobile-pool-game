@@ -722,6 +722,8 @@ test('an account deleted in the middle of a match ends it: the other player wins
   assert.deepEqual(take(a), [{ t: 'end', winner: 0, why: 'forfeit' }]);
   assert.deepEqual([await s.h.storage.getAlarm(), await s.h.storage.get('names')], [null, ['Alice', '']], 'no clock runs on, and the name is gone here too');
   assert.deepEqual({ ...s.DB.db.prepare('SELECT host, guest, winner, ended > 0 AS ended FROM matches').get() }, { host: s.pids[0], guest: '', winner: 0, ended: 1 }, 'the row names the other player only');
+  await say(a, { t: 'rematch' });
+  assert.deepEqual([b.closeCode, take(a), s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n], [4400, [{ t: 'rematch', seat: 0 }, LEFT], 1], 'their screen is closed out: no rematch with an account that is gone');
 });
 
 test('both gone for an hour: the match is over with no winner, its storage let go, and a player back is told', async t => {
