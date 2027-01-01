@@ -124,21 +124,24 @@ export function litCushions(l: Lesson): number[] | null {
 }
 
 // What to change, read off the reference shot, which passes: toward it is never the wrong way. '' = so close to it that
-// nothing is sure.
+// nothing is sure. k = the part of the margins to ask for.
 const PW = 0.03; // the power about the reference that every lesson passes at (lessons.test.mjs)
 const off = ({ ref: { power, tip } }: Lesson, sh: Shot) => ({ p: sh.speed / CUE.maxSpeed - power, x: sh.a / CUE.tipLimit - tip.x, y: sh.b / CUE.tipLimit - tip.y });
-function fix(l: Lesson, sh?: Shot) {
+function fix(l: Lesson, sh?: Shot, k = 1) {
   if (!sh) return '';
   const { p, x, y } = off(l, sh);
-  const to = [y > 0.1 ? 'lower' : y < -0.1 ? 'higher' : '', x > 0.1 ? 'further left' : x < -0.1 ? 'further right' : '', Math.abs(p) > PW && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
+  const to = [y > 0.1 * k ? 'lower' : y < -0.1 * k ? 'higher' : '', x > 0.1 * k ? 'further left' : x < -0.1 * k ? 'further right' : '', Math.abs(p) > PW * k && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
   return to.length ? `Hit ${to.join(' and ')}.` : '';
 }
+
+// Is a pocket miss down to the aim? Side spin and power turn the ball off its line too, by about this much (radians).
+const aimed = (l: Lesson, sh: Shot) => { const { p, x } = off(l, sh); return Math.abs(wrap(sh.ang - l.ref.ang)) > 0.03 * Math.abs(x) + 0.01 * Math.abs(p); };
 
 // A pocket miss at about the right power and spin: the side and the size, in the words of the fine-aim bar, which stands
 // up in landscape (its right, or down, is a smaller angle: src/shot/aim.ts). null = the aim is not what was wrong.
 function wide(l: Lesson, sh: Shot, land: boolean) {
   const { p, x, y } = off(l, sh), d = wrap(sh.ang - l.ref.ang), far = Math.abs(d) > 0.0175; // 1 degree: 15 px of the bar
-  if (Math.abs(p) > 0.1 || Math.abs(x) > 0.15 || Math.abs(y) > 0.15 || Math.abs(d) < 0.001) return null;
+  if (Math.abs(p) > 0.1 || Math.abs(x) > 0.15 || Math.abs(y) > 0.15 || Math.abs(d) < 0.0002 || !aimed(l, sh)) return null;
   return [`The ${l.goal.pot} went ${far ? 'well' : 'just'} wide.`, `Slide the fine-aim bar ${far ? '' : 'a touch '}${d > 0 ? (land ? 'down' : 'right') : land ? 'up' : 'left'}.`] as const;
 }
 
@@ -155,7 +158,7 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot, land = fa
   if (r.first !== want) return no(`The cue ball hit the ${r.first} first. ${l.how}`);
   if (g.pot !== undefined) {
     const p = r.pots.find(q => q.id === g.pot);
-    if (!p) { const [what, to] = (sh && wide(l, sh, land)) || [`The ${g.pot} missed the pocket.`, 'Watch where the guide sends it.']; return bad(what, to); }
+    if (!p) { const [what, to] = (sh && wide(l, sh, land)) || [`The ${g.pot} missed the pocket.`, (sh && !aimed(l, sh) && (fix(l, sh) || fix(l, sh, 0.2))) || 'Watch where the guide sends it.']; return bad(what, to); }
     if (g.pocket !== undefined && p.pocket !== g.pocket) return no(`The ${g.pot} went in the wrong pocket. Aim for the marked one.`);
     const lit = litCushions(l);
     if (lit && !r.cush.some(([id, k]) => id === g.pot && lit.includes(k))) return no('Bank it off a lit cushion.');
