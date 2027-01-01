@@ -20,8 +20,8 @@ function departure(cue: Ball, obj: Ball, shot: Shot) {
   return null;
 }
 // Aim that sends the first ball along s.u at this speed and tip offset, probing the engine up to first contact only (with
-// the rest of the table left out). null = a probe missed the ball, or the aim did not move it. Out of probes, it returns
-// the last secant step, unmeasured. shortcut: corrects the first ball's departure only, so the cushion of a bank, a
+// the rest of the table left out). null = a probe missed the ball, the aim did not move it, or no step came out
+// better than s.aim. Out of probes, it returns the last secant step. shortcut: corrects the first ball's departure only, so the cushion of a bank, a
 // combo's second ball and a kick that misses its ball are left to refine(), which runs the shot to the pocket; tiers
 // with no engine time (Rookie, Regular) play cushion shots and combos with this aim alone.
 export function correctAim(cue: Ball, obj: Ball, s: { aim: number; u: Pt }, speed: number, a: number, b: number, maxProbes = 4): number | null {
@@ -31,15 +31,20 @@ export function correctAim(cue: Ball, obj: Ball, s: { aim: number; u: Pt }, spee
     return got === null ? null : Math.atan2(Math.sin(got - want), Math.cos(got - want));
   };
   // secant search on the aim; the first step is a small fixed nudge to measure the slope
-  let x0 = s.aim, f0 = miss(x0), x1 = x0 + 0.001;
-  if (f0 === null) return null;
+  const start = miss(s.aim);
+  if (start === null) return null;
+  let x0 = s.aim, f0 = start, x1 = x0 + 0.001;
   for (let i = 1; i < maxProbes && Math.abs(f0) > 0.0015; i++) { // 0.0015 rad = 0.09 degrees at the object ball
     const f1 = miss(x1);
     if (f1 === null || f1 === f0) return null;
     const x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+    // Close to the cue ball the object ball's line barely moves with the aim: a step can be any number of turns.
+    if (Math.abs(x2 - s.aim) > 0.5) return null;
     x0 = x1; f0 = f1; x1 = x2;
   }
-  return Math.abs(f0) > 0.0015 ? x1 : x0;
+  if (Math.abs(f0) <= 0.0015) return x0;
+  const last = miss(x1);
+  return last === null || Math.abs(last) > Math.abs(start) ? null : x1;
 }
 
 // Starting speed for refine(), from distances on this cloth (P.mur): enough to roll the cue ball its planned leave (power)

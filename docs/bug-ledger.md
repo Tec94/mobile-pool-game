@@ -28,6 +28,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | Lit cushions belong to the table, not to its id | `learn/lessons` | M 4dc71ce |
 | A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
 | **AI** | | |
+| Its aim always hits its ball, however close the cue ball lies | `ai/aim` | M (see blame of this row) |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
 | It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 (an open table with one group gone: see blame of this row) |
 | A safety stays a safety; a fancy pot only when as good | `ai/tricks` | R 3885e73 d5d3475; M c13e342 f2aab07 |
