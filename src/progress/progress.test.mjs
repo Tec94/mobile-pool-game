@@ -1078,6 +1078,17 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       eq([shown.filter(d => d.kind === 'cue').map(d => d.id), onDisk()[0].owned.filter(id => id === bank.id).length, onDisk()[1].pieces[bank.id] ?? 0], owned.length > 1 ? [[], 1, bank.n] : [[bank.id], 1, 0],
         owned.length > 1 ? 'the Banker owned: its pieces only, no second Banker' : 'the Banker not owned: unlocked by its pieces, shown as the cue');
     } }
+  { // the app died on the results, or the player left them by Home: the reward screen never opened, so nothing handed the boss's cue over
+    const boss = CAREER.chapters.slice(0, 5).map((c, i) => [`${c.id}-10`, c.reward.find(d => d.kind === 'piece'), i]);
+    for (const [id, bank] of boss) {
+      start(); (await app()).careerDone(id, 1, PAY); const a = await app();
+      eq([a.profile().owned.includes(bank.id), a.stash().pieces[bank.id]], [false, bank.n], `${id}: its pieces are saved, the cue still locked`);
+      a.bossCues(); const files = [disk.get('profile.json'), disk.get('stash.json')];
+      eq([a.profile().owned.includes(bank.id), onDisk()[0].owned.includes(bank.id), onDisk()[1].pieces[bank.id] ?? 0], [true, true, 0], `${id}: the next menu unlocks ${bank.id} for them`);
+      const b = await app(); b.bossCues(); eq([disk.get('profile.json'), disk.get('stash.json')], files, `${id}: again writes nothing`);
+    }
+    start({}, { pieces: { banker: 15 } }); const c = await app(), files = [disk.get('profile.json'), disk.get('stash.json')]; c.bossCues();
+    eq([disk.get('profile.json'), disk.get('stash.json')], files, 'the boss not beaten: pieces from cases stay the player\'s to spend'); }
   { // Vesper's first clear (#329): the chapter 6 reward through give, the Heirloom itself; owned already, its pieces instead (levels.alreadyOwned)
     const { LEVELS } = await import('./economy.ts'), reward = CAREER.chapters[5].reward, cue = reward.find(d => d.kind === 'cue');
     eq(cue.id, 'heirloom', 'the chapter reward is the Heirloom');

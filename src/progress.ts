@@ -6,12 +6,12 @@ import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
 import { type Career, levelPay, type Stash } from './progress/stash';
-import { payable, satOut, tried } from './career/progress';
+import { idOf, payable, satOut, tried } from './career/progress';
 import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
 import { buy, due, grant, open, playerBand } from './progress/cases';
-import { CHALK, DAY_CASE } from './progress/economy';
+import { CAREER, CHALK, DAY_CASE } from './progress/economy';
 import type { CaseId, Drop } from './progress/loot';
 import type { Daily } from './daily/daily';
 import { featsPay, firstWin, fullFeats, type Income, levelCases, medalPay, NONE } from './progress/income';
@@ -221,6 +221,11 @@ export function buyCase(id: CaseId, today: string) {
 export function newCues(drops: Drop[]): Drop[] {
   const got = drops.filter(d => d.kind === 'piece').map(d => d.id!).filter(id => (stash().pieces[id] ?? 0) >= unlockPieces(id) && unlockByPieces(id));
   return [...drops.filter(d => d.kind !== 'piece' || !got.includes(d.id!)), ...got.map(id => ({ kind: 'cue' as const, id, n: 1, rarity: CUES[id].rarity }))];
+}
+// The cue a beaten boss's pieces complete, when his reward screen never opened (ChapterReward.tsx): the player left the
+// results by Home, or the app died on them. Called on the menus; a cue owned already changes nothing.
+export function bossCues() {
+  CAREER.chapters.forEach((ch, c) => { if ((stash().career.stars[idOf(c, ch.stages.length - 1)] ?? 0) & 1) newCues(ch.reward); });
 }
 // The first finished match of the day against the AI, won or lost (faucets.cases.firstMatchOfDay): the day's Soft Case,
 // held, on its own day mark (stash.matchDay). lostEarly = lost by an early 8, which is no finished match: no case.
