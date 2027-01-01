@@ -73,3 +73,6 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - No story beat plays at full-table size: whatever the words name is seen close at the hit. Counters run to the end (4, 3, 2, 1, 0).
 - The outcome is visible before the last 2 s; the last words never sit over a ball still deciding.
 - A rattle is a plain jaw rattle: a ball that runs a whole rail and comes back to the same jaw reads as a bug.
+- Put the penalty in the hook, not the choice: "One of these sinks the 8 early" and "3 in the corner. Scratch?" beat "Side pocket or long corner?".
+- Nothing fires before about 0.7 s: the cue is seen loading first. The right answer's cue ball clears every pocket by two balls, or it looks lucky.
+- "No angle" means too straight, "too thin" means too much cut. Show the miss of a wrong try close.

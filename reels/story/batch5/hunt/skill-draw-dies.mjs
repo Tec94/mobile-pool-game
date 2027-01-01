@@ -1,11 +1,11 @@
-// Low tip, long straight pot down the table. Half power: the white arrives rolling and follows the 2 into the pocket. Full power: it comes back onto the 6. node skill-draw-dies.mjs [seed] [want] [secs]
+// Low tip, long straight pot down the table. Soft (35 to 42%): the cue ball arrives rolling and follows the 2 into the pocket. 100%: it comes back. node skill-draw-dies.mjs [seed] [want] [secs]
 import { D, HOLES, go, pot, rng, r4, ghostAng, dress, near } from './kit_b.mjs';
 const [seed = '1', want = '4', secs = '50'] = process.argv.slice(2), U = rng(seed), t0 = Date.now(); let n = 0; const C = [0, 0, 0, 0, 0];
 const BOX = [[110, 740, 780, 1040], [150, 1320, 780, 1480]];
 while (n < +want && Date.now() - t0 < secs * 1000) {
-  const k = 1, h = HOLES[k], o = [U(1.995, 2.185), U(0.067, 0.217)], dh = Math.hypot(h[0] - o[0], h[1] - o[1]), a = Math.atan2(h[1] - o[1], h[0] - o[0]) + U(-0.05, 0.05), d = U(0.62, 0.85), c = [o[0] - d * Math.cos(a), o[1] - d * Math.sin(a)]; if (c[1] < 0.1 || c[1] > 1.02) continue;
+  const k = 1, h = HOLES[k], o = [U(2.06, 2.19), U(0.05, 0.17)], dh = Math.hypot(h[0] - o[0], h[1] - o[1]), a = Math.atan2(h[1] - o[1], h[0] - o[0]) + U(-0.05, 0.05), d = U(0.6, 0.95), c = [o[0] - d * Math.cos(a), o[1] - d * Math.sin(a)]; if (c[1] < 0.1 || c[1] > 1.02) continue;
   const b = { 0: c.map(r4), 2: o.map(r4) }, a0 = ghostAng(b[0], b[2], k) / D;
-  for (const tip of [-0.33, -0.36, -0.3]) for (const ps of [0.5, 0.55]) for (const pf of [1, 0.95]) {
+  for (const tip of [-0.33, -0.3, -0.27, -0.24]) for (const ps of [0.35, 0.38, 0.4, 0.42]) for (const pf of [1]) {
     const f = (x, p, B = b) => go(B, a0 + x, p, [0, tip], 10), two = (r) => r.pots.length === 1 && r.pots[0].ball === 2 && r.pots[0].k === k, sc = (r) => r.pots.length === 2 && r.pots[0].ball === 2 && r.pots[1].ball === 0 && r.pots[1].k === k; C[0]++;
     const s = f(0, ps); if (!sc(s) || s.slip[1] < 0.95) continue; C[1]++; const q = f(0, pf); if (!two(q)) continue; const back = (q.at[0] - q.end[0][0]); if (back < 0.35) continue; C[2]++;
     if (![-0.1, 0.1].every((x) => sc(f(x, ps)) && two(f(x, pf)))) continue; C[3]++;
