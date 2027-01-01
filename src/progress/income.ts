@@ -44,14 +44,17 @@ export function firstWin(s: Stash, today: string): Income {
 }
 // The hour the game's day starts, read from dayKey: the first hour that is on its own calendar day.
 const DAY_START = Array.from({ length: 24 }, (_, h) => h).find(h => dayKey(new Date(2026, 0, 2, h)) === '2026-01-02')!;
+const PAYS = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins }); // the first win of a day, in both lines under this
 // The results card's line on the first win, at most once a day each: won = what a win on the next day pays, and the day's first match
 // lost = what a win today still pays. c, w = what the match paid (progress.ts dayCase, dayWin), s = the stash after it.
 // It names the AI: no other win pays this. The day's case is not in it: a match lost gives it too, and the line must fit 256 pt (320 wide).
 // From 20:00 to the day's start the line gives that hour: at midnight "tomorrow" is no longer the next day of the game.
 export function dayNote(s: Stash, now: Date, c: Drop[], w: Drop[]) {
-  const pays = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins }), h = now.getHours();
-  return w.length ? `Win against the AI ${h >= 20 || h < DAY_START ? `after ${DAY_START} am` : 'tomorrow'}: ${pays}.` : c.length && due(s.lastDay, dayKey(now)) ? `Win against the AI today: ${pays}.` : '';
+  const h = now.getHours();
+  return w.length ? `Win against the AI ${h >= 20 || h < DAY_START ? `after ${DAY_START} am` : 'tomorrow'}: ${PAYS}.` : c.length && due(s.lastDay, dayKey(now)) ? `Win against the AI today: ${PAYS}.` : '';
 }
+// The same on Home's Quick match card, until the day's win is paid: two halves, as a small card has room for them only on two lines.
+export const winToday = (s: Stash, today: string) => (due(s.lastDay, today) ? ['Win today:', PAYS] : null);
 // A Daily Table clear of `day`: diamonds for today's table only, its first clear, on its own day mark (dailyDay). The
 // streak is the run of those clears (dailyRun: one more when the last was yesterday, else 1), so past days filled in
 // later never count; it pays each time floor(run / every) passes the best run paid (bestStreak). best = the star map's

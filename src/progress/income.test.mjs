@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { dayKey } from '../daily/daily.ts';
-import { dailyPay, dayNote, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
+import { dailyPay, dayNote, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay, winToday } from './income.ts';
 import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const cases = drops => drops.filter(d => d.kind === 'case').map(d => [d.case, d.n]);
@@ -35,6 +35,7 @@ test('the results card\'s day line: after the first win what a win tomorrow pays
   eq([dayNote(S({ lastDay: '2026-12-13' }), noon, [], []), dayNote(S({ lastDay: t }), noon, [], []), dayNote(S({ lastDay: '2026-12-20' }), noon, soft, [])], ['', '', ''], 'a second loss, a match after the win, and a device day set back: nothing');
   // every hour from Monday 04:00 to Tuesday 03:00: the hour named is the one where the next win pays
   for (let i = 4; i < 28; i++) eq(dayNote(S({ lastDay: t }), new Date(2026, 11, 14, i, 59), [], win), `Win against the AI ${i < 20 ? 'tomorrow' : 'after 4 am'}: 1,000 coins.`, `a win at ${i % 24}:59`);
+  eq([winToday(S({ lastDay: '2026-12-13' }), t), winToday(S({ lastDay: t }), t), winToday(S({ lastDay: '2026-12-20' }), t)], [['Win today:', '1,000 coins'], null, null], 'Home says it until the win is paid, not on a device day set back');
   eq([[3, 59], [4, 0]].map(([h, m]) => firstWin(S({ lastDay: t }), dayKey(new Date(2026, 11, 15, h, m))).drops.length > 0), [false, true], 'a win pays again from 04:00, not before');
 });
 
