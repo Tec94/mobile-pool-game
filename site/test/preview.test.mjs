@@ -25,3 +25,10 @@ for (const [path, html] of Object.entries(PAGES)) test(`${path} has a whole link
   assert.ok(readFileSync(at(file)).length < 600e3, 'under 600 KB: WhatsApp drops a bigger one');
   assert.equal(m['twitter:card'], 'summary_large_image'); assert.match(page, /<link rel="apple-touch-icon" href="\/icon\.png">/);
 });
+
+test('a shared link opens the web game counted as share', async () => {
+  for (const [path, to] of [['/f/AB12CD34', '/play/?f=AB12CD34'], ['/t/0123456789AB', '/play/?t=0123456789AB'], ['/t', '/play/?t=new']]) {
+    const html = await link(path);
+    assert.ok(html.includes(`<meta http-equiv="refresh" content="0; url=${to}&amp;ref=share">`), path); assert.ok(html.includes(`<a href="${to}&amp;ref=share">`), path);
+  }
+});

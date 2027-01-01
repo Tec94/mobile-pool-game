@@ -230,7 +230,7 @@ test('the link page sends the visitor to the web game with the id, and tells not
   const id = '0123456789AB';
   for (const [path, to] of [[`/t/${id}`, id], [`/t/${id.toLowerCase()}`, id], ['/t', 'new'], ['/t/', 'new']]) {
     const [status, html, headers] = await page(path);
-    assert.equal(status, 200, path); assert.match(headers.get('content-type'), /^text\/html/); assert.ok(html.includes(`content="0; url=/play/?t=${to}"`), path);
+    assert.equal(status, 200, path); assert.match(headers.get('content-type'), /^text\/html/); assert.ok(html.includes(`content="0; url=/play/?t=${to}&amp;ref=share"`), path);
   }
   assert.equal((await page(`/t/${id}`, { method: 'POST' }))[0], 405);
 });

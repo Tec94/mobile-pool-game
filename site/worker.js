@@ -1883,7 +1883,8 @@ const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], 
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
 // run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
 const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Play pool with me online.`, `/play/?f=${code}`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
-// A chat app builds its preview from these tags alone: it runs no script and follows no refresh.
+// A chat app builds its preview from these tags alone: it runs no script and follows no refresh. ref=share counts the visits
+// these links bring, apart from the bio's and the reels'.
 const onward = (title, about, to, path, key, more = '') => new Response(`<!doctype html>
 <html lang="en">
 <head>
@@ -1900,7 +1901,7 @@ const onward = (title, about, to, path, key, more = '') => new Response(`<!docty
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Runout">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="refresh" content="0; url=${to}">
+<meta http-equiv="refresh" content="0; url=${to}&amp;ref=share">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/style.css">
@@ -1908,7 +1909,7 @@ const onward = (title, about, to, path, key, more = '') => new Response(`<!docty
 <body class="doc">
 <main>
 <h1>${title}</h1>
-${more}<p><a href="${to}">${key}</a></p>
+${more}<p><a href="${to}&amp;ref=share">${key}</a></p>
 </main>
 </body>
 </html>
