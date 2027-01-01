@@ -20,7 +20,7 @@ import { Star, StarLines, Stars, Tick, TypeMark } from '../CareerMarks';
 import { Glyph } from '../Glyph';
 import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
-import { Cta, Shell, useFrame } from '../shell';
+import { Cta, Shell, useCut, useFrame } from '../shell';
 import { room } from '../stage';
 import { BossCard, DONE, Drops, dropsSaid, FoeRow, FromTable, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
 import { Chip, feel, Slab, Txt, TYPE } from '../slab';
@@ -46,10 +46,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // tight: under 390 pt (852x393 with a notch), or larger system text: smaller gaps. low: under 375 pt (640x360): the key,
   // star lines and padding a size down. short: under 350 pt (568x320, 667x340): the hints go too, and a stage line takes 3 lines, not 4. low and short are
   // heights alone: their fixed sizes would go the wrong way for larger text (#414).
+  // Portrait: low is a short phone (under 660 pt, 700 at the largest text), where the map's nodes are smaller too; what the panel's text
+  // still lacks, its lesser parts give up in turn (cut, by measure), so the key is always whole: short's hints, the say line, the opponent, the first clear, a table's picture (Getting Weight: its line, which the spot's words say again).
   // shortcut: short drops the head's stars, the rating pips, the tell line, "Pick your spot" and the boss's opponent row (the tell and the row only in new labels, the rest in labels already there; web screen readers skip role-less labels, as #412), and larger text at low heights is not measured; show them if the panel gets room (a two-column card or a smaller map).
-  const h = room(height, pad.top, pad.bottom), tight = h < (land ? 390 : 720) * fs, low = h < 375, short = h < 350;
+  const h = room(height, pad.top, pad.bottom), tight = h < (land ? 390 : 720) * fs, low = h < (land ? 375 : 660 + 130 * (Math.max(1, fs) - 1));
+  const { cut, room: textRoom, text } = useCut([id, width, height, fs, bits, k.live?.id].join(' '), land ? 0 : 5), slim = land && h < 350, short = slim || cut > 0;
+  const over = low && !land && fs > 1; // the reward under the title: beside it three chips stack three high, and the panel has no room for its goals at 320x568
   const gap = tight ? 6 : 10, listW = land ? Math.min(136, 0.17 * width) : 0, panelW = land ? Math.min(300, 0.36 * (width - 2 * side)) : 0;
-  const mapW = land ? width - 2 * side - listW - panelW - 2 * gap : width - 2 * side, node = Math.max(30, Math.min(44, (mapW - 24 - 4 * 10) / 5));
+  const mapW = land ? width - 2 * side - listW - panelW - 2 * gap : width - 2 * side, node = Math.max(30, Math.min(low && !land ? 32 : 44, (mapW - 24 - 4 * 10) / 5));
 
   const chapters = (
     <View style={land ? { width: listW, gap: 6 } : { flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Chapter">
@@ -78,7 +82,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             {j > 0 && <View style={[styles.link, { marginTop: node / 2 + 2, opacity: done || now ? 0.5 : 0.15 }]} />}
             <View style={{ alignItems: 'center', gap: 3 }}>
               <View style={[styles.ring, { borderRadius: s.type === 'boss' ? 9 : node, borderColor: i === n ? C.chalk : 'transparent' }]}>
-                <Slab paint={now ? CREAM : done ? DONE : SHUT} lip={3} radius={s.type === 'boss' ? 6 : node / 2} onPress={() => setAt({ c, n: i })} hitSlop={4}
+                <Slab paint={now ? CREAM : done ? DONE : SHUT} lip={3} radius={s.type === 'boss' ? 6 : node / 2} onPress={() => setAt({ c, n: i })} hitSlop={Math.max(4, (44 - node) / 2)}
                   accessibilityLabel={`Stage ${i + 1}, ${s.type}, ${sat ? 'sat out, no stars' : done ? `${starCount(b)} of 3 stars` : now ? 'open' : 'locked'}`} accessibilityState={{ selected: i === n }}
                   style={{ width: node, height: node + 3 }} face={styles.center}>
                   <View style={{ opacity: done || now ? 1 : 0.4 }}><TypeMark type={s.type} size={Math.round(node * 0.5)} color={now ? C.ink : C.chalk} /></View>
@@ -95,14 +99,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   );
   const map = (
     <Slab paint={DARK} style={land ? { flex: 1 } : undefined} face={[styles.pane, { gap: tight ? 8 : 14 }]}>
-      <View style={[styles.head, short && styles.headOver]}>{/* short: the reward under the title, or the Penthouse's chips stack three high onto the map */}
-        <View style={{ flexShrink: 0 }}>{/* the title first: a long reward (a cue filled part way adds a coins chip) wraps, never cuts it (667x375) */}
+      <View style={[styles.head, (slim || over) && styles.headOver]}>{/* slim: the reward under the title, or the Penthouse's chips stack three high onto the map */}
+        <View style={[{ flexShrink: 0 }, over && styles.head]}>{/* the title first: a long reward (a cue filled part way adds a coins chip) wraps, never cuts it (667x375) */}
           <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[parts.title, tight && !land && styles.titleTight]}>{ch.name}</Txt>
           <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
         </View>
-        <View style={{ alignItems: short ? 'flex-start' : 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>
-          <Txt style={parts.label}>Chapter reward</Txt>
-          <Drops drops={ch.reward} end={!short} />
+        <View style={{ alignItems: slim || over ? 'flex-start' : 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }} accessible={over} accessibilityRole={over ? 'text' : undefined} accessibilityLabel={over ? dropsSaid('Chapter reward', ch.reward) : undefined}>
+          {!over && <Txt style={parts.label}>Chapter reward</Txt>}
+          <Drops drops={ch.reward} end={!slim && !over} />
         </View>
       </View>
       <View style={[{ gap: tight ? 10 : 18 }, land && { flex: 1, justifyContent: 'center' }]}>
@@ -142,8 +146,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     // an uneven race beside the sit key on a row under 230 wide (667x375) is left to the spot line above: no room for both keys' text (low: the sub a size down fits an even one at 568x320)
     : { label, sub: rp ? undefined : `${mp?.game}-ball${races[0] === races[1] ? ` · Race to ${races[0]}` : sit && slotW < 230 ? '' : ` · Race to ${races.join(' – ')}`}`, onPress: () => playStage(id, chosen) };
   const sitOut = () => { if (careerOut(id)) setAt(next(stash().career) ?? at); };
+  const panelGap = tight && land ? 2 : tight || land ? 6 : 8;
   const panel = (
-    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight && land ? 2 : tight || land ? 6 : 8 }, low && { padding: 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393; tighter on a short phone, so Dez's card does at 667x375 (#414) */}
+    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: panelGap }, low && { padding: 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393; tighter on a short phone, so Dez's card does at 667x375 (#414) */}
+      <View ref={textRoom} style={!land && styles.textRoom}><View ref={text} style={{ gap: panelGap }}>
       {!open ? <>
         <Txt accessibilityRole="header" style={parts.title}>Locked</Txt>
         <Txt style={TYPE.body}>{paid ? `The ${ch.name} is in the full game. It opens at ${ch.gate} stars.` : `The ${ch.name} opens at ${ch.gate} stars. You have ${before}: replay a stage for the stars you missed.`}</Txt>
@@ -152,7 +158,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
             {/* the stars on the label's line: the name gets the card's width (web has no adjustsFontSizeToFit: "On the Clock" clipped at 667x375) */}
-            <View style={styles.head}><Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>{!short && <Stars n={starCount(bits)} size={12} />}</View>{/* short: the label on one line; the map's node shows the stars */}
+            <View style={styles.head}><Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>{!slim && <Stars n={starCount(bits)} size={12} />}</View>{/* slim: the label on one line; the map's node shows the stars */}
             <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[parts.name, tight && parts.nameTight]}>{def?.name ?? `Stage ${n + 1}`}</Txt>{/* tight: a size down, as the web has no adjustsFontSizeToFit (QA 326: Safety Ghost was cut at 667x375) */}
           </View>
         </View>
@@ -164,7 +170,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           </> : <>
             <View style={parts.who}>
               <Txt numberOfLines={short ? 3 : 4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
-              <RunTable play={rp} w={tight ? 92 : 112} />
+              {cut < 5 && <RunTable play={rp} w={tight ? 92 : 112} />}
             </View>
             <RunChips play={rp} />
           </>}
@@ -176,17 +182,17 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </> : def && foe && tell ? <>
           {from ? <View style={parts.who}>
             <Txt numberOfLines={short ? 3 : 4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
-            <FromTable t={from} w={tight ? 92 : 112} />
-          </View> : <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>}
+            {cut < 5 && <FromTable t={from} w={tight ? 92 : 112} />}
+          </View> : !(spots && cut > 4) && <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>}
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
-          <View style={parts.card}>
-            <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} short={short} />
+          {cut < 3 && <View style={parts.card}>
+            <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} short={slim} />
             {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan (in portrait on a short phone too) or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
-            {!spots && !(land ? loan || from : loan && tight) && <>
+            {!spots && cut < 2 && !(land ? loan || from : loan && tight) && <>
               {!short && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell} accessibilityLabel={short ? `${tellLine(foe.tell, foe.mood)} ${say}` : undefined}>{say}</Txt>{/* Short: the tell's line goes (the tag names the style), screen readers still say it */}
             </>}
-          </View>
+          </View>}
           {loan && <LoanSlot id={loan} w={slotW} row={land || tight} />}
           {spots ? <View style={{ gap: 4 }}>
             {!short && <Txt style={parts.label}>Pick your spot</Txt>}
@@ -206,11 +212,12 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           </View> : <StarLines goals={def.goals} bits={bits} row={goal} />}
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         {/* under 240 pt (667x375) 3 chips need the whole row and a wrap has no height (#412): the label goes, screen readers still say it */}
-        <View style={styles.first} accessible={narrow} accessibilityRole={narrow ? 'text' : undefined} accessibilityLabel={narrow ? dropsSaid(word, firstOf(c, n)) : undefined}>
+        {cut < 4 && <View style={styles.first} accessible={narrow} accessibilityRole={narrow ? 'text' : undefined} accessibilityLabel={narrow ? dropsSaid(word, firstOf(c, n)) : undefined}>
           {!narrow && <Txt style={parts.label}>{word}</Txt>}
           <Drops drops={firstOf(c, n)} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
-        </View>
+        </View>}
       </>}
+      </View></View>
       {/* tight: an auto margin, as the spacer costs a gap of its own when the panel is full; not tight, the spacer, so 852x393 draws as before (its fullest panels hang 7 pt into the padding) */}
       {!tight && <View style={{ flex: 1 }} />}
       <View style={[styles.keys, tight && { marginTop: 'auto' }]}>{/* one row, so the panel is no taller at 852x393 */}
@@ -257,6 +264,7 @@ const styles = StyleSheet.create({
   gateAt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   gate: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14 },
   gateText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
+  textRoom: { flexShrink: 1, minHeight: 0, overflow: 'hidden' },
   type: { width: 34, height: 34, borderRadius: 17, backgroundColor: DONE[0], alignItems: 'center', justifyContent: 'center' },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
   keys: { flexDirection: 'row', gap: 8 },

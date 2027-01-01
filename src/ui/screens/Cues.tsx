@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type HostInstance, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
 import { cueStash, keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
 import { CUE_IDS, cueCard, CUES, type CueId, type CueInfo, FAMILIES, levelText, specs, type Stat, STATS } from '../../progress/cues';
@@ -12,7 +12,7 @@ import { CueArt } from '../CuePicture';
 import type { Props } from '../Menus';
 import { Piece } from '../loot/icons';
 import { RaritySlot, slotArt } from '../loot/RaritySlot';
-import { type Action, Panel, PIC, Shell, Split, useFrame, usePanel } from '../shell';
+import { type Action, Panel, PIC, Shell, Split, useCut, useFrame, usePanel } from '../shell';
 import { Blocks, feel, Hatch, Txt, TYPE } from '../slab';
 import { room } from '../stage';
 
@@ -70,10 +70,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const synced = s.wait && (owned || !k.short.pieces); // the sync line; the off Level up or Unlock key says it too under level 10
   const gives = [!land && room(height, pad.top, pad.bottom) >= PIC && 'pic', miles.length > 0 && 'miles', 'tight', owned && !k.top && 'meter', !land && 'tall',
     synced && !k.top && 'sync', 'head2', said && 'notice'].filter(Boolean);
-  // Measured before paint and climbed from none for each cue, face, size and state, so the first frame is the last.
-  const sig = [id, owned, use, adv, width, height, fs, pad.top, pad.bottom, unsaved, lv, s.wait, rest].join(' '), [fit, setFit] = useState({ sig, cut: 0 }), cut = fit.sig === sig ? fit.cut : 0;
-  const mid = useRef<HostInstance>(null), text = useRef<HostInstance>(null), hi = (r: typeof mid) => r.current?.getBoundingClientRect().height ?? 0;
-  useLayoutEffect(() => { const more = cut < gives.length && hi(text) > hi(mid) + 1; if (more || fit.sig !== sig) setFit({ sig, cut: cut + (more ? 1 : 0) }); });
+  // Climbed from none for each cue, face, size and state.
+  const { cut, room: mid, text } = useCut([id, owned, use, adv, width, height, fs, pad.top, pad.bottom, unsaved, lv, s.wait, rest].join(' '), gives.length);
   const gone = (g: string) => { const i = gives.indexOf(g); return i >= 0 && i < cut; }, on = (g: string) => gives.includes(g) && !gone(g), tight = gone('tight');
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>{/* a tab (TabNav.tsx): the strip every tab has */}
