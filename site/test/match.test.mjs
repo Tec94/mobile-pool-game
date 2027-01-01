@@ -710,3 +710,12 @@ test('a player who leaves after the end with no rematch asked sends nothing to t
   await a.close();
   assert.deepEqual(take(b), []);
 });
+
+test('an account deleted in the middle of a match ends it: the other player wins at once', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, LIVE.log[0]);
+  take(a); take(b);
+  await post(s.env, '/api/forget', { id: B });
+  assert.deepEqual(take(a), [{ t: 'end', winner: 0, why: 'forfeit' }]);
+  assert.deepEqual([await s.h.storage.getAlarm(), await s.h.storage.get('names')], [null, ['Alice', '']], 'no clock runs on, and the name is gone here too');
+});

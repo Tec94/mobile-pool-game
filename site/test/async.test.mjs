@@ -240,3 +240,13 @@ test('a block while nobody is in the game: the turn running out later writes not
   await s.h.advance(TURN_MS);
   assert.deepEqual([row(s.db, s.code).winner, row(s.db, s.code).ended, pushed(s.sent)], [0, 1, []], 'Alice won by the block, not lost by the clock');
 });
+
+test('an account deleted in a turn-by-turn game ends it: the other player is pushed the win', async t => {
+  const s = await game(t), b = await s.connect();
+  await say(b, hello(B)); await b.close();
+  s.sent.length = 0;
+  await call(s.env, '/api/forget', { id: B });
+  assert.deepEqual(s.sent.flatMap(r => r.body.map(m => [m.to, m.body])), [[tok('alice'), 'You won against Bob.']]);
+  await s.h.advance(2 * TURN_MS);
+  assert.equal(s.sent.length, 1, 'and no more');
+});

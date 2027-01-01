@@ -309,6 +309,9 @@ async function forget(id, env, say, ctx) {
   // First, while the logins are there: Sign in with Apple's tokens are revoked (Apple's rule for deleting an account).
   const { results: apple } = await DB.prepare("SELECT token FROM logins WHERE id = ? AND provider = 'apple' AND token IS NOT NULL").bind(id).all();
   for (const { token } of apple) await appleRevoke(token, env, now);
+  // The matches the player is in, before their rows go: each match server is told after (Match quit), so the other player is.
+  // shortcut: the newest 50, as the Games list; page them if a player ever has more on at once.
+  const { results: playing } = !pid ? { results: [] } : await DB.prepare('SELECT code FROM matches WHERE (host = ?1 OR guest = ?1) AND accepted IS NOT NULL AND ended IS NULL ORDER BY accepted DESC LIMIT 50').bind(pid).all();
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
     DB.prepare('INSERT INTO deleted (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, new Date(now).toISOString()),
     ...['codes', 'saves', 'push', 'logins', 'players', 'gifts'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
@@ -320,6 +323,9 @@ async function forget(id, env, say, ctx) {
       DB.prepare('DELETE FROM cups WHERE host = ? AND started IS NULL').bind(pid),
       DB.prepare(`UPDATE cup_players SET quit = 1 WHERE pid = ? AND NOT ${open}`).bind(pid),
       DB.prepare('UPDATE matches SET winner = (host = ?1), ended = ?2 WHERE cup IS NOT NULL AND ended IS NULL AND (host = ?1 OR guest = ?1)').bind(pid, now)]]);
+  await later(ctx, Promise.all(playing.map(async ({ code }) => {
+    try { await env.MATCH.get(env.MATCH.idFromName(code)).fetch(new Request(`https://match/quit?pid=${pid}`)); } catch (e) { console.error('match', code, 'not told of a deleted player:', e?.message); }
+  })));
   const { results: on } = !pid ? { results: [] } : await DB.prepare('SELECT c.code FROM cup_players m JOIN cups c ON c.code = m.cup WHERE m.pid = ? AND c.started IS NOT NULL AND c.ended IS NULL').bind(pid).all();
   for (const { code } of on) await advance(env, code, ctx, now);
   return say({ ok: true });
@@ -1377,11 +1383,21 @@ export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
   constructor(ctx, env) { this.ctx = ctx; this.env = env; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/quit') return this.quit(url.searchParams.get('pid')); // from forget() only: match() sends /api/match here
     if (this.ctx.getWebSockets().length >= SOCKETS) return Response.json({ error: 'full' }, { status: 429, headers: API });
-    const code = upper(new URL(req.url).searchParams.get('m'), CODE), [client, server] = Object.values(new WebSocketPair());
+    const code = upper(url.searchParams.get('m'), CODE), [client, server] = Object.values(new WebSocketPair());
     if (code && !(await this.ctx.storage.get('code'))) await this.ctx.storage.put('code', code); // the name: a DO cannot read its own
     this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: client });
+  }
+  // The player with this public id deleted their account (#259): the other wins a match that is on, and is told. Their name
+  // goes from here too. Not begun, nobody is told here: a player who waits hears it at their next hello (open()).
+  async quit(pid) {
+    const st = await this.read(), seat = st.pids?.indexOf(pid) ?? -1;
+    if (seat >= 0 && !st.end && st.joined?.[0] && st.joined[1]) { await this.end(st, 1 - seat, 'forfeit'); await this.finish(); }
+    if (seat >= 0) await this.ctx.storage.put('names', st.names.map((n, k) => (k === seat ? '' : n)));
+    return new Response(null, { status: 204 });
   }
   async read() { return Object.fromEntries(await this.ctx.storage.get(KEYS)); }
   seated() { return this.ctx.getWebSockets().filter(w => seatOf(w) >= 0); }
