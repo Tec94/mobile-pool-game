@@ -2,19 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-<<<<<<< HEAD
 221 fixes. 197 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (40): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
 - **M** (142): the code has moved on, so the same rule was broken again by hand.
-=======
-221 fixes. 197 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
-
-- **R** (40): the whole fix commit taken out.
-- **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (142): the code has moved on, so the same rule was broken again by hand.
->>>>>>> origin/dev
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
