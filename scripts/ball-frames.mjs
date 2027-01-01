@@ -58,7 +58,7 @@ function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, c
     c.save(); c.translate(f * (cw + 4), 0); c.clipRect(Skia.XYWHRect(0, 0, cw, ch), 1, true); c.scale(dpr, dpr); c.translate(cw / 2 / dpr - o.x, ch / 2 / dpr - o.y);
     drawTable(Skia, c, v, CLOTHS[cloth]); if (pieces) drawPieces(Skia, c, v, pieces, pick, bad); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
     if (bank) drawBank(Skia, c, v, bank);
-    if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, ...marks });
+    if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, balls: B, ...marks });
     drawBalls(kit, c, B, ids, look, v, grey ?? marks?.stage);
     if (!w) { // the whole window: the shot controls where the app puts them (the tools button is its outline)
       const put = (box, draw) => { c.save(); c.translate(box.left, box.top); draw(box.width, box.height); c.restore(); }, edge = Skia.Paint(); edge.setAntiAlias(true); edge.setStyle(1); edge.setColor(Skia.Color(C.chalk)); edge.setAlphaf(0.4);
@@ -126,6 +126,9 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
 // the balls of the shooter's group, underlined: stripes that show white or solid, beside a solid and the cue ball
 { const B = [ball(0.5, mid), ball(0.6, mid - 0.08), ball(0.7, mid + 0.02), ball(0.76, mid + 0.05), ball(0.82, mid - 0.06)];
   strip('mine', { B, ids: [0, 9, 14, 3, 12], shots: [[1, { ang: 0.4, speed: 0.16, a: 0, b: 0.4 }], [2, { ang: 2, speed: 0.13, a: 0, b: 0.4 }]], n: 1, w: 0.55, h: 0.45, at: [0.68, mid], skip: 400, marks: { mine: [B[1], B[2], B[4]] } }); }
+// the same marks in a cluster: the arc goes to the first free side: below, above, left, right
+{ const d = 2 * P.R + 1e-4, B = [ball(0.45, mid)], ids = [0, 9, 3, 10, 4, 14, 1, 11, 2, 12]; for (const [x, y] of [[0, 0], [0, 1], [2, 0], [2.7, 0.72], [4.4, 0], [4.4, 1], [4.4, -1], [5.27, -0.5], [5.27, 0.5]]) B.push(ball(0.55 + x * d, mid - y * d));
+  strip('mine-touch', { B, ids, shots: [], n: 1, w: 0.6, h: 0.35, at: [0.66, mid], marks: { mine: B.filter((_, i) => ids[i] > 8) } }); }
 // The pockets: every one asks for a call (a still chalk ring), one called while the others fall back,
 // and a called or marked pocket alone with a ball on its way in; then the settle of a call, 50 ms a cell, at a corner
 // and at a side pocket; then the whole window, both ways up and on the blue cloth.

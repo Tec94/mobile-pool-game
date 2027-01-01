@@ -14,7 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawPieces } from '../render/pieces';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
-import { legalFirst, type Rec, record, type State } from '../rules/rules';
+import { legalFirst, marked, type Rec, record, type State } from '../rules/rules';
 import type { Piece } from '../workshop/format';
 import { type Level, stopGuide } from '../workshop/level';
 import { play, type Replay, rolls, shownBalls } from '../workshop/sandbox';
@@ -93,7 +93,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const rec = Skia.PictureRecorder(), { B, ids, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT, mine: !shut() && s.solids >= 0 ? B.filter((b, i) => i && b.on && legalFirst(s, ids[i])) : [] }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT, mine: shut() ? [] : marked(B, ids, s), balls: B.filter(b => b.on) }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   const under = useRef((): SkPicture | undefined => undefined);

@@ -101,5 +101,5 @@ export function drawAim(api: typeof Skia, canvas: SkCanvas, v: View, path: numbe
   if (x.mark) { const g = toScreen(v, x.mark[0], x.mark[1]); p.setStyle(0); canvas.drawCircle(g.x, g.y, 0.4 * r, p); p.setStyle(1); } // 0 = PaintStyle.Fill
   if (x.ring) { const g = toScreen(v, x.ring[0], x.ring[1]); p.setAlphaf(0.5); p.setStrokeWidth(0.12 * r); canvas.drawCircle(g.x, g.y, x.ring[2] * v.s, p); p.setAlphaf(0.9); p.setStrokeWidth(0.16 * r); }
   if (x.note && x.font && ghost) { const g = toScreen(v, ghost[0], ghost[1]), f = api.Paint(); f.setAntiAlias(true); f.setColor(api.Color(C.chalk)); canvas.drawText(x.note, g.x + 1.6 * r, g.y - 1.6 * r, f, x.font); }
-  if (lost) { const q = path[path.length - 1], g = toScreen(v, q[0], q[1]), d = 0.92 * r * Math.SQRT1_2; p.setColor(api.Color(C.warn)); canvas.drawLine(g.x - d, g.y - d, g.x + d, g.y + d, p); canvas.drawCircle(g.x, g.y, 0.92 * r, p); } // the slash tells it from a landing ring without the colour
+  if (lost) { const q = path[path.length - 1], g = toScreen(v, q[0], q[1]), d = 0.92 * r * Math.SQRT1_2; p.setColor(api.Color(C.warn)); canvas.drawLine(g.x - d, g.y - d, g.x + d, g.y + d, p); canvas.drawCircle(g.x, g.y, 0.92 * r, p); } // the slash tells it from a landing ring without the colour; the same sign as the wrong-ball ghost on purpose: this shot is a foul
 }

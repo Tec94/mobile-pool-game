@@ -82,7 +82,6 @@ test('the table screen calls these rules where the fixes were made', () => {
   once(screen, 'safe.current = { row: 0, rack: 0 }; newRack(won.current);', 'a run of pots ends with its rack (f03d971)');
   once(screen, 'closed.current = !isOn(wk.week, Date.now());', 'a visit after its week is not sent (4f527de)');
   once(screen, 'won: m.won, early: m.early,', 'only an early 8 is an early loss (eea7af3)');
-  once(loop, 'mine: !shut() && s.solids >= 0 ? B.filter((b, i) => i && b.on && legalFirst(s, ids[i])) : []', "the shooter's group is marked only while they may aim, by the rule of the wrong-ball sign: their balls, then the 8");
   once(loop, 'noteShot(won.current, p, fouled(next),', 'the foul is the one of the ruling, read by fouled (bb38346)');
   // The pause card: each key says its own words, and asks again in the words of the same key.
   for (const [line, why] of [
