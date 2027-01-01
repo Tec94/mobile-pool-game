@@ -5,8 +5,8 @@
 import { dropWords } from '../career/progress.ts';
 import { addDays } from '../daily/daily.ts';
 import { due } from './cases.ts';
-import { FAUCETS } from './economy.ts';
-import type { CaseId, Drop } from './loot.ts';
+import { CASES, FAUCETS } from './economy.ts';
+import { type CaseId, type Drop, FREE_CASE } from './loot.ts';
 import type { Pay } from './pay.ts';
 import { type FeatId, FEATS, featCount, MAX_LEVEL, type Profile } from './profile.ts';
 import type { Stash } from './stash.ts';
@@ -46,7 +46,7 @@ export function firstWin(s: Stash, today: string): Income {
 // lost = what a win today still pays. c, w = what the match paid (progress.ts dayCase, dayWin), s = the stash after it.
 export function dayNote(s: Stash, today: string, c: Drop[], w: Drop[]) {
   const pays = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins });
-  return w.length ? `Win tomorrow: ${pays}, a Daily Case.` : c.length && due(s.lastDay, today) ? `A win today still pays ${pays}.` : '';
+  return w.length ? `Win tomorrow: ${pays}, a ${FREE_CASE}.` : c.length && due(s.lastDay, today) ? `A win today still pays ${pays}.` : '';
 }
 // A Daily Table clear of `day`: diamonds for today's table only, its first clear, on its own day mark (dailyDay). The
 // streak is the run of those clears (dailyRun: one more when the last was yesterday, else 1), so past days filled in
@@ -88,6 +88,8 @@ export function medalPay(s: Stash, trophies: number[], cup: number, won: number)
 // A pay as drops, for the reward chips (StageParts.tsx Rewards): the XP, then the coins.
 export const payDrops = (p: Pay): Drop[] => [{ kind: 'xp', n: p.xp }, { kind: 'coins', n: p.coins }];
 
+// A drop in words with the free case's own name: a case among a pay's drops is never a bought one.
+export const dropSaid = (d: Drop, sign = '') => dropWords(d, sign).replace(CASES.soft.name, FREE_CASE);
 // The drops of the pays that end a match, a lesson, a scenario or a Daily Table for their results' drops row (MatchHud
 // Results, the lesson and scenario card): one drop per kind of thing (summed), a new cue first, then the currencies, then
 // the things, the first `room` as tiles and the rest in words, so a pay with more kinds than the row has tiles loses none.
@@ -103,7 +105,7 @@ export function dropsRow(drops: Drop[], room: number) {
   const key = (d: Drop) => `${d.kind}:${d.case ?? d.id ?? d.rarity ?? ''}`, out = new Map<string, Drop>();
   for (const d of drops) { const k = key(d), had = out.get(k); out.set(k, had ? { ...had, n: d.kind === 'cue' ? 1 : had.n + d.n } : d); } // a cue two pays name is one cue
   const all = [...out.values()].sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind) || tier(b) - tier(a));
-  return { tiles: all.slice(0, room), rest: all.slice(room).map(d => dropWords(d, '+')).join(', ') };
+  return { tiles: all.slice(0, room), rest: all.slice(room).map(d => dropSaid(d, '+')).join(', ') };
 }
 // A results card's row (MatchHud Results, the lesson and scenario card, the Career run's result): the pays' drops and,
 // for a level-up (g, a saved award's or careerDone's: none when not saved), its bonus coins with the coins and a slot

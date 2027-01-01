@@ -34,7 +34,7 @@ import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
 import { levelNote } from '../progress/profile';
 import { dayNote, payDrops, resultsRow, ROW } from '../progress/income';
-import type { Drop } from '../progress/loot';
+import { type Drop, FREE_CASE } from '../progress/loot';
 import { CUES, lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { cueStats } from '../progress/levels';
 import { brakeAt, mog, mogLead, pasts, spendBrake, whatever } from '../progress/tricks';
@@ -382,7 +382,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       const c = vs ? dayCase(dayKey(new Date()), m.early) : []; // a finished match against the AI, won or lost
       const w = vs && m.won ? dayWin(dayKey(new Date())) : [];
-      drops.current = [...c, ...w, ...(fd?.drops ?? [])]; why.current = [...(w.length ? ['First win today'] : []), ...(c.length ? ['Daily Case'] : []), ...(fd?.drops.length ? ['Feat'] : [])]; dayLine.current = vs ? dayNote(stash(), dayKey(new Date()), c, w) : '';
+      drops.current = [...c, ...w, ...(fd?.drops ?? [])]; why.current = [...(w.length ? ['First win today'] : []), ...(c.length ? [FREE_CASE] : []), ...(fd?.drops.length ? ['Feat'] : [])]; dayLine.current = vs ? dayNote(stash(), dayKey(new Date()), c, w) : '';
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);

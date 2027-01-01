@@ -12,7 +12,7 @@ import { dayKey } from '../../daily/daily';
 import { buyCase, newCues, openCase, profile, stash } from '../../progress';
 import { playerBand } from '../../progress/cases';
 import { CASES } from '../../progress/economy';
-import type { CaseId, Drop, Rarity } from '../../progress/loot';
+import { type CaseId, type Drop, FREE_CASE, type Rarity } from '../../progress/loot';
 import { levelOf } from '../../progress/profile';
 import { bar, type Card, daily, nextBand, offer, pct, pityLeft, sheet, sheetText, span, untilTomorrow } from '../../progress/shop';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
@@ -26,7 +26,7 @@ import { BallArt, Chip, feel, FitTxt, Hatch, Keys, num, Slab, Txt, TYPE } from '
 import { Cover } from '../TabNav';
 
 const CARDS: Card[] = ['daily', 'soft', 'hard', 'tour'];
-const nameOf = (c: Card) => (c === 'daily' ? 'Daily Case' : CASES[c].name);
+const nameOf = (c: Card) => (c === 'daily' ? FREE_CASE : CASES[c].name);
 const ART = CASE.shut[1] / CASE.w; // a shut case's height over its width
 const start = (band: number) => CASES.bands[band - 1].levels[0];
 const art = (size: number) => Math.max(24, Math.floor(size / 8) * 8); // a case picture's width, in steps: every size is an image kept for good (icons.tsx)
@@ -60,7 +60,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
     stowChalk();
     const drops = newCues(r.drops), got = (kind: Drop['kind']) => drops.reduce((n, d) => n + (d.kind === kind ? d.n : 0), 0);
     // The wallet as it was before these drops: the reveal's claim counts them in.
-    cover(<ChestOpen case={live.id} drops={drops} wallet={{ coins: profile().coins - got('coins'), diamonds: stash().diamonds - got('diamonds') }} onDone={() => { shown.current = false; cover(null); redraw(); }} />);
+    cover(<ChestOpen case={live.id} name={nameOf(card)} drops={drops} wallet={{ coins: profile().coins - got('coins'), diamonds: stash().diamonds - got('diamonds') }} onDone={() => { shown.current = false; cover(null); redraw(); }} />);
     redraw();
   };
   const pick = (c: Card) => { if (c === card) return; feel(Haptics.selectionAsync); setCard(c); setFailed(false); };

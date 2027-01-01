@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { CUES } from '../../progress/cues';
-import type { Drop } from '../../progress/loot';
+import { type Drop, FREE_CASE } from '../../progress/loot';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
 import { CueArt } from '../CuePicture';
 import { BallArt, num, Slab, type SlabProps, Txt, TYPE } from '../slab';
@@ -31,8 +31,8 @@ export function DropTile({ drop: d, size, zoom: z = 1, move }: { drop: TileDrop;
   const mark = d.kind === 'coins' || d.kind === 'diamonds' || d.kind === 'xp' || d.kind === 'chalk' ? <Mark id={MARK[d.kind]} size={ic} />
     : d.kind === 'wild' ? <Piece size={ic} rarity={rarity} /> : d.kind === 'level' ? <BallArt n={d.n} size={ic} />
     : d.kind === 'case' ? d.case && <CaseArt id={d.case} size={(size - (big ? 14 : 8)) * z} /> : art(isCue ? 1.2 : 1.1);
-  const label = d.kind === 'piece' ? cue : d.kind === 'case' ? cs?.name ?? '' : LABEL[d.kind];
-  const count = d.kind === 'level' ? 'New level' : isCue ? cue : `${d.kind === 'coins' || d.kind === 'xp' || d.kind === 'diamonds' ? '' : '×'}${num(d.n)}`;
+  const label = d.kind === 'piece' ? cue : d.kind === 'case' ? (d.case === 'soft' ? FREE_CASE : cs?.name ?? '') : d.kind === 'wild' && d.n > 1 ? 'Wild pieces' : LABEL[d.kind];
+  const count = d.kind === 'level' ? 'New level' : isCue ? cue : d.kind === 'piece' ? `${num(d.n)} piece${d.n === 1 ? '' : 's'}` : `${d.kind === 'coins' || d.kind === 'xp' || d.kind === 'diamonds' ? '' : '×'}${num(d.n)}`;
   // a cue's name is the count: at 96, 13 pt when longer than 10 letters; at 68, 13 pt would clip most names, so a long one
   // shrinks to the tile (Bricolage is about 0.6 em a letter), down to 10 pt
   const fs = !isCue ? (big ? 17 : 13) : big ? (cue.length > 10 ? 13 : 15) : Math.max(10, Math.min(13, (size - 2) / (0.6 * cue.length)));
