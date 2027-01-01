@@ -294,10 +294,10 @@ async function saves(req, env, ctx) {
 // A friend cup already on keeps the account's seat (its public id, which nothing links to anyone once the players row is
 // gone) and its played matches, so the others' bracket stands: the account leaves it as /api/cup leave does, its match
 // there lost now and each later one as it is made.
-// shortcut: a live match being played keeps the account's open socket to its end (the match server takes no new hello
-// from it: no players row, and rated() writes nothing back for it), and the opponent coming back to it is told it is
-// gone; close its sockets from here if players report it. Its storage (names, log) stays at rest, read by nobody once
-// the matches row is gone, and the opponent's shot stats for that match are not written (tally needs the row).
+// A match the account is playing ends now, the opponent its winner (Match quit). Its row stays for the opponent, who may
+// come back to it only later, with nothing of the account in it: no public id, and its name goes from the match server.
+// shortcut: that server's storage keeps the public id and the steps played, and the opponent's shot stats for that match
+// are not written (tally needs a row not ended).
 // shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
 // from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
 const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
@@ -317,6 +317,7 @@ async function forget(id, env, say, ctx) {
     ...['codes', 'saves', 'push', 'logins', 'players', 'gifts'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
     ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)), ...UNSHELVE.map(q => DB.prepare(q).bind(pid)),
       ...['scores', 'clears', 'zones', 'ratings', 'badges', 'accuracy'].map(t => DB.prepare(`DELETE FROM ${t} WHERE pid = ?`).bind(pid)), // the buckets' triggers count the scores out
+      DB.prepare(`UPDATE matches SET winner = (host = ?1), ended = ?2, host = CASE host WHEN ?1 THEN '' ELSE host END, guest = CASE guest WHEN ?1 THEN '' ELSE guest END WHERE cup IS NULL AND accepted IS NOT NULL AND ended IS NULL AND (host = ?1 OR guest = ?1)`).bind(pid, now),
       DB.prepare('DELETE FROM matches WHERE cup IS NULL AND (host = ?1 OR guest = ?1)').bind(pid),
       // The open cup it hosts goes, as when its host leaves; in another's open cup, its place.
       DB.prepare(`DELETE FROM cup_players WHERE ${open} AND (pid = ?1 OR cup IN (SELECT code FROM cups WHERE host = ?1))`).bind(pid),

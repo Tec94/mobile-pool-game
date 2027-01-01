@@ -249,4 +249,7 @@ test('an account deleted in a turn-by-turn game ends it: the other player is pus
   assert.deepEqual(s.sent.flatMap(r => r.body.map(m => [m.to, m.body])), [[tok('alice'), 'You won against Bob.']]);
   await s.h.advance(2 * TURN_MS);
   assert.equal(s.sent.length, 1, 'and no more');
+  const a = await s.connect();
+  await say(a, hello(A));
+  assert.deepEqual(msgs(a).map(m => [m.t, m.winner]), [['sync', undefined], ['end', 0]], 'the push opens the game and its result');
 });

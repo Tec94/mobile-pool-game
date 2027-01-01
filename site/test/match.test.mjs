@@ -721,6 +721,7 @@ test('an account deleted in the middle of a match ends it: the other player wins
   await post(s.env, '/api/forget', { id: B });
   assert.deepEqual(take(a), [{ t: 'end', winner: 0, why: 'forfeit' }]);
   assert.deepEqual([await s.h.storage.getAlarm(), await s.h.storage.get('names')], [null, ['Alice', '']], 'no clock runs on, and the name is gone here too');
+  assert.deepEqual({ ...s.DB.db.prepare('SELECT host, guest, winner, ended > 0 AS ended FROM matches').get() }, { host: s.pids[0], guest: '', winner: 0, ended: 1 }, 'the row names the other player only');
 });
 
 test('both gone for an hour: the match is over with no winner, its storage let go, and a player back is told', async t => {
@@ -750,4 +751,11 @@ test('a player back within the hour stops the count, and D1 down at its end is t
   assert.equal(row(s).ended, null);
   await s.h.advance(10_000);
   assert.equal(row(s).ended, 1);
+});
+
+test('a player away when the other\'s account is deleted hears of the win when they come back', async t => {
+  const s = await setup(t), { a } = await both(s);
+  await a.drop();
+  await post(s.env, '/api/forget', { id: B });
+  assert.deepEqual(take(await back(s, A)).map(m => [m.t, m.winner ?? m.names]), [['sync', ['Alice', '']], ['end', 0]]);
 });
