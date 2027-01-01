@@ -31,12 +31,12 @@ export type FeatId = keyof typeof FEATS;
 export const featName = (id: FeatId) => (id === 'tuning' && plain('maxxed') ? 'Tuned up' : FEATS[id].name);
 
 // feats: progress from play and from scenarios apart, since scenarios may give at most half of a count.
-export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[]; lives?: string[]; moved?: Partial<Record<CueId, number>> }
+export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[]; paidLive?: string[]; moved?: Partial<Record<CueId, number>> }
 // trophies: per tournament cup the best medal (src/tournament/bracket.ts medalOf); tour: the run paid so far (progress.ts payRun);
 // pp: the pass and play matches paid on a day (passPlay); open: a match that counts for the Unbeaten streak is in play (matchEnd);
 // aura: the Aura's run of pots, kept from match to match while the Aura stays in hand (pay.ts Aura);
 // ram: the Ram owes a shot with no guide (tricks.ts ramOwes); maxxed: the Maxxed's last pick (mastery.ts maxStats)
-// starter: the web game's welcome gift was given (starter); cups: the friend cups whose prize was paid (cupOwe); lives: the live matches paid (liveOwe)
+// starter: the web game's welcome gift was given (starter); cups: the friend cups whose prize was paid (cupOwe); paidLive: the live matches paid (liveOwe)
 // moved: per cue, the paid tuning steps whose coins the move from tuning gave back, saved with them (levels.ts migrate)
 // repaid: the lessons or stars started again over a damaged file while this profile kept their pay, so they pay nothing (src/saves.ts startAgain)
 export const NEW: Profile = { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: newRival(), trophies: [0, 0, 0, 0] };
@@ -172,7 +172,7 @@ function handOver(o: any) {
 }
 
 // The codes a list of paid marks holds (cupOwe, liveOwe).
-const codes = (o: any, k: 'cups' | 'lives') => (Array.isArray(o[k]) ? { [k]: o[k].filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {});
+const codes = (o: any, k: 'cups' | 'paidLive') => (Array.isArray(o[k]) ? { [k]: o[k].filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {});
 // The profile from the saved text, like readSettings: a value that is missing, of the wrong type or out of range takes
 // its default, unknown cues and feats are dropped, the cues of the first roster are handed over (handOver), House Cue
 // is always owned, a level's cue and a full feat's cue are owned even if the save lost them, and the selected cue is an owned one.
@@ -191,7 +191,7 @@ export function readProfile(text: string | null): Profile {
     ...(o.tour && Number.isInteger(o.tour.seed) ? { tour: { seed: o.tour.seed, xp: num(o.tour.xp), coins: num(o.tour.coins) } } : {}),
     ...(typeof o.pp?.day === 'string' ? { pp: { day: o.pp.day, n: num(o.pp.n) } } : {}), ...(o.open === true ? { open: true as const } : {}),
     ...(o.aura && typeof o.aura === 'object' ? { aura: { run: Math.min(1000, num(o.aura.run)), owed: o.aura.owed === true } } : {}), ...(o.ram === true ? { ram: true as const } : {}),
-    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...codes(o, 'cups'), ...codes(o, 'lives'), ...(o.starter === true ? { starter: true as const } : {}), ...(o.moved && typeof o.moved === 'object' ? { moved: Object.fromEntries(CUE_IDS.filter(id => Number.isInteger(o.moved[id]) && o.moved[id] > 0).map(id => [id, Math.min(4, o.moved[id])])) } : {}),
+    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...codes(o, 'cups'), ...codes(o, 'paidLive'), ...(o.starter === true ? { starter: true as const } : {}), ...(o.moved && typeof o.moved === 'object' ? { moved: Object.fromEntries(CUE_IDS.filter(id => Number.isInteger(o.moved[id]) && o.moved[id] > 0).map(id => [id, Math.min(4, o.moved[id])])) } : {}),
     ...(Array.isArray(o.repaid) && o.repaid.some((k: unknown) => k === 'learn' || k === 'stars') ? { repaid: (['learn', 'stars'] as const).filter(k => o.repaid.includes(k)) } : {}) };
 }
 
@@ -209,6 +209,6 @@ export function runOwe(p: Profile, r: { seed: number; earned: Pay; medal: [numbe
 // with it (progress.ts payCup), or null once paid. The last CUPS_KEPT codes are kept: a cup is listed a week past its final.
 // A live match's pay (awardLive) the same way, by the match's code: the app goes back to one for 5 minutes (match.ts rejoin).
 const CUPS_KEPT = 20;
-const once = (list: 'cups' | 'lives') => (p: Profile, code: string, prize: Pay) => (p[list]?.includes(code) ? null
+const once = (list: 'cups' | 'paidLive') => (p: Profile, code: string, prize: Pay) => (p[list]?.includes(code) ? null
   : { owe: prize, mark: (q: Profile): Profile => ({ ...q, [list]: [...(q[list] ?? []), code].slice(-CUPS_KEPT) }) });
-export const cupOwe = once('cups'), liveOwe = once('lives');
+export const cupOwe = once('cups'), liveOwe = once('paidLive');
