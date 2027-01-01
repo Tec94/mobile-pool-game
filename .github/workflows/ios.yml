@@ -48,7 +48,7 @@ jobs:
   # Launch proof: fresh installs on an iPhone and an iPad, with the game's own sounds in the first seconds, then the
   # background and back. Fails if the app is gone. A simulator has no phone audio hardware: also open each build on a phone.
   launch:
-    runs-on: macos-26
+    runs-on: xcode-27 # the SDK that EAS builds with: iOS 27 treats an app by the SDK it was built with
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
