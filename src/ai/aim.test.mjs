@@ -43,6 +43,21 @@ const potted = ({ sim, ids, pick }) => sim.potted.includes(ids.indexOf(pick.ball
   assert.strictEqual(correctAim(cue, obj, { aim: ghost + 0.2, u }, shot.speed, shot.a, shot.b), null, 'aimed past the ball: null');
   ok('correctAim returns its last step when out of probes, and null when the cue ball misses');
 }
+{ // The cue ball a hair to 2 cm off its ball, which barely changes line there with the aim: a secant step could be any
+  // number of turns (11,778 rad in an AI match), and the ball went anywhere. The corrected aim is never worse than the ghost aim.
+  const rnd = rng(77); let n = 0;
+  for (let i = 0; i < 3000; i++) {
+    const d = 2 * P.R + 10 ** (-5 + 3.3 * rnd()), th = rnd() * 2 * Math.PI, want = th + (rnd() * 2 - 1) * 1.2, u = { x: Math.cos(want), y: Math.sin(want) };
+    const cue = mk(1.1, 0.6), obj = mk(cue.x + d * Math.cos(th), cue.y + d * Math.sin(th)), aim = Math.atan2(obj.y - 2 * P.R * u.y - cue.y, obj.x - 2 * P.R * u.x - cue.x);
+    const shot = { speed: 0.6 + 3 * rnd(), a: (rnd() - 0.5) * 0.6, b: (rnd() - 0.5) * 0.6 }, x = correctAim(cue, obj, { aim, u }, shot.speed, shot.a, shot.b);
+    if (x === null) continue; // the ghost aim is played
+    const line = ang => off(leaves(cue, obj, { ...shot, ang }), want), why = `case ${i}, ${((d - 2 * P.R) * 1000).toFixed(2)} mm off: aim ${x} rad, ghost aim ${aim}`; n++;
+    assert(Math.abs(x - aim) < 0.5, why);
+    assert(line(x) <= Math.max(line(aim), 0.0015), `${why}: its ball leaves ${line(x)} rad off its line, by the ghost aim ${line(aim)}`);
+  }
+  assert(n > 200, `${n} aims corrected`);
+  ok('close to its ball, the corrected aim sends it nearer its line than the ghost aim, or is not used');
+}
 { // Legend, a straight-in shot to the near side pocket: the Shot it hands to strike() pots the ball on the engine.
   const B = [mk(P.L / 2, 0.8), mk(P.L / 2, 0.3)], { shot, pick } = aiShot(B, [0, 1], SOLIDS, STRIPES, TIERS[5], rng(1));
   assert.deepStrictEqual([pick.type, simulate(B, shot).potted.includes(1)], ['direct', true], 'straight-in is potted');

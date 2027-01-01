@@ -214,7 +214,7 @@ function jumpable(a: Pt, b: Pt, balls: Obj[], ignore: number[]) {
     if (ignore.includes(o.id)) continue;
     const t = dot(sub(o, a), d) / l;
     if (Math.abs(d.x * (o.y - a.y) - d.y * (o.x - a.x)) / l >= 2 * R || t < -2 * R || t > l + 2 * R) continue;
-    if (t < 200 || t > 650) return false;
+    if (!(t >= 200 && t <= 650)) return false; // and no lane at all (l = 0, t is NaN): the cue ball frozen on its ball
     n++;
   }
   return n > 0;

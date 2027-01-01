@@ -146,7 +146,9 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
   const od = (sh: Shot, on: boolean) => (T.over && on ? { shot: { ...sh, speed: sh.speed * T.over }, over: true } : { shot: sh }); // overdrive
   if (s.phase === 'break') return { ...od(T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), true), at: null, call: -1, safety: false };
   // open table: the group it would pick from where the cue ball lies now. By value: on the runtime its SOLIDS is a copy
-  const g = groupsOf(s, s.turn) ?? (chooseGroup({ x: B[0].x * 1000, y: B[0].y * 1000 }, mm(B, ids), T)[0] === 1 ? [SOLIDS, STRIPES] : [STRIPES, SOLIDS]);
+  // A group with no ball left is no choice: the picker would take it as being on the 8, which rules.ts has as a foul.
+  const up = (l: number[]) => l.some(id => s.balls.includes(id));
+  const g = groupsOf(s, s.turn) ?? (up(SOLIDS) && (!up(STRIPES) || chooseGroup({ x: B[0].x * 1000, y: B[0].y * 1000 }, mm(B, ids), T)[0] === 1) ? [SOLIDS, STRIPES] : [STRIPES, SOLIDS]);
   // From the kitchen a ball behind the head string may not be hit first (rules.ts, crossed): leave those out, unless no other is left.
   // shortcut: 9-ball keeps NINE whole (the picker knows it by its length), so a lowest ball behind the line is still a foul.
   const ahead = (l: number[]) => { const k = s.hand === 'kitchen' ? l.filter(id => { const b = B[ids.indexOf(id)]; return b && b.on && b.x >= P.L / 4; }) : l; return k.length ? k : l; };
@@ -169,8 +171,9 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
   // with none of its balls down yet (an authored layout) does not plan; pass the rule itself if one ever needs to.
   const then = pocket >= 0 && s.game === 8 && s.solids >= 0 && s.balls.filter(id => g[0].includes(id)).length === 1 ? (c: Cand) => { const k = holeOf(c); return (n: Cand) => holeOf(n) === k; } : undefined;
   const eight = only >= 0 ? only : callFor(s, { type: 'foul' }, B, ids); // the call of a shot that is no pot: an 8 that drops on a safety drops where it may
-  const { shot, aim, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then, eight);
-  const call = pick.type === 'safety' || pick.type === 'foul' ? eight : callFor(s, pick, B, ids);
+  const { shot, aim, pick, hole } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then, eight);
+  // the pocket its aim finds on the engine, which may not be the one it planned
+  const call = pick.type === 'safety' || pick.type === 'foul' ? eight : hole && only < 0 && canCall(s) ? nearHole(hole.x, hole.y) : callFor(s, pick, B, ids);
   // a curve (Juno, #332) is no safety: it plays where she had only the tap, so it does not count to safeties in a row
   const kind = kindOf(pick);
   return { ...od(shot, aim.speed >= HOUSE.maxSpeed), at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety' && kind !== 'curve', kind }; // overdrive: the shot it planned wants full power or more

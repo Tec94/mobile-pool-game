@@ -70,7 +70,7 @@ import { CLIP, fullGame, update } from '../clip';
 import { FeedbackPage, nudgeNow } from '../ui/FeedbackPage';
 import { ended as visited, isOn, points } from '../online/week';
 import type { Play } from '../online/protocol';
-import { modeOf, setupOf } from './mode';
+import { modeOf, onlyEight, setupOf } from './mode';
 import { type Facts, shut as isShut, theirs } from './phase';
 import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
@@ -101,7 +101,7 @@ const newTable = (rules: State, seed = Math.floor(Math.random() * 2 ** 31)) => {
   return { B, ids, look: newLook(B), rules, rec: null as Rec | null, push: false };
 };
 // A tournament match's saved table, as Game plays it (snap.ts).
-const resumed = (t: unknown) => { const s = t as Snap, B = s.B.map(b => ({ ...b })); return { B, ids: [...s.ids], look: newLook(B), rules: s.rules, rec: null as Rec | null, push: s.push }; };
+const resumed = (t: unknown) => { const s = t as Snap, B = s.B.map(b => ({ ...b })); return { B, ids: [...s.ids], look: newLook(B), rules: onlyEight(s.rules), rec: null as Rec | null, push: s.push }; };
 export type Table = ReturnType<typeof newTable>;
 export type TourMatch = TM<ReturnType<typeof payRun>>;
 // A lesson's table. No rules play: the state only marks the lesson's pocket, and the lesson judges the shot.
@@ -339,6 +339,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
   apply.current = (s: State, lay?: Table) => {
+    if (!net && !wk) s = onlyEight(s);
     const t = table.current, k = atStrike.current; atStrike.current = null;
     if (boss && k && t.rec && takesBack(boss, wits.current, k.rules, s, k.safety)) { // Mara's take-back: the table as it was at her strike, and she thinks again blind
       t.B.splice(0, t.B.length, ...k.B); t.look.m = k.m; t.look.fx = [];

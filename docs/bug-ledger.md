@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-230 fixes. 205 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+235 fixes. 210 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
 - **R** (40): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (150): the code has moved on, so the same rule was broken again by hand.
+- **M** (155): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -26,11 +26,14 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A cue trick acts, and only where it should | `progress/tricks.prop`, `physics/engine` | r 99131f5; M 948cf6b |
 | **Rules of play** | | |
 | Every ruling, in every state | `rules/rules.prop` (every state), `rules/rules` | r 06cf19f; M 49c7b75 b63b39e |
+| The 8 alone on an open table can be called and won, offline | `game/mode` | M 7452a8a |
 | Lit cushions belong to the table, not to its id | `learn/lessons` | M 4dc71ce |
 | A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
 | **AI** | | |
+| It calls the pocket its ball drops in | `ai/turn` | M cde829c |
+| Its aim sends its ball no further off its line than the ghost aim, however close the cue ball lies | `ai/aim`, `ai/tricks` | M fede821 95f79e1 |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
-| It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 |
+| It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 75d7641 |
 | A safety stays a safety; a fancy pot only when as good | `ai/tricks` | R 3885e73 d5d3475; M c13e342 f2aab07 |
 | A think that fails still plays a legal shot | `ai/turn` | M 7bfa7d4 |
 | One think for a table; a move that stops leaves no called pocket shown | `game/phase` | M bc06214 3714cbd |
@@ -112,7 +115,7 @@ How each is settled:
 | The table is the same from each side; ball numbers mean nothing | Search | `physics/physics.prop` |
 | **Rules of play** | | |
 | Each ruling: over = a winner; a foul never wins and gives the table away; the 9 or 8 never lost from the count | Full (all states a rack can reach, balls told apart as the rules do) | `rules/rules.prop` |
-| Every state has a legal shot | **Broken** 1 | `rules/rules.prop` (`dead`) |
+| Every state has a legal shot | **Broken** 1 online and in the weekly table; offline `game/mode` mends it | `rules/rules.prop` (`dead`), `game/mode.test` |
 | A cue trick changes only its own ruling, at most as often as its dial | Search | `progress/tricks.prop` |
 | The power rail's stops rise with the pull | Full (20,000 pulls) | `progress/tricks.prop` |
 | The aim guide names the ball that the engine hits, the object line square to it | Search | `shot/aim.test` |
@@ -152,7 +155,7 @@ For two balls a tighter bound holds: q came in with p·w ≤ 0, so |q|² ≤ 4R�
 
 ### Counterexamples
 
-1. **The 8 alone on an open 8-ball table: every shot is a foul.** All other balls went down on fouls or in pockets not called, so no group is set, and `rules.ts` lets no one hit the 8 first. The rack still ends when the 8 drops, as a loss. Not fixed: the rules are part of the online version, and raising it locks every live app out of online play until it updates. Make the 8 legal there with the next change that raises `PROTOCOL`.
+1. **The 8 alone on an open 8-ball table: every shot is a foul.** All other balls went down on fouls or in pockets not called, so no group is set, and `rules.ts` lets no one hit the 8 first. The rack still ends when the 8 drops, as a loss. Seen in two of three racks of Bank shots on every ball between two players who pot straight; in none of 300 racks with no bank asked. Offline, `onlyEight` (`src/game/mode.ts`) puts both players on the 8. Not fixed in a live match or the weekly table: the rules are part of the online version, and raising it locks every live app out of online play until it updates. Make the 8 legal there with the next change that raises `PROTOCOL`, and take `onlyEight` out.
 
 ### Known limits, left as they are
 
@@ -162,3 +165,4 @@ For two balls a tighter bound holds: q came in with p·w ≤ 0, so |q|² ≤ 4R�
 - A whole save bundle wins by XP, so the other phone's session since the last sync is lost.
 - Live match pay goes by the result this screen saw, not by the server's.
 - A live match shot played on a dead network can be taken again when the app is killed within 1 s of it, or in the first minute after a start into the match and the match is then opened from Cups. A turn-by-turn shot can be taken again after any kill before it is sent.
+- The computer player calls the pocket of the ball it shoots at, not of another ball that drops in its place (six balls a side, seed 352, Pro and Legend: called for the 14, the 12 went down, and the turn passed).
