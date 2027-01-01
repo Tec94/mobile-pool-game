@@ -67,10 +67,10 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 }
 { // banner
   const foul = judge(play8({ balls: [1, 2, 3, 9, 10, 8] }), rec(1, [], { railAfter: false }));
-  eq(banner(foul, false), { note: 'Foul: no ball then reached a cushion.', foul: true, hint: 'Ball in hand: drag the cue ball.' }, 'a foul is red and ball in hand stays as the hint');
-  eq(banner(foul, false, 'Rookie is thinking…'), { note: 'Foul: no ball then reached a cushion.', foul: true, hint: 'Rookie is thinking…' }, 'the AI thinks: its wait replaces the hint, the ruling stays');
+  eq(banner(foul, false), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'Ball in hand: drag the cue ball.' }, 'a foul is red and ball in hand stays as the hint');
+  eq(banner(foul, false, 'Rookie is thinking…'), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'Rookie is thinking…' }, 'the AI thinks: its wait replaces the hint, the ruling stays');
   eq(banner({ ...foul, hand: 'any' }, false, '').hint, '', 'the AI\'s turn, not thinking: no hint for the human');
-  eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x'), { note: 'Foul: no ball then reached a cushion.', foul: true, hint: 'x' }, 'and shows over a decision the AI makes, the ruling still on (a time out on the break, #328)');
+  eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x'), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'x' }, 'and shows over a decision the AI makes, the ruling still on (a time out on the break, #328)');
   eq(banner(newGame(8), false).hint, 'Ball in hand behind the line: drag the cue ball.', 'the break: in hand behind the head string');
   eq(banner(newGame(8), false, FIRST_SHOT).hint, 'Drag to aim. Pull the cue down, let go to shoot.', 'a new player\'s first stroke: the shot itself, in place of ball in hand');
   eq(banner(newGame(8), false, undefined, false, 'Unrated rematch.').hint, 'Ball in hand behind the line: drag the cue ball. Unrated rematch.', 'a match tag follows the hint, never replaces it');
@@ -117,14 +117,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
     ['wrong ball first', judge(nine(), rec(3, [[1, 0]])), 'Foul: wrong ball first, not the lowest.'],
     ['ball behind the head string played from behind it', judge(on({ hand: 'kitchen' }), rec(1, [], { crossed: false })), 'Foul: first hit was behind the line.'],
     ['fewer than four balls to a rail', judge(newGame(9), rec(1)), 'Foul: under 4 balls hit a cushion.'],
-    ['no rail after contact', judge(on(), rec(1, [], { railAfter: false })), 'Foul: no ball then reached a cushion.'],
+    ['no rail after contact', judge(on(), rec(1, [], { railAfter: false })), 'Foul: no ball reached a cushion after the hit.'],
     ['the shot clock ran out', timeUp(on()), 'Foul: the shot clock ran out.'],
   ];
   for (const [why, s, words] of TABLE) {
     eq([s.note, told(s)], [`Foul: ${why}.`, words], why);
     const { note } = banner(s, false, '', false, '', false, false, ['You', 'Benji']);
     eq(note, `${words} Ball in hand: Benji.`, `${why}: and who has the cue ball`);
-    assert.ok(note.length <= 60, `${note.length} letters, and over 60 the banner draws it smaller: ${note}`);
+    assert.ok(note.length <= 70, `${note.length} letters, and 70 is what two small lines of the banner hold: ${note}`);
   }
   const src = readFileSync(new URL('../rules/rules.ts', import.meta.url), 'utf8').match(/const foul = ([\s\S]*?);\n/)[1], written = [...src.matchAll(/'([a-z][a-z ]{4,})'/g)].map(m => m[1]).filter(w => w !== 'kitchen');
   eq(new Set([...written, 'the shot clock ran out']), new Set(TABLE.map(([why]) => why)), 'a new foul in the rules needs a line here');

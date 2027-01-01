@@ -47,7 +47,7 @@ export const cause = (note: string) => note.replace(': the turn passes.', '.');
 // A foul in words a new player knows, the pool word first; a foul with no line here is plain already. The note is all there is to
 // read, so each line holds for every way to the foul: "dropped" is in a pocket or off the table.
 const PLAIN: Record<string, string> = {
-  scratch: 'scratch, the cue ball dropped', 'no rail after contact': 'no ball then reached a cushion',
+  scratch: 'scratch, the cue ball dropped', 'no rail after contact': 'no ball reached a cushion after the hit',
   'fewer than four balls to a rail': 'under 4 balls hit a cushion', 'ball behind the head string played from behind it': 'first hit was behind the line',
 };
 export function told(s: State) {
