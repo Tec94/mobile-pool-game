@@ -33,6 +33,10 @@ for (const [path, html] of Object.entries(PAGES)) test(`${path} has a whole link
   assert.equal(m['twitter:card'], 'summary_large_image'); assert.match(page, /<link rel="apple-touch-icon" href="\/icon\.png">/);
 });
 
+test('every learn page shows the picture that its link shows', () => {
+  for (const f of readdirSync(at('learn')).filter(f => f.endsWith('.html') && f !== 'index.html')) { const html = readFileSync(at(`learn/${f}`), 'utf8'); assert.ok(html.includes(`<img src="${meta(html)['og:image'].slice('https://runout.win'.length)}" width="1200" height="630" alt="${meta(html)['og:image:alt']}"`), f); }
+});
+
 test('a shared link opens the web game counted as share, and the reel link /t does not', async () => {
   for (const [path, to] of [['/f/AB12CD34', '/play/?f=AB12CD34&amp;ref=share'], ['/t/0123456789AB', '/play/?t=0123456789AB&amp;ref=share'], ['/t', '/play/?t=new']]) {
     const html = await link(path);

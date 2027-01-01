@@ -55,6 +55,7 @@ The tables on the page run `src/physics/engine.ts` of the game. The three starti
 `/shot/<id>` is one shot to make and send on (`shot.mjs` the page, `src/shot.js` its table, `src/shots.mjs` the shots). A link
 sent after a made shot carries `?ref=share&n=<tries>`; `n` only changes the words of the preview. After a change to a shot,
 draw its preview picture again: `node scripts/shot-pictures.mjs http://localhost:8787` while `npm run dev` runs (needs Playwright).
+`scripts/learn-pictures.mjs`, run the same way, draws the pictures of the learn pages that have no shot of their own.
 
 `/play` is the whole game with the free slice (8-ball against Rookie and Regular, the first five lessons), built for the
 web by `scripts/demo-web.mjs` (`npm run demo` at the repo root) with React Native for the web and Skia's CanvasKit. Saves
