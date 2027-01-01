@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from . import sound as S
-from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C, follows
+from .camera import to_screen, band_ok, in_box, mask_alpha, mask_of, mask_left, WIDE_C, follows
 from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
@@ -16,8 +16,8 @@ from .take import lag, judder, duplicates
 from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
-                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, GR_WARN, GR_MAX)
+                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, CLEAN_RAMP, LOGO, END_SHARE,
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, QUIZ_STRIKE, GR_WARN, GR_MAX)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -67,9 +67,11 @@ class Ctx:
                     q = to_screen(c, tl.shots[tl.shot_at(f)].take.hole(k))
                     x0, y0, x1, y1 = int(max(0, q[0] - 80)), int(max(0, q[1] - 80)), int(min(W, q[0] + 80)), int(min(H, q[1] + 80))
                     if x1 > x0 and y1 > y0: rn += int((red[y0:y1, x0:x1] & ((xx[y0:y1, x0:x1] - q[0]) ** 2 + (yy[y0:y1, x0:x1] - q[1]) ** 2 < 6400)).sum())
-                cs = [cam(f + o) for o in cam.samples(f)]           # each blur sample carries its own masks: test the px all of them cover
-                if min(x[0] for x in cs) >= 1.08:
-                    reg = np.logical_and.reduce([masked(x, yy, xx) for x in cs])
+                offs = cam.samples(f); cs = [cam(f + o) for o in offs]           # each blur sample carries its own masks: test the px all of them cover
+                if min(cam.mask(f + o, x) for o, x in zip(offs, cs)) >= 1:
+                    tk = tl.shots[tl.shot_at(f)].take; reg = np.logical_and.reduce([masked(x, yy, xx, tk, cam.clean is not None) for x in cs])
+                    if cam.clean is not None:                         # chalk is drawn over the masks (howto-2's ring behind the rail, a side pocket's pot ring)
+                        ink = np.zeros((H, W, 3), np.float32); r.marks.draw(ink, f, c, r.balls(f)); reg &= cv2.dilate(np.maximum(ink.max(2), ring_band(c, tl, f, yy, xx)), np.ones((17, 17))) == 0
                     if cam.dive and f >= cam.dive[0] + 1:             # the dive disc covers the masks too
                         o = to_screen(c, cam.dive[1]); rr = DIVE_DISC * c[0] * clamp01((f - cam.dive[0] - 1) / 3) + 4
                         reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
@@ -222,7 +224,7 @@ def c6(c):
     if not c.tl.bpm: return 'SKIP', 'no beat grid'
     bad, rows = [], []
     for f, k, e in c.tl.pots():
-        if f >= c.r.END: continue
+        if f >= c.r.END or c.tl.shots[k].d.get('mute'): continue
         d, n = on_beat(f, c.tl.bpm); rows.append(f'ball {e["a"]} f{f:.1f} b{n:g} ({d:+.1f})')
         if d > 1: bad.append(f'ball {e["a"]} pot f{f:.1f} is {d:.1f} f off b{n:g}')
         if not c.static and c.music:
@@ -404,10 +406,10 @@ def ring_band(c, tl, f, yy, xx):
     return band
 
 
-def masked(c, yy, xx):
-    """screen px fully under a world mask at camera c: past the ramp + 8 px (one codec transform block rings next to the ramp)"""
-    x1, y1 = to_screen(c, (MASK_X, MASK_Y)); y2 = to_screen(c, (MASK_X, MASK_YB))[1]; m = MASK_RAMP + 8
-    return (yy < y1 - m) | (yy > y2 + m) | (xx > x1 + m)
+def masked(c, yy, xx, tk=None, clean=False):
+    """screen px fully under a world mask of take tk at camera c: past the ramp + 8 px (one codec transform block rings next to the ramp)"""
+    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; m = (CLEAN_RAMP if clean else MASK_RAMP) + 8
+    return (yy < y1 - m) | (yy > y2 + m) | (xx > x1 + m) | (clean and xx < to_screen(c, (mask_left(tk), my))[0] - m)
 
 
 def cut_diff(c, f):
@@ -416,7 +418,7 @@ def cut_diff(c, f):
     for g in (f - 1, f):
         cm = c.cam(g)
         if mask_alpha(cm) > 0:
-            x1, y1 = to_screen(cm, (MASK_X, MASK_Y)); y2 = to_screen(cm, (MASK_X, MASK_YB))[1]
+            tl = getattr(c, 'tl', None); mx, my, mb = mask_of(tl.shots[tl.shot_at(g)].take if tl else None); x1, y1 = to_screen(cm, (mx, my)); y2 = to_screen(cm, (mx, mb))[1]
             d[:max(0, math.ceil(y1 / 2))] = False; d[max(0, int(y2 / 2)):] = False; d[:, max(0, int(x1 / 2)):] = False
     return int(d.sum())
 
@@ -449,7 +451,8 @@ def c15(c):
     if c.template == 'tip' and st > 3.5 * FPS: bad.append(f'first strike f{st:.0f} after 3.5 s')
     if c.template == 'quiz':
         k = next((j for j, s in enumerate(tl.shots) if s.d.get('answer')), 0); sa = tl.frame('strike', k)
-        if sa > 5.0 * FPS: bad.append(f'answer strike f{sa:.0f} after 5.0 s')
+        lo, hi = QUIZ_STRIKE
+        if not lo * FPS - 1e-6 <= sa <= hi * FPS + 1e-6: bad.append(f'answer strike f{sa:.0f} ({sa / FPS:.2f} s) outside {lo}-{hi} s')
         dw = aim_dwells(tl.shots[0].take)
         if not dw: warn.append('no aim dwells in the take spec: the no-spoiler check did not run')
         elif max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
@@ -584,7 +587,7 @@ def timeline_rules(c):
         if hs and not re.match(r'(bb|strike)\b', hs['at']): bad.append(f'{s.id}: hit-stop on {hs["at"]} (only a strike or a ball-ball contact)')
         a, b = s.tf(s.start), s.tf(s.cut - 1)
         if a < -1e-6 or b > s.take.n - 1 + 1e-6: bad.append(f'{s.id}: shows take frames {a:.0f}-{b:.0f}, the take has 0-{s.take.n - 1}')
-    n = sum(1 for s in tl.shots if s.held())
+    n = sum(1 for s in tl.shots if s.d.get('hit_stop'))
     if n > 2: bad.append(f'{n} hit-stops in the reel (max 2)')
     starts = [(f'slab {e["in"]}', e['at']) for e in S_.get('slab', [])] + [(f'mark {m["type"]}', m.get('t0', 'f0')) for m in S_.get('marks', [])]
     starts += [(f'caption {cap[2]}', cap[0]) for cap in S_.get('caps', [])]
@@ -600,7 +603,9 @@ def aim_holds(c):
     (hold < 0) fails; 0 to 11 f warns (the launch reel holds 4-11 f, CHANGES.md)"""
     tl, bad, warn = c.tl, [], []
     for k, s in enumerate(tl.shots[1:], 1):
-        st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
+        st = tl.frame('strike', k)
+        if st < s.start: continue                           # a replay that joins the take after its strike has no aim
+        mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
         hold = st - max([s.start] + mv)
         if hold < 0: bad.append(f'{s.id}: strike {-hold:.0f} f before the camera settles')
         elif hold < AIM_HOLD: warn.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
@@ -655,12 +660,13 @@ def c22(c):
     dive = cam.dive[0] if cam.dive else r.END
     for P, k, e in tl.pots():
         s = tl.shots[k]; st = tl.frame('strike', k); tk = s.take
-        bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b'))]
+        bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b')) and s.reel(x['f']) >= s.start][:1]   # only a contact the shot shows
         fo = tl.frame(follows(s.d)[0].get('at', 'strike+3f'), k) + CAM_SETTLE if follows(s.d) else None
+        hit = next((s.reel(x['f']) for x in tk.events if x['t'] == 'bb' and 0 in (x.get('a'), x.get('b'))), st)
         for f in range(max(s.start, math.floor(st - 12)), min(s.cut, math.ceil(P + 9) + 1, dive)):
             if any(a <= f < b for a, b in moving): continue
             cc = cam.base(f); q = tk.ball_at(str(e['a']), s.tf(f))
-            if fo is not None and f < fo: pts = [('cue ball', tk.ball_at('0', s.tf(f)))]    # P4: the aim framing, the follow brings the rest
+            if fo is not None and f < fo: pts = [('cue ball', tk.ball_at('0', s.tf(f)))] if s.start <= st and f <= hit else []    # P4: the aim framing up to the hit, the follow brings the rest
             else:
                 pts = [('pocket', tk.hole(e['pocket']))] + ([('contact', tk.m2w(bb[0]['x'], bb[0]['y']))] if bb else [])
                 if f < P and q: pts.append((f'ball {e["a"]}', q))
@@ -695,7 +701,7 @@ def c23(c):
     allowed, cw = claims(); low = lambda s: s.lower()
     for where, t in texts(c):                            # the close card is the reel's one CTA: it may name the store ("iPhone"), not a price
         if any(b in low(t) for b in BANNED) and where != 'close' or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
-        if where == 'close': continue                    # the close card's words are the brief's ("Free on iPhone."): no claims.txt check
+        if where == 'close': continue                    # the close card's words are the brief's ("Play it on iPhone."): no claims.txt check
         rest = low(t)
         for a in allowed: rest = rest.replace(a, ' ')
         if any(w in rest for w in cw): bad.append(f'claim not in claims.txt ({where}): {t!r}')
@@ -713,6 +719,9 @@ def c24(c):
 
 def c25(c):
     tl, bad = c.tl, []
+    if c.template in ('quiz', 'tip'):                        # a runout's first shot shows the real app under its slab by design
+        up = [f for f in range(c.r.END) if c.r.slab.pose(f) and f >= c.r.slab.t0() + SLAM_DROP and c.cam.mask(f, c.cam(f)) < 1]
+        if up: bad.append(f'app controls show beside the slab on {len(up)} f from f{up[0]} (set "clean": true)')
     for k, s in enumerate(tl.shots):
         for e in s.take.events:
             if e['t'] == 'ui' and e['frame'] > 0 and s.start <= math.ceil(s.reel(e['f']) - 1e-6) < s.cut: bad.append(f'{s.id}: app UI "{e.get("text", "")[:30]}" at f{s.reel(e["f"]):.0f}')

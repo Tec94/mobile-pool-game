@@ -4,6 +4,7 @@ The VO drives the clock: every time in the spec is a word of it ("l3" = line 3's
 the words are estimated at 165 wpm, so `plan` and `stills` work on a script alone. Layers: the plate (scenes with their
 move, vignette and grain) and the overlay (captions, the counter, the closing question), which export-edit writes apart."""
 import difflib, functools, json, math, os, re, subprocess, sys
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import cv2
 from PIL import Image, ImageDraw
@@ -12,17 +13,19 @@ from .draw import font, grain, hook_alpha, draw_cap, cap_pose, Marks, text_card,
 from .motion import spring, clamp01
 from .render import REPO, to8
 from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_POP, CAP_IN, CAP_OUT, ZONES, BANNED, PRICE_RE, WIDE, STAGGER_WORDS, STAGGER_LINES, TICK_SAMPLE, GAIN, STILL_RUN, STILL_PX, STILL_LV,
-                     LUFS, LUFS_TOL, TP_MAX, VO_OVER_MUSIC, VO_CREST_DB)
+                     LUFS, LUFS_TOL, TP_MAX, VO_OVER_MUSIC, VO_CREST_DB, ASSETS, LOGO)
 
 YELLOW = hexrgb(BALL_COLOUR[1])
-KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close'}
-SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter; cap_y moves the caption
-ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'size', 'maxw'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
+KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close', 'card_dim', 'brand', 'maker'}   # maker: the reel is about making the app (check 9 allows its name and where it is); brand: [[from, to], ...], times the app's icon and name show on a slab; card_dim: the darkening behind the question and close cards
+SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y', 'clean'}   # clean: true covers the app's bar, slider and dial on a game scene; hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
+ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
+APP_TABLE, APP_GROUND = (0, 160, 876, 1690), (16, 31, 28)            # the table with its rails in a 1080x1920 capture; the app's ground around it
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
-SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip}
-CLOSE_LINE = 'Runout: free on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
+BRAND = dict(x=64, y=300, icon=132, size=92, pad=22)                                   # the brand slab, above the captions and left of the action column
+SYNTH = {'logo': lambda: S.load(LOGO), 'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip, 'truck': S.truck}
+CLOSE_LINE = 'Runout: play it on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
 PLAY_LINE = re.compile(r'runout\.win/play\b')                       # arm C's caption carries the play link (hybrid brief); every other reel keeps check 9
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))
 TX = re.compile(r'^l(\d+)(?:\.w(\d+)|\.(end))?([+-]\d*\.?\d+)?$')
@@ -34,7 +37,7 @@ SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                       
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 QUIZ = dict(gap=6.0, count_at=1.0, count_xy=(540, 1380), count_size=129, cy=420)   # the mid-story stop: s into the stop the 3-2-1 starts; the reveal is 3 s later
 DILEMMA = dict(cy=640, box_y=(790, 970), box_w=400, gap=40, cx=500, size=72, send_y=1090, send_size=54, send_maxw=760)   # cx 500: clear of the action column
-OPEN = dict(hold=0.3, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
+OPEN = dict(hold=0.3, full=False, cx=W / 2, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
 
 
@@ -127,7 +130,7 @@ def chunks(words, stop_line=None):
 
 def q_rows(words, fits):
     """question card rows: one if it fits, else two broken by sense (after a comma, before "or") when the short row is
-    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits"""
+    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits, the last one never a word alone"""
     if fits(' '.join(words)): return [words]
     two = [(words[:i], words[i:]) for i in range(1, len(words)) if fits(' '.join(words[:i])) and fits(' '.join(words[i:]))]
     if not two:
@@ -135,6 +138,7 @@ def q_rows(words, fits):
         for w in words:
             if cur and not fits(' '.join(cur + [w])): rows.append(cur); cur = []
             cur.append(w)
+        if len(cur) == 1 and rows and len(rows[-1]) > 2 and fits(' '.join(rows[-1][-1:] + cur)): cur.insert(0, rows[-1].pop())   # no word alone on the last row
         return rows + [cur]
     even = lambda ab: min(len(' '.join(ab[0])), len(' '.join(ab[1]))) / max(len(' '.join(ab[0])), len(' '.join(ab[1])))
     sense = [ab for ab in two if (re.search(r'[,;:]$', ab[0][-1]) or ab[1][0].lower() == 'or') and even(ab) >= 0.4]
@@ -175,7 +179,7 @@ class Story:
             if d.get('move', 'still') not in MOVES: raise ValueError(f'scene {d.get("id")}: move {d["move"]!r} not one of {MOVES}')
         for k, (ok, need) in ARM_KEYS.items():
             if k in spec and (set(spec[k]) - ok or need - set(spec[k])): raise ValueError(f'{k}: unknown keys {sorted(set(spec[k]) - ok)}, missing {sorted(need - set(spec[k]))}')
-        self.S, self.base = spec, base
+        self.S, self.base, self.dim = spec, base, float(spec.get('card_dim', Q['dim']))
         self.work = work or os.path.join(REPO, 'reels', 'work', spec['stem'])
         self.lines = spec['lines']; self.vo = self.path(spec.get('vo', 'vo.mp3')); wj = self.path(spec.get('words', 'words.json'))
         self.est = not (os.path.exists(self.vo) and os.path.exists(wj))
@@ -198,7 +202,9 @@ class Story:
         o = spec.get('open')
         self.open = None if o is None else {**OPEN, 'text': self.lines[0], **o}
         if self.open: self.open['exit'] = round((voiced_end(self, *self.words[0][-1][1:]) + self.open['hold']) * FPS)
+        if self.open: self.caps = [c for c in self.caps if c[0] >= self.words[0][-1][2] - 1e-6]     # line 0 is the hook card: its captions never flash after the card leaves
         self.hl = {norm(w) for w in spec.get('hl', [])}
+        self.brand = [(self.t(a), self.t(b), *(y or [BRAND['y']])) for a, b, *y in spec.get('brand', [])]
         sc = [{**d, 't0': self.t(d['at'])} for d in spec['scenes']]
         if self.stop:
             T, g = self.stop
@@ -243,7 +249,7 @@ class Story:
         """1 on a drawn scene; on a game scene, 1 only for HUD_GAME['hold'] s after a counter ticks, so the HUD never covers the shot"""
         d = self.scene_at(f)
         if d.get('hud') is False: return 0.0
-        if not d.get('game'): return 1.0
+        if not d.get('game') or d.get('hud') is True: return 1.0     # hud: true keeps it on a game scene whose plate clears every ball
         t = f / FPS; ticks = [a for _, st, _, _ in self.hud for a, _ in st if a <= t]
         return clamp01((HUD_GAME['hold'] + HUD_GAME['fade'] - (t - max(ticks))) / HUD_GAME['fade']) if ticks else 0.0
 
@@ -277,6 +283,8 @@ class Story:
         d = self.scene_at(f)
         if not d.get('src'): return self.placeholder(d)
         img = self.clip_frame(d, f) if d['src'].lower().endswith(('.mp4', '.mov', '.webm')) else self.image(d['src'])
+        if d.get('clean'):                                # the app's bar, power slider and spin dial, in the app's own ground colour
+            img = img.copy(); img[:APP_TABLE[1]] = img[APP_TABLE[3]:] = img[:, APP_TABLE[2]:] = APP_GROUND
         A, b = self.warp(d, f, *img.shape[1::-1])
         out = cv2.warpAffine(img, np.float32([[A, 0, b[0]], [0, A, b[1]]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if d.get('grade') == 'mono': out = out * 0.15 + out.mean(2, keepdims=True) * np.float32([0.88, 0.86, 0.82])   # a flashback
@@ -307,25 +315,26 @@ class Story:
 
     # ------------------------------------------------------------ overlay
     def caption_at(self, f):
-        t = f / FPS
-        for t0, t1, ws in self.caps:
-            if t0 <= t < t1: return t0, ws
+        for t0, t1, ws in self.caps:                                           # whole frames, as the scenes are: a caption never outlives its cut
+            if round(t0 * FPS) <= f < round(t1 * FPS): return t0, ws
         return None
 
     def overlay(self, f):
         """the text layer at f: RGBA (straight alpha), and the boxes it drew [(kind, x0, y0, x1, y1)]"""
         if self.cl and f >= self.cl['f']: return self.closing(f)
-        cy = self.scene_at(f).get('cap_y'); im = scrim(cy).copy(); t = f / FPS; boxes = []; cy = cy or CAP['cy']
+        cy = self.scene_at(f).get('cap_y'); t = f / FPS; bare = self.open and self.open['full'] and t < self.words[0][-1][2]      # no caption yet: no band across the table
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0)) if bare else scrim(cy).copy(); boxes = []; cy = cy or CAP['cy']
         qd = self.q_t is not None and t >= self.q_t
         if qd:
-            k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
+            k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * self.dim * k))))
         ha = self.hud_alpha(f); top = im
         if ha < 1: im = Image.new('RGBA', (W, H), (0, 0, 0, 0))   # the HUD draws on its own layer, faded in below
         dr = ImageDraw.Draw(im)
         rows = [i for i, (_, st, _, _) in enumerate(self.hud) if st[0][0] <= t]   # the plate grows as rows go live
         if ha > 0 and rows:
-            w = max(font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud)
-            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
+            fn = font('display', HUD['num'])   # the plate fits its widest label or value, so it does not grow as the counts change
+            w = max([font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud] + [fn.getlength(f'{v:,}' if isinstance(v, int) else str(v)) + 16 for _, st, _, _ in self.hud for _, v in st])
+            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, HUD['x'] + w + 28, HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
         for i, (label, steps, col, frz) in enumerate(self.hud):
             live = [(a, v) for a, v in steps if a <= t and (frz is None or a <= frz)]
             if not live or ha == 0: continue
@@ -345,7 +354,9 @@ class Story:
             self.card(dr, q['question'], spring(t - self.stop[0], *S_POP), boxes, 'quiz', q['cy'])
         hk = self.open and hook_alpha(f, self.open['exit'])
         if hk and hk[0] > 0.004:
-            o = self.open; self.card(dr, o['text'], spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1])
+            o = self.open; self.card(dr, o['text'], 1.0 if o['full'] else spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1], cx=o['cx'])   # full: at rest from frame 0
+        for a, b, y in self.brand:
+            if a <= t < b: self.slab(im, spring(t - a, *S_POP) * (1 if any(abs(d['f0'] / FPS - b) < 0.02 for d in self.scenes) else clamp01((b - t) / 0.15)), boxes, y)   # a cut ends it; elsewhere it shrinks away
         c = None if qd or (hk and hk[0] > 0) else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)
@@ -360,13 +371,23 @@ class Story:
         elif qd: self.card(dr, self.S['question'], spring(t - self.q_t, *S_POP), boxes, 'question')
         return np.asarray(im, np.float32), boxes
 
+    def slab(self, im, k, boxes, y):
+        """the brand slab at scale k (0 to 1 and the pop's overshoot), grown from its left edge"""
+        B = BRAND; fn = font('display', B['size']); w = B['pad'] * 3 + B['icon'] + round(fn.getlength('RUNOUT')); h = B['pad'] * 2 + B['icon']
+        if k < 0.05: return
+        lay = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=CHALK + (255,))
+        ic = Image.open(os.path.join(ASSETS, 'icon-8.png')).convert('RGBA').resize((B['icon'],) * 2, Image.LANCZOS); lay.alpha_composite(ic, (B['pad'], B['pad']))
+        d.text((B['pad'] * 2 + B['icon'], h / 2), 'RUNOUT', font=fn, fill=GROUND + (255,), anchor='lm')
+        lay = lay.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS); im.alpha_composite(lay, (B['x'], round(y + h * (1 - k) / 2)))
+        boxes.append(('brand', B['x'], y, B['x'] + w, y + h))
+
     def closing(self, f):
         """the close card over the held last frame: the earlier text fades out as the frame dims to the question card's
         level, then the text S-pops in (no text on text)"""
         c = self.cl; self.plate(f); o, b = self._held[1]; k = (f - c['f']) / FPS; a = clamp01(k / 0.25)
         o = o.copy(); o[..., 3] *= 1 - a; boxes = list(b) if a < 1 else []
-        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
-        self.card(ImageDraw.Draw(im), c['text'], spring(k, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])
+        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * self.dim * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
+        if a >= 1: self.card(ImageDraw.Draw(im), c['text'], spring(k - 0.25, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])   # once the old text is gone
         return np.asarray(im, np.float32), boxes
 
     def chalk(self, out, f):
@@ -455,17 +476,28 @@ class Story:
         return y, dict(voice=voice, music=music, sfx=fx), rep
 
     # ------------------------------------------------------------ outputs
-    def render(self, od):
-        stem = self.S['stem']; vid = os.path.join(od, stem + '.video.mp4'); out = os.path.join(od, stem + '.mp4')
+    def picture(self, path, f0, f1):
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                                '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', vid], stdin=subprocess.PIPE)
+                                '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
         try:
-            for f in range(self.N): enc.stdin.write(to8(self.frame(f)).tobytes())
+            for f in range(f0, f1): enc.stdin.write(to8(self.frame(f)).tobytes())
         except BaseException:
             enc.kill(); enc.wait(); self.close()
-            if os.path.exists(vid): os.remove(vid)
+            if os.path.exists(path): os.remove(path)
             raise
         enc.stdin.close(); enc.wait(); self.close()
+
+    def render(self, od, jobs=1):
+        stem = self.S['stem']; vid = os.path.join(od, stem + '.video.mp4'); out = os.path.join(od, stem + '.mp4')
+        cut = [0] + sorted({min((d['f0'] for d in self.scenes), key=lambda f: abs(f - self.N * k / jobs)) for k in range(1, jobs)} - {0}) + [self.N]   # parts start on a scene, so each clip is read from its start as in one run
+        if len(cut) == 2: self.picture(vid, 0, self.N)
+        else:
+            parts = [f'{vid}.{k}.mp4' for k in range(len(cut) - 1)]; lst = vid + '.txt'
+            try:
+                with ProcessPoolExecutor(jobs) as ex: list(ex.map(render_part, [self.S] * len(parts), [self.base] * len(parts), [self.work] * len(parts), parts, cut, cut[1:]))
+                with open(lst, 'w', encoding='utf8') as f: f.writelines(f"file '{os.path.abspath(p).replace(os.sep, '/')}'\n" for p in parts)
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', '-movflags', '+faststart', vid], check=True)
+            finally: [os.remove(p) for p in parts + [lst] if os.path.exists(p)]
         y, _, rep = self.mix()
         try: I, TP, g, gr = S.master(y, out, vid)
         finally: os.remove(vid)
@@ -499,18 +531,21 @@ class Story:
             p = self.image(c['src']); s0 = max(W / p.shape[1], H / p.shape[0]); p = cv2.resize(p, (round(p.shape[1] * s0), round(p.shape[0] * s0)), interpolation=cv2.INTER_AREA)
             y0, x0 = (p.shape[0] - H) // 2, (p.shape[1] - W) // 2; p = p[y0:y0 + H, x0:x0 + W]
         else: p = self.plate(f)
-        self.close(); im = Image.fromarray(to8(p * 0.8)).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
+        self.close(); im = Image.fromarray(to8(p * float(c.get('dim', 0.8)))).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
         rows = txt.split(' / ') if txt else []; fits = lambda rs, sz: font('display', sz).getlength(max(rs, key=len)) <= 700   # centred, clear of the IG action column (x 940)
         if len(rows) == 1 and ' ' in txt and not fits(rows, 96):   # one long line: two balanced rows, not one small line
             ws = txt.split(); k = min(range(1, len(ws)), key=lambda i: abs(len(' '.join(ws[:i])) - len(' '.join(ws[i:])))); rows = [' '.join(ws[:k]), ' '.join(ws[k:])]
         while rows and not fits(rows, size) and size > 60: size -= 6
-        y = H / 2 - (len(rows) - 1) * size * 0.55
+        y = c.get('y', H / 2) - (len(rows) - 1) * size * 0.55
         for r in rows:
             dr.text((W / 2, y), r, font=font('display', size), fill=YELLOW + (255,) if r is rows[-1] else CHALK + (255,), stroke_width=10, stroke_fill=GROUND + (255,), anchor='mm'); y += size * 1.1
         out = os.path.join(od, self.S['stem'] + '-cover.png'); im.convert('RGB').save(out); return out
 
 
 # ---------------------------------------------------------------- QA (MOTION-SYSTEM.md 5.5)
+def render_part(spec, base, work, path, f0, f1): Story(spec, base, work).picture(path, f0, f1)
+
+
 def texts(st):
     s = st.S; h = s.get('hud') or {}
     cap = '\n'.join(x for x in cap_lines(s) if not (st.dl and PLAY_LINE.search(x)))
@@ -565,7 +600,8 @@ def qa(st, od=None):
             for zx0, zy0, zx1, zy1 in ZONES:
                 if x0 < zx1 and x1 > zx0 and y0 < zy1 and y1 > zy0: hit.add(f'{kind} f{f}')
     add(8, 'text in safe zones', not hit, ', '.join(sorted(hit)[:6]) if hit else 'clear of IG UI and the action column')
-    cta = [f'{k}: {re.search(CTA_RE, v, re.I)[0]}' for k, v in texts(st) if re.search(CTA_RE, v, re.I)] + [f'{k}: price' for k, v in texts(st) if re.search(PRICE_RE, v, re.I)]
+    own = CTA_RE if not st.S.get('maker') else r'\bfree\b'       # a maker reel names the app and says where it is, but never "free"
+    cta = [f'{k}: {re.search(own, v, re.I)[0]}' for k, v in texts(st) if re.search(own, v, re.I)] + [f'{k}: price' for k, v in texts(st) if re.search(PRICE_RE, v, re.I)]
     add(9, 'no CTA, app or price', not cta, '; '.join(cta) or 'story only')
     gaps = [(round(b[1] - a[2], 2), a[0]) for a, b in zip([w for r in st.words for w in r], [w for r in st.words for w in r][1:])
             if b[1] - a[2] - (st.stop[1] if st.stop and a[2] <= st.stop[0] < b[1] else 0) > 1.2]
@@ -573,7 +609,7 @@ def qa(st, od=None):
     cap = '\n'.join(cap_lines(s)).strip(); q = (s.get('dilemma') or {}).get('question') or s.get('question', '')
     add(11, 'ig caption ends on question', bool(cap) and norm(cap.splitlines()[-1]) .startswith(norm(q)[:20]) if q else bool(cap), f'last line: {cap.splitlines()[-1] if cap else "(none)"}', warn=True)
     if st.open:                                             # arm A, the cold open (5.5)
-        d = st.scenes[0]; sr = still_run(st, d, 0, st.open['exit']) if is_clip(d) and os.path.exists(st.path(d['src'])) else None
+        d = st.scenes[0]; ex = st.open['exit']; sr = max((still_run(st, x, x['f0'], min(ex, x['f1'])) for x in st.scenes if x['f0'] < ex and is_clip(x)), default=0) if is_clip(d) and os.path.exists(st.path(d['src'])) else None   # each clip only while it is on screen
         add(15, 'open: first scene is a game clip', sr is not None and sr < STILL_RUN, f'{d["id"]}: {d.get("src") or "(no src)"}, longest still run under the hook {sr} f')
         hb = [b for b in st.overlay(15)[1] if b[0] == 'hook']
         add(16, 'open: hook on screen by 0.5 s', bool(hb), f'{len(hb)} row(s) at f15, leaves f{st.open["exit"]}')
@@ -670,7 +706,7 @@ def cmd(a):
         for x in st.stills(fr, os.path.join(od, stem)): print(x)
     elif a.cmd == 'sheet': print(st.sheet(os.path.join(od, stem + '-sheet.png')))
     elif a.cmd == 'render':
-        r = st.render(od); print(f'{r["file"]}: {r["lufs"]:.1f} LUFS, true peak {r["true_peak"]:.1f} dBTP, VO over music {r["vo_over_music_db"]} dB')
+        r = st.render(od, a.jobs); print(f'{r["file"]}: {r["lufs"]:.1f} LUFS, true peak {r["true_peak"]:.1f} dBTP, VO over music {r["vo_over_music_db"]} dB')
     elif a.cmd == 'cover': print(st.cover(od))
     elif a.cmd == 'qa':
         res = qa(st, od); QQ.write(res, od, stem); code = rep(res); print(os.path.join(od, 'qa.md')); sys.exit(code)

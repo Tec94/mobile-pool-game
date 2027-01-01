@@ -1,0 +1,240 @@
+{
+ "kit": 1,
+ "stem": "story-slow-eight",
+ "template": "story",
+ "lines": [
+  "This eight is still rolling.",
+  "Last game. League final. It left your cue one second ago.",
+  "If it drops, your team goes to Vegas.",
+  "First time in nineteen years.",
+  "Carl's already got his hands up. Denise can't look.",
+  "It's slowing down. You hit it soft. You always hit it soft.",
+  "Your captain told you every week. \"Get it there.\"",
+  "It's on the lip. It stops.",
+  "Nobody moves.",
+  "Then a truck goes by outside.",
+  "It drops.",
+  "Does that count?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/slow4.mp4",
+   "in": 3.583,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen, slow motion: the 8 already rolling up the right side."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "takes/slow4.mp4",
+   "in": 5.753,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closer on the 8.",
+   "cap_y": 800,
+   "clean": true
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "takes/slow11h.mp4",
+   "in": 4.106,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table: the 8 and a long way to go.",
+   "clean": true,
+   "cap_y": 1420
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "takes/slow11h.mp4",
+   "in": 6.706,
+   "zoom": 1.25,
+   "focus": [
+    0.4,
+    0.2
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closer, the corner in frame.",
+   "clean": true
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "takes/slow11h.mp4",
+   "in": 8.906,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table.",
+   "clean": true,
+   "cap_y": 1420
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "takes/slow11h.mp4",
+   "in": 11.606,
+   "zoom": 1.5,
+   "focus": [
+    0.45,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Close: slower and slower.",
+   "clean": true
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "takes/slow11h.mp4",
+   "in": 15.646,
+   "zoom": 1.25,
+   "focus": [
+    0.3,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 against the corner.",
+   "clean": true
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "takes/slow11h.mp4",
+   "in": 18.446,
+   "zoom": 1.6,
+   "focus": [
+    0.5,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closest: it stops on the lip.",
+   "clean": true
+  },
+  {
+   "id": "s08b",
+   "at": "l8",
+   "src": "takes/slow11h.mp4",
+   "in": 22.276,
+   "zoom": 1.25,
+   "focus": [
+    0.3,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Nobody moves; the 8 on the lip.",
+   "clean": true
+  },
+  {
+   "id": "s09",
+   "at": "l9",
+   "src": "takes/slow11h.mp4",
+   "in": 24.076,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table, nothing moves.",
+   "clean": true,
+   "cap_y": 1420
+  },
+  {
+   "id": "s10",
+   "at": "l9.end",
+   "src": "takes/fall2.mp4",
+   "in": 12.92,
+   "zoom": 1.6,
+   "focus": [
+    0.5,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closest: the 8 falls.",
+   "clean": true
+  },
+  {
+   "id": "s11",
+   "at": "l11",
+   "src": "takes/fall2.mp4",
+   "in": 15.0,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The table without the 8.",
+   "clean": true
+  }
+ ],
+ "question": "Does that count?",
+ "open": {
+  "full": true,
+  "cy": 760,
+  "size": 100
+ },
+ "hl": [
+  "rolling",
+  "vegas.",
+  "soft",
+  "stops.",
+  "drops."
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0
+ },
+ "tail": 1.8,
+ "sfx": [
+  [
+   26.2,
+   "truck",
+   -8
+  ],
+  [
+   29.07,
+   "pocket-3",
+   -5
+  ]
+ ],
+ "ig_caption": "League final. The eight is still rolling.\nWorld rules: if it sits still for five seconds and then falls, it does not count. #pool #billiards #8ball #poolleague\nDoes that count?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "STILL / ROLLING"
+ },
+ "notes": "Batch 4 T3, live table only. One real slow stroke that stops on the lip (lip.mjs), then the same stroke a hair harder, whose 8 falls from the same spot. True slow motion: the app draws a frame every 4 ms (slow4) or 11 ms (slow11) of its own time."
+}

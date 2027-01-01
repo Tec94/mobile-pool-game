@@ -2,7 +2,7 @@
 import argparse, json, os, re, shutil, sys
 from . import qa as Q, sound as S, templates as T
 from .motion import read_time
-from .render import Reel, load_spec, encode, stills, sheet, REPO
+from .render import Reel, load_spec, encode, encode_jobs, stills, sheet, REPO
 from .take import Take, lag, check_take
 from .tokens import FPS, LAG
 
@@ -65,7 +65,9 @@ def cmd_sheet(a):
 
 def cmd_render(a):
     r = reel_of(a.spec, a.work); od = out_dir(r, a.out); stem = r.S['stem']
-    vid = os.path.join(od, stem + '.video.mp4'); encode(r, vid)
+    vid = os.path.join(od, stem + '.video.mp4')
+    if a.jobs > 1: encode_jobs(a.spec, a.work, r.N, vid, a.jobs)
+    else: encode(r, vid)
     try: rep = S.render_audio(r, vid, od)
     finally: os.remove(vid)
     json.dump(r.timeline_json(), open(os.path.join(od, stem + '.timeline.json'), 'w'), indent=1, default=float)
@@ -137,7 +139,7 @@ def main(argv=None):
         return p
     p = sp.add_parser('new'); p.add_argument('template', choices=sorted(T.TEMPLATES)); p.add_argument('stem'); p.set_defaults(fn=cmd_new)
     add('plan', cmd_plan); add('stills', cmd_stills, (['frames'], {}), (['--zones'], dict(action='store_true')))
-    add('sheet', cmd_sheet); add('render', cmd_render); add('cover', cmd_cover); add('export-edit', cmd_export_edit)
+    add('sheet', cmd_sheet); add('render', cmd_render, (['--jobs'], dict(type=int, default=1, help='processes that draw the picture'))); add('cover', cmd_cover); add('export-edit', cmd_export_edit)
     add('qa', cmd_qa, (['--final'], dict(action='store_true')), (['--only'], dict(help='check numbers, e.g. 19,20,21')))
     p = sp.add_parser('beats'); p.add_argument('music'); p.set_defaults(fn=cmd_beats)
     p = sp.add_parser('lag'); p.add_argument('take', help='take path without extension'); p.set_defaults(fn=cmd_lag)

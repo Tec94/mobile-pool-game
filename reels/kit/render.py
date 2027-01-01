@@ -1,10 +1,11 @@
 """A reel from its spec: frame(f) in the 2.0 layer order, encode, stills, contact sheet, timeline and manifest."""
 import json, math, os, subprocess
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import cv2
 from PIL import Image, ImageDraw
 from . import draw as D
-from .camera import Camera, affine, to_screen, mask_rows_cols, mask_alpha, WIDE_C
+from .camera import Camera, affine, to_screen, mask_rows_cols, WIDE_C
 from .motion import clamp01, spring
 from .take import Take, Reader
 from .timeline import Timeline
@@ -12,8 +13,8 @@ from .tokens import W, H, FPS, GROUND, BLUE, CHALK, ZONES, DIVE_DISC, DIVE_LERP,
 
 REPO = os.path.dirname(os.path.dirname(KIT))
 SPEC_KEYS = {'kit', 'stem', 'template', 'series', 'episode', 'app_commit', 'takes', 'music', 'hook', 'shots', 'slab', 'marks',
-             'caps', 'vo', 'sfx', 'end', 'close', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
-SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer'}
+             'caps', 'vo', 'sfx', 'end', 'close', 'clean', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
+SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'freeze', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer', 'ring_in', 'mute'}
 FELT_MID = ((FELT[0] + FELT[2]) / 2, (FELT[1] + FELT[3]) / 2)
 LAYERS = ('plate', 'chalk', 'dive', 'hook', 'caps', 'slab', 'fade')   # 2.0 order, bottom up; 'end' is the end card
 
@@ -38,7 +39,7 @@ class Reel:
         series = spec.get('series'); ep = spec.get('episode', 0)
         self.slab = D.Slab([(round(tl.frame(e['at'])), e['in'], D.Face(e['face'], series, ep) if e.get('face') else None) for e in spec.get('slab', [])])
         self.hook = spec.get('hook')
-        self.hook_exit = self.slab.t0() if self.hook else None
+        self.hook_exit = (round(tl.frame(self.hook['exit'])) if 'exit' in self.hook else self.slab.t0()) if self.hook else None   # optional hook "exit": leave before the slab lands
         self.marks = D.Marks([self.mark(m) for m in spec.get('marks', [])])
         self.caps = [dict(t0=round(tl.frame(c[0])), t1=round(tl.frame(c[1])), parts=c[2], at=tuple((c[3] if len(c) > 3 else {}).get('at', (516, 1056))),
                           tick=bool((c[3] if len(c) > 3 else {}).get('tick')), size=(c[3] if len(c) > 3 else {}).get('size', 63)) for c in spec.get('caps', [])]
@@ -69,7 +70,9 @@ class Reel:
         elif ty == 'letter' and 'pocket' in m and 'at' not in m:
             p = tl.takes[tl.shots[k].d['take']].hole(m['pocket']); v = (FELT_MID[0] - p[0], FELT_MID[1] - p[1]); l = math.hypot(*v)
             m['xy'] = (p[0] + v[0] / l * 130, p[1] + v[1] / l * 130)
-        elif ty in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): m['xy'] = tl.pt(m['at'], k)
+        elif ty in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'):
+            m['xy'] = tl.pt(m['at'], k)
+            if isinstance(m['at'], dict) and m['at'].get('follow'): m['track'] = (k, m['at']['ball'])   # {"ball": id, "follow": true}: the mark moves with the ball
         elif ty != 'strike': raise ValueError(f'mark type {ty}')
         for key in ('answer_at', 'dim_at', 'trap_at'):
             if key in m: m[key] = round(tl.frame(m[key]))
@@ -93,8 +96,8 @@ class Reel:
         img = self.reader(k).get(math.floor(tf + 0.5)); acc = None; offs = self.cam.samples(cf)
         for o in offs:                                      # the masks go on each blur sample: a mask on the blended frame lets the HUD smear in (dive)
             c = self.cam(cf + o); o_ = cv2.warpAffine(img, affine(c, tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
-            a = mask_alpha(c)
-            if a > 0: rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
+            a = self.cam.mask(cf + o, c)
+            if a > 0: rows, cols = mask_rows_cols(c, tk, self.cam.clean is not None); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
             acc = o_ if acc is None else acc + o_
         return acc / len(offs)
 
@@ -110,9 +113,12 @@ class Reel:
             balls = self.balls(f); k = self.tl.shot_at(f)
             tr = self.tl.shots[k].d.get('trail')
             if tr: D.trail(out, self.tl.shots[k].take, self.tl, k, tr, f, c, balls)
+            for m in self.marks.m:
+                if 'track' in m and m['t0'] <= f < m['t1']: s = self.tl.shots[m['track'][0]]; m['xy'] = s.take.ball_at(m['track'][1], s.tf(f))
             self.marks.draw(out, f, c, balls)
             for P, kk, e in self.tl.pots():
-                D.pocket_ring(out, c, self.tl.shots[kk].take.hole(e['pocket']), f, round(P), BLUE if self.tl.shots[kk].d.get('answer') else CHALK)
+                D.pocket_ring(out, c, self.tl.shots[kk].take.hole(e['pocket']), f, round(P), BLUE if self.tl.shots[kk].d.get('answer') else CHALK,
+                              self.tl.shots[kk].d.get('ring_in', 0))   # ring_in: px inside P5, keeps a side-pocket ring's codec halo off the mask
         if on('dive') and self.cam.dive and f >= self.cam.dive[0] + 1:
             o = to_screen(c, self.cam.dive[1]); r = DIVE_DISC * c[0] * clamp01((f - self.cam.dive[0] - 1) / 3)
             m = np.zeros((H, W), np.float32); cv2.circle(m, (int(o[0]), int(o[1])), int(min(r, 4000)), 1.0, -1, cv2.LINE_AA)
@@ -198,6 +204,22 @@ def encode(reel, path, frames=None):
         raise
     enc.stdin.close(); enc.wait(); reel.close()
     if enc.returncode: raise RuntimeError('ffmpeg encode failed')
+
+
+def encode_part(spec, work, path, lo, hi):
+    s, base = load_spec(spec); encode(Reel(s, base, work), path, range(lo, hi))
+
+
+def encode_jobs(spec, work, n, path, jobs):
+    """encode() in `jobs` processes, one run of frames each, joined without a second encode"""
+    cut = [n * k // jobs for k in range(jobs + 1)]; parts = [f'{path}.{k}.mp4' for k in range(jobs)]; lst = path + '.txt'
+    try:
+        with ProcessPoolExecutor(jobs) as ex: [f.result() for f in [ex.submit(encode_part, spec, work, p, cut[k], cut[k + 1]) for k, p in enumerate(parts)]]
+        with open(lst, 'w') as f: f.writelines(f"file '{os.path.basename(p)}'\n" for p in parts)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', lst, '-c', 'copy', '-movflags', '+faststart', path], check=True)
+    finally:
+        for p in parts + [lst]:
+            if os.path.exists(p): os.remove(p)
 
 
 def stills(reel, frames, out, with_zones=False):

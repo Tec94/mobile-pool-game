@@ -23,6 +23,8 @@ HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.
 MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 167 and right of world x 862 when s > 1
 MASK_YB = 1690                             # and below world y 1690 (the aim slider and the spin ball under the table)
 MASK_RAMP = 30
+CAREER_BAR_END = 72.0                      # world px above pocket 1 (match table scale) where a career take's "Made" bar shadow ends
+CLEAN_RAMP = 20                            # "clean" reels: full before the score chips and the power bar, 24 world px off the table
 HIRES_W = 1620
 
 # ---------------------------------------------------------------- colours
@@ -81,8 +83,9 @@ RAMP_AT, RAMP_RATE = 8, 3
 RATE_LIMITS = (0.95, 1.05)
 # capture lag: picture lags the sidecar stamp (frames); `kit lag` writes measured values into the sidecar
 LAG = {'strike': 1, 'bb': 3, 'rail': 3, 'pocket': 3, 'off': 3, 'land': 3}
-FIRST_PAYOFF = {'runout': 1.6, 'quiz': 6.5, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
-SERIES_LEN = {'runout': (10, 18), 'quiz': (14, 20), 'tip': (16, 22)}
+QUIZ_STRIKE = (8.5, 11.5)                 # s: the stroke that shows a quiz's answer (the posted quizzes at 26% skip or less answer after 8 s)
+FIRST_PAYOFF = {'runout': 1.6, 'quiz': 13.0, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
+SERIES_LEN = {'runout': (10, 18), 'quiz': (20, 26), 'tip': (16, 22), 'ask': (12, 26)}
 END_SHARE = {'runout': 0.25, 'quiz': 0.15, 'tip': 0.13}
 BANNED = ['download', 'chinese masters', 'iphone', 'online', 'multiplayer']   # plus any price (qa: PRICE_RE)
 PRICE_RE = r'[$€£]\s?\d|\d+([.,]\d+)?\s?(usd|eur|gbp|dollars?|euros?)\b'
@@ -93,7 +96,7 @@ BUS = {'cue': 0.75, 'clack': 0.85, 'cluster': 0.85, 'pocket': 1.0}
 GAIN = {'slam': 0.8, 'flip': 0.45, 'whoosh_whip': 0.55, 'whoosh_dive': 0.8, 'scratch': 0.35, 'tick': 0.5, 'thud': 0.9}
 WHOOSH_WHIP, WHOOSH_DIVE = 0.30, 0.36
 CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK = 0.25, 0.55, 0.55, 0.7
-THIN_CLICK, THIN_OTHER = 0.025, 0.06
+THIN_CLICK, THIN_OTHER, THIN_BREAK = 0.025, 0.06, 0.15
 POCKET_DUCK, POCKET_DUCK_LEN = 0.4, 0.35
 POCKET_DUCK_PRE, POCKET_CLEAR = 0.05, 0.1   # s: the no-VO bed is down this long before a pot, and 4.5 dB under it until this long after
 LOGO_CREST_DB = 12                 # no-VO mix: the logo sting's peaks limited to this over its RMS (one pass: 18.5 -> 15.8 dB), and it peaks at the loudest pot

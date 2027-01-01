@@ -1,0 +1,768 @@
+{
+ "kit": 1,
+ "stem": "maker-m1",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/m1.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "I'm building a pool game for your phone.",
+  "One rule.",
+  "It has to play like a real table.",
+  "So every ball runs on real physics.",
+  "Draw.",
+  "Follow.",
+  "Side spin off the rail.",
+  "Swerve.",
+  "Massé.",
+  "Jump shots too.",
+  "The ball really leaves the table.",
+  "Spin throws the object ball",
+  "and it carries into the bank.",
+  "Hit it soft and it drops.",
+  "Too hard and it rattles.",
+  "Eight ball",
+  "and nine ball.",
+  "Real rules.",
+  "You call your pocket.",
+  "The AI goes from a beginner",
+  "to one that runs the table on you.",
+  "There's a career,",
+  "a daily table",
+  "and online matches.",
+  "It's called Runout.",
+  "Try it on iPhone today.",
+  "Link in bio."
+ ],
+ "vo": "vo/m1-take-2-ending-3.mp3",
+ "words": "vo/m1-take-2-ending-3.json",
+ "hl": [
+  "phone.",
+  "real",
+  "physics.",
+  "Draw.",
+  "Follow.",
+  "Side",
+  "Swerve.",
+  "Massé.",
+  "Jump",
+  "leaves",
+  "throws",
+  "bank.",
+  "drops.",
+  "rattles.",
+  "Eight",
+  "nine",
+  "rules.",
+  "pocket.",
+  "beginner",
+  "runs",
+  "career,",
+  "daily",
+  "online",
+  "Runout.",
+  "iPhone"
+ ],
+ "tail": 0.25,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [
+  [
+   "l2.w6+0.2",
+   "l3+0.9",
+   1080
+  ],
+  [
+   "l24.w2",
+   "l25",
+   1080
+  ]
+ ],
+ "sfx": [
+  [
+   0.389,
+   "cue-2",
+   -9
+  ],
+  [
+   0.428,
+   "clack-4",
+   -8
+  ],
+  [
+   2.316,
+   "clack-3",
+   -10
+  ],
+  [
+   2.37,
+   "clack-4",
+   -10
+  ],
+  [
+   3.178,
+   "clack-3",
+   -10
+  ],
+  [
+   3.222,
+   "pocket-2",
+   -5
+  ],
+  [
+   3.258,
+   "clack-2",
+   -10
+  ],
+  [
+   3.258,
+   "clack-3",
+   -10
+  ],
+  [
+   3.258,
+   "clack-3",
+   -10
+  ],
+  [
+   3.295,
+   "clack-3",
+   -10
+  ],
+  [
+   5.24,
+   "cue-2",
+   -9
+  ],
+  [
+   5.273,
+   "clack-2",
+   -10
+  ],
+  [
+   5.273,
+   "clack-4",
+   -8
+  ],
+  [
+   5.54,
+   "clack-3",
+   -10
+  ],
+  [
+   5.973,
+   "clack-2",
+   -10
+  ],
+  [
+   6.073,
+   "clack-4",
+   -10
+  ],
+  [
+   6.273,
+   "clack-3",
+   -10
+  ],
+  [
+   6.307,
+   "clack-3",
+   -10
+  ],
+  [
+   7.007,
+   "clack-2",
+   -10
+  ],
+  [
+   7.307,
+   "clack-3",
+   -10
+  ],
+  [
+   8.472,
+   "cue-1",
+   -9
+  ],
+  [
+   8.596,
+   "clack-3",
+   -10
+  ],
+  [
+   9.03,
+   "pocket-3",
+   -5
+  ],
+  [
+   9.507,
+   "cue-2",
+   -9
+  ],
+  [
+   10.536,
+   "cue-2",
+   -9
+  ],
+  [
+   11.268,
+   "clack-4",
+   -10
+  ],
+  [
+   11.479,
+   "cue-1",
+   -9
+  ],
+  [
+   12.277,
+   "clack-3",
+   -10
+  ],
+  [
+   12.748,
+   "cue-2",
+   -9
+  ],
+  [
+   12.896,
+   "clack-4",
+   -10
+  ],
+  [
+   13.378,
+   "pocket-3",
+   -5
+  ],
+  [
+   15.966,
+   "clack-4",
+   -10
+  ],
+  [
+   15.966,
+   "cue-2",
+   -9
+  ],
+  [
+   18.367,
+   "pocket-3",
+   -5
+  ],
+  [
+   19.0,
+   "clack-4",
+   -10
+  ],
+  [
+   20.164,
+   "pocket-2",
+   -5
+  ],
+  [
+   20.588,
+   "clack-4",
+   -10
+  ],
+  [
+   22.676,
+   "clack-3",
+   -10
+  ],
+  [
+   22.991,
+   "pocket-3",
+   -5
+  ],
+  [
+   23.546,
+   "clack-3",
+   -10
+  ],
+  [
+   23.546,
+   "clack-3",
+   -10
+  ],
+  [
+   23.546,
+   "clack-4",
+   -10
+  ],
+  [
+   23.546,
+   "cue-2",
+   -9
+  ],
+  [
+   23.577,
+   "clack-4",
+   -8
+  ],
+  [
+   23.827,
+   "clack-4",
+   -10
+  ],
+  [
+   25.539,
+   "cue-1",
+   -9
+  ],
+  [
+   25.75,
+   "clack-3",
+   -10
+  ],
+  [
+   26.092,
+   "pocket-3",
+   -5
+  ],
+  [
+   26.379,
+   "cue-2",
+   -9
+  ],
+  [
+   26.503,
+   "clack-3",
+   -10
+  ],
+  [
+   29.253,
+   "pocket-1",
+   -5
+  ],
+  [
+   31.763,
+   "clack-3",
+   -10
+  ],
+  [
+   31.855,
+   "clack-4",
+   -10
+  ],
+  [
+   33.661,
+   "clack-3",
+   -10
+  ],
+  [
+   34.229,
+   "pocket-3",
+   -5
+  ],
+  [
+   36.9,
+   "logo",
+   -2
+  ]
+ ],
+ "ig_caption": "I'm building a pool game that plays like a real table.\nDraw, follow, side spin, swerve, massé, jump shots.\nEight-ball and nine-ball, a career, a daily table, online matches.\nTry it on iPhone today. Link in bio.\n#pool #billiards #8ball #9ball #indiedev\nWhat should I add next?",
+ "scenes": [
+  {
+   "id": "brk",
+   "at": "l0",
+   "src": "shots/brk.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "brk"
+  },
+  {
+   "id": "four",
+   "at": "l1-0.05",
+   "src": "shots/four.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "four"
+  },
+  {
+   "id": "roll",
+   "at": "l1+1.4",
+   "src": "shots/roll.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "roll"
+  },
+  {
+   "id": "paths",
+   "at": "l3",
+   "src": "shots/paths.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "paths"
+  },
+  {
+   "id": "draw",
+   "at": "l4",
+   "src": "shots/draw.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "draw"
+  },
+  {
+   "id": "follow",
+   "at": "l5",
+   "src": "shots/follow.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "follow"
+  },
+  {
+   "id": "side",
+   "at": "l6",
+   "src": "shots/side.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "side"
+  },
+  {
+   "id": "swerve",
+   "at": "l7",
+   "src": "shots/swerve.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "swerve"
+  },
+  {
+   "id": "masse",
+   "at": "l8",
+   "src": "shots/masse.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "masse"
+  },
+  {
+   "id": "jump",
+   "at": "l9",
+   "src": "shots/jump.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "jump"
+  },
+  {
+   "id": "slow",
+   "at": "l10",
+   "src": "shots/slow.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "slow"
+  },
+  {
+   "id": "throw",
+   "at": "l11",
+   "src": "shots/throw.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "throw"
+  },
+  {
+   "id": "soft",
+   "at": "l13",
+   "src": "shots/soft.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "soft"
+  },
+  {
+   "id": "hard",
+   "at": "l14",
+   "src": "shots/hard.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "hard"
+  },
+  {
+   "id": "eight",
+   "at": "l15-0.05",
+   "src": "shots/eight.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "eight"
+  },
+  {
+   "id": "nine",
+   "at": "l16",
+   "src": "shots/nine.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "nine"
+  },
+  {
+   "id": "rules",
+   "at": "l17-0.1",
+   "src": "shots/rules.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "rules"
+  },
+  {
+   "id": "call",
+   "at": "l18",
+   "src": "shots/call.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "call"
+  },
+  {
+   "id": "rookie",
+   "at": "l19",
+   "src": "shots/rookie.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "rookie"
+  },
+  {
+   "id": "legend",
+   "at": "l20",
+   "src": "shots/legend.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "legend"
+  },
+  {
+   "id": "career",
+   "at": "l21",
+   "src": "shots/career.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "career"
+  },
+  {
+   "id": "daily",
+   "at": "l22",
+   "src": "shots/daily.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "daily"
+  },
+  {
+   "id": "combo",
+   "at": "l22+0.55",
+   "src": "shots/combo.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "combo"
+  },
+  {
+   "id": "online",
+   "at": "l23+0.12",
+   "src": "shots/online.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "online"
+  },
+  {
+   "id": "last",
+   "at": "l24-0.05",
+   "src": "shots/last.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "last"
+  },
+  {
+   "id": "end",
+   "at": "l25",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  }
+ ],
+ "open": {
+  "full": true,
+  "cy": 1180,
+  "maxw": 820,
+  "hold": 0.1
+ },
+ "cover": {
+  "at": 0.27,
+  "text": "I'm building / a pool game",
+  "y": 1080
+ }
+}

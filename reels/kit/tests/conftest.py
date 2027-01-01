@@ -98,18 +98,19 @@ def make_voice(path, dur, sr=48000):
 
 
 def make_quiz(d):
-    """a quiz on two takes of one layout, 100 BPM, with VO: A pots ball 1 after a 5 s pre-roll whose aim line sweeps three
+    """a quiz on two takes of one layout, 100 BPM, with VO: A pots ball 1 after a 10 s pre-roll whose aim line sweeps three
     options (12 f dwell each); T sends the cue ball into a rail and pots nothing. Returns the spec dir."""
     tk = os.path.join(d, 'work', 'takes'); os.makedirs(tk, exist_ok=True); os.makedirs(os.path.join(d, 'work', 'vo')); os.makedirs(os.path.join(d, 'spec'))
     lay = dict(cue=(1.0, 0.75), obj=('1', (1.0, 0.3)), others={'2': (0.6, 0.5)})
-    a = make_take(tk, 'A', n=300, strike=150, contact_t=0.6, pot_t=1.19, rest_t=1.95, pocket=4, contact=contact_of((1.0, 0.75), (1.0, 0.3), HOLES[4]),
+    a = make_take(tk, 'A', n=470, strike=310, contact_t=0.6, pot_t=1.19, rest_t=1.95, pocket=4, contact=contact_of((1.0, 0.75), (1.0, 0.3), HOLES[4]),
                   cue_end=(1.25, 0.55), aims=[[0, 80], [0.4, 80], [0.5, 100], [0.9, 100], [1.0, 120], [1.4, 120]], **lay)
     t = make_take(tk, 'T', n=250, strike=150, contact_t=1.0, pot_t=1.6, rest_t=3.0, pocket=None, contact=(1.05, 0.33), obj_end=(0.96, 0.27),
                   cue_end=(0.4, 0.95), extra_ev=[{'t': 'rail', 'a': 0, 'frame': 170}], **lay)
-    make_mp4(a, 300); make_mp4(t, 250)
+    make_mp4(a, 470); make_mp4(t, 250)
     make_music(os.path.join(d, 'music.wav'), bpm=100)
     make_voice(os.path.join(d, 'work', 'vo', 'a_01.wav'), 1.5); make_voice(os.path.join(d, 'work', 'vo', 'a_03.wav'), 1.4)
-    json.dump([{'n': 1, 'text': 'Which pocket?', 'start': 'f0'}, {'n': 3, 'text': 'The side.', 'start': 'b12+4f'}],
+    make_voice(os.path.join(d, 'work', 'vo', 'a_02.wav'), 4.5)     # the options named in the lock-in: without it a 20 s quiz is mostly bed, and the master limits the voice 4.5 dB
+    json.dump([{'n': 1, 'text': 'Which pocket?', 'start': 'f0'}, {'n': 2, 'text': 'A, top left. B, the side. C, top right.', 'start': 'b5+4f'}, {'n': 3, 'text': 'The side.', 'start': 'b21+4f'}],
               open(os.path.join(d, 'spec', 'vo.json'), 'w'))
     spec = {'kit': 1, 'stem': 'quiz', 'template': 'quiz', 'params': {'music': {'file': os.path.join(d, 'music.wav'), 'bpm': 100, 'in': 0.5, 'beat_locked': True}}}
     json.dump(spec, open(os.path.join(d, 'spec', 'reel.json'), 'w')); return os.path.join(d, 'spec')

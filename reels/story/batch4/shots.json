@@ -1,0 +1,667 @@
+{
+ "_": "Engine-proven strokes (search.mjs, drop.mjs, break.mjs). [x,y] metres, aim degrees, power 0-1, centre tip, HOUSE cue. Pockets: 0 bottom-right 1 top-right 2 bottom-left 3 top-left 4 right side 5 left side. pro/regular = % of 200 noisy strokes made at that tier.",
+ "quiz-w-goes-too": {
+  "balls": {
+   "0": [
+    0.4623,
+    0.6284
+   ],
+   "3": [
+    1.102,
+    0.9693
+   ],
+   "8": [
+    1.0456,
+    0.5764
+   ],
+   "12": [
+    1.1487,
+    0.8529
+   ]
+  },
+  "answer": {
+   "pocket": 5,
+   "aim": 24.1709,
+   "power": 0.3,
+   "pro": 99,
+   "regular": 78.5
+  },
+  "trap": {
+   "pocket": 3,
+   "aim": 29.6685,
+   "power": 0.45,
+   "does": "3 drops, white follows into the left side; true at power .35 .45 .55"
+  },
+  "decoy": 1,
+  "letters": {
+   "A": 5,
+   "B": 3,
+   "C": 1
+  },
+  "why": "Top left drops the 3 and then the white."
+ },
+ "quiz-eleven-first": {
+  "balls": {
+   "0": [
+    0.5523,
+    0.7806
+   ],
+   "3": [
+    0.9074,
+    0.953
+   ],
+   "8": [
+    0.75,
+    0.2
+   ],
+   "11": [
+    0.7738,
+    0.8233
+   ],
+   "12": [
+    1.1353,
+    0.7899
+   ]
+  },
+  "answer": {
+   "pocket": 3,
+   "aim": 29.1219,
+   "power": 0.35,
+   "pro": 100,
+   "regular": 84.5
+  },
+  "trap": {
+   "pocket": 5,
+   "aim": 22.3678,
+   "does": "white clips the 11 first: foul"
+  },
+  "decoy": 1,
+  "letters": {
+   "A": 5,
+   "B": 1,
+   "C": 3
+  },
+  "why": "The side needs the 11 out of the way."
+ },
+ "quiz-hanger": {
+  "balls": {
+   "0": [
+    1.5665,
+    0.8348
+   ],
+   "3": [
+    1.2428,
+    0.9861
+   ],
+   "8": [
+    0.4694,
+    0.1691
+   ],
+   "10": [
+    1.1671,
+    1.1049
+   ],
+   "12": [
+    1.2952,
+    0.7071
+   ]
+  },
+  "answer": {
+   "pocket": 2,
+   "aim": 151.3445,
+   "power": 0.35,
+   "pro": 100,
+   "regular": 90.5
+  },
+  "trap": {
+   "pocket": 5,
+   "aim": 160.613,
+   "power": 0.55,
+   "pro": 100,
+   "does": "the 3 knocks the 10 in and stays out"
+  },
+  "decoy": 0,
+  "letters": {
+   "A": 5,
+   "B": 2,
+   "C": 0
+  },
+  "why": "Their 10 is in the way. You'd pot it for them."
+ },
+ "quiz-eight-game": {
+  "balls": {
+   "0": [
+    0.5609,
+    0.39
+   ],
+   "8": [
+    1.0854,
+    0.1509
+   ],
+   "9": [
+    1.5077,
+    0.8501
+   ],
+   "12": [
+    0.3538,
+    0.1424
+   ]
+  },
+  "answer": {
+   "pocket": 4,
+   "aim": -19.7889,
+   "power": 0.45,
+   "pro": 100,
+   "regular": 100
+  },
+  "trap": {
+   "pocket": 1,
+   "aim": -26.2207,
+   "power": 0.45,
+   "does": "8 drops, white drops in the right side: game lost; true at power .35 .45"
+  },
+  "decoy": 3,
+  "letters": {
+   "A": 1,
+   "B": 3,
+   "C": 4
+  },
+  "why": "Make it top right and you still lose."
+ },
+ "quiz-hanger-2": {
+  "balls": {
+   "0": [
+    0.6827,
+    0.291
+   ],
+   "3": [
+    0.9028,
+    0.4728
+   ],
+   "8": [
+    1.3662,
+    0.2501
+   ],
+   "10": [
+    1.0854,
+    1.0833
+   ],
+   "12": [
+    0.3346,
+    0.3112
+   ]
+  },
+  "answer": {
+   "pocket": 3,
+   "aim": 43.3758,
+   "power": 0.35,
+   "pro": 100,
+   "regular": 77.5
+  },
+  "trap": {
+   "pocket": 5,
+   "aim": 31.2913,
+   "power": 0.55,
+   "does": "the 3 knocks the 10 in and stays out",
+   "pro": 95.5
+  },
+  "decoy": 1,
+  "letters": {
+   "A": 3,
+   "B": 5,
+   "C": 1
+  },
+  "why": "Same trap as quiz-hanger, other end of the table."
+ },
+ "quiz-eleven-back": {
+  "balls": {
+   "0": [
+    1.65,
+    0.2932
+   ],
+   "3": [
+    1.2945,
+    0.1717
+   ],
+   "8": [
+    1.5591,
+    0.8417
+   ],
+   "11": [
+    1.4672,
+    0.296
+   ],
+   "12": [
+    0.4426,
+    0.8
+   ]
+  },
+  "answer": {
+   "pocket": 0,
+   "aim": -159.0163,
+   "power": 0.35,
+   "pro": 100,
+   "regular": 92.5
+  },
+  "trap": {
+   "pocket": 4,
+   "aim": -166.7384,
+   "does": "white clips the 11 first: foul"
+  },
+  "decoy": 2,
+  "letters": {
+   "A": 4,
+   "B": 0,
+   "C": 2
+  },
+  "why": "Played down the table."
+ },
+ "drop-rattle": {
+  "balls": {
+   "0": [
+    0.3707,
+    0.4956
+   ],
+   "3": [
+    1.0763,
+    0.8157
+   ],
+   "8": [
+    0.5687,
+    0.5579
+   ]
+  },
+  "aim": 16.3846,
+  "power": 0.4633,
+  "outcome": "NO: the 8 hits the left rail at 1.55 s, rattles both jaws of the top-left corner from 1.77 s and stops there; rest 3.4 s"
+ },
+ "drop-long-way": {
+  "balls": {
+   "0": [
+    1.5297,
+    0.4072
+   ],
+   "3": [
+    1.6196,
+    0.1399
+   ],
+   "8": [
+    1.8223,
+    0.3812
+   ]
+  },
+  "aim": -4.0603,
+  "power": 0.5826,
+  "outcome": "YES: top rail 0.33 s, whole table, right rail 2.85 s, bottom-right corner 4.04 s"
+ },
+ "drop-count": {
+  "balls": {
+   "0": [
+    1.3224,
+    0.5213
+   ],
+   "2": [
+    1.9028,
+    0.6849
+   ],
+   "3": [
+    1.9426,
+    0.1286
+   ],
+   "5": [
+    1.7958,
+    0.3038
+   ],
+   "8": [
+    1.407,
+    0.1029
+   ],
+   "10": [
+    1.7893,
+    0.4873
+   ],
+   "11": [
+    1.6919,
+    0.6367
+   ],
+   "14": [
+    1.9281,
+    0.3288
+   ]
+  },
+  "aim": -22.5157,
+  "power": 0.9897,
+  "outcome": "TWO: 3 top left 1.2 s, 5 bottom right 4.4 s; rest 5.5 s"
+ },
+ "rule-scratch-on-8": {
+  "balls": {
+   "0": [
+    1.4544,
+    0.8262
+   ],
+   "8": [
+    0.4116,
+    0.6218
+   ]
+  },
+  "aim": -172.4634,
+  "power": 0.5111,
+  "outcome": "8 is hit and missed, white drops in the right side at 3.6 s"
+ },
+ "rule-one-solid": {
+  "balls": {
+   "0": [
+    0.3904,
+    0.2614
+   ],
+   "1": [
+    1.683961,
+    0.558839
+   ],
+   "2": [
+    1.73369,
+    0.587547
+   ],
+   "3": [
+    1.783473,
+    0.616232
+   ],
+   "4": [
+    1.833175,
+    0.644882
+   ],
+   "5": [
+    1.882989,
+    0.443966
+   ],
+   "6": [
+    1.882923,
+    0.616313
+   ],
+   "7": [
+    1.833228,
+    0.530071
+   ],
+   "8": [
+    1.783443,
+    0.558701
+   ],
+   "9": [
+    1.733661,
+    0.530168
+   ],
+   "10": [
+    1.783373,
+    0.501268
+   ],
+   "11": [
+    1.833133,
+    0.472697
+   ],
+   "12": [
+    1.882869,
+    0.673712
+   ],
+   "13": [
+    1.882931,
+    0.501405
+   ],
+   "14": [
+    1.833169,
+    0.58753
+   ],
+   "15": [
+    1.882988,
+    0.558844
+   ]
+  },
+  "aim": 12.3896,
+  "speed": 9.7383,
+  "outcome": "only the 4 drops, left side, 2.2 s; rest 7.6 s"
+ },
+ "rule-8-on-break": {
+  "balls": {
+   "0": [
+    0.44704,
+    0.44704
+   ],
+   "1": [
+    1.682695,
+    0.558736
+   ],
+   "2": [
+    1.732448,
+    0.587431
+   ],
+   "3": [
+    1.782106,
+    0.616334
+   ],
+   "4": [
+    1.831971,
+    0.645062
+   ],
+   "5": [
+    1.881606,
+    0.44385
+   ],
+   "6": [
+    1.881563,
+    0.616154
+   ],
+   "7": [
+    1.831871,
+    0.530028
+   ],
+   "8": [
+    1.782086,
+    0.558881
+   ],
+   "9": [
+    1.732476,
+    0.530119
+   ],
+   "10": [
+    1.782045,
+    0.501351
+   ],
+   "11": [
+    1.831816,
+    0.472716
+   ],
+   "12": [
+    1.88172,
+    0.67378
+   ],
+   "13": [
+    1.881705,
+    0.5013
+   ],
+   "14": [
+    1.831932,
+    0.587572
+   ],
+   "15": [
+    1.881701,
+    0.558851
+   ]
+  },
+  "aim": 5.8652,
+  "speed": 9.9,
+  "outcome": "only the 8 drops, left side, 4.1 s; rest 7.1 s (break8.mjs)"
+ },
+ "rule-8-and-scratch": {
+  "balls": {
+   "0": [
+    0.44704,
+    0.44704
+   ],
+   "1": [
+    1.688863,
+    0.558712
+   ],
+   "2": [
+    1.738532,
+    0.587466
+   ],
+   "3": [
+    1.788348,
+    0.616182
+   ],
+   "4": [
+    1.838007,
+    0.645046
+   ],
+   "5": [
+    1.887789,
+    0.443835
+   ],
+   "6": [
+    1.88774,
+    0.616338
+   ],
+   "7": [
+    1.838111,
+    0.530066
+   ],
+   "8": [
+    1.78829,
+    0.558712
+   ],
+   "9": [
+    1.738478,
+    0.53017
+   ],
+   "10": [
+    1.788242,
+    0.50137
+   ],
+   "11": [
+    1.838116,
+    0.472547
+   ],
+   "12": [
+    1.887876,
+    0.673712
+   ],
+   "13": [
+    1.887896,
+    0.501336
+   ],
+   "14": [
+    1.838038,
+    0.587603
+   ],
+   "15": [
+    1.887791,
+    0.558798
+   ]
+  },
+  "aim": 6.9386,
+  "speed": 10.2,
+  "outcome": "the 8 drops bottom left 3.2 s, the white right side 4.9 s (scratch8.mjs)"
+ },
+ "rule-scratch-hand": {
+  "balls": {
+   "0": [
+    1.34,
+    0.9
+   ],
+   "8": [
+    1.0017,
+    1.0164
+   ]
+  },
+  "aim": 158.113,
+  "power": 0.6,
+  "tip": [
+   0,
+   0
+  ],
+  "pocket": 2,
+  "outcome": "ball in hand from the end of rule-scratch-on-8: the 8 drops bottom left, 0.9 s"
+ },
+ "quiz-looks-easy": {
+  "balls": {
+   "0": [
+    1.6447,
+    0.3854
+   ],
+   "3": [
+    1.1439,
+    0.141
+   ],
+   "8": [
+    0.5402,
+    0.9731
+   ],
+   "12": [
+    0.3122,
+    0.4954
+   ]
+  },
+  "answer": {
+   "pocket": 4,
+   "aim": -158.675,
+   "power": 0.45,
+   "pro": 100,
+   "regular": 99.5
+  },
+  "trap": {
+   "pocket": 0,
+   "aim": -152.0026,
+   "power": 0.45,
+   "does": "3 drops, white drops first into the right side; true at power .35 .45"
+  },
+  "decoy": 2,
+  "letters": {
+   "A": 0,
+   "B": 2,
+   "C": 4
+  },
+  "why": "Bottom right drops the 3, and the white."
+ },
+ "quiz-eleven-corner": {
+  "balls": {
+   "0": [
+    1.5218,
+    0.5904
+   ],
+   "3": [
+    1.1104,
+    0.8174
+   ],
+   "8": [
+    0.9948,
+    0.259
+   ],
+   "11": [
+    1.2901,
+    0.7835
+   ],
+   "12": [
+    1.8152,
+    0.1176
+   ]
+  },
+  "answer": {
+   "pocket": 5,
+   "aim": 157.6,
+   "power": 0.45,
+   "pro": 100,
+   "regular": 54
+  },
+  "trap": {
+   "pocket": 2,
+   "aim": 149.3563,
+   "does": "white clips the 11 first: foul"
+  },
+  "decoy": 0,
+  "letters": {
+   "A": 2,
+   "B": 5,
+   "C": 0
+  },
+  "why": "The straight shot has the 11 in its way."
+ }
+}

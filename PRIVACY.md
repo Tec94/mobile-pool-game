@@ -1,6 +1,6 @@
 # Privacy policy
 
-Runout has no ads and no tracking, and you can play without an account. It asks for a name only to play online, and for an email address only if you sign in with an emailed code. The iPhone and Android apps have no analytics; the web version counts visits to its page and a few steps of play (https://runout.win/privacy).
+Runout has no ads and no tracking, and you can play without an account. It asks for a name only to play online, and for an email address only if you sign in with an emailed code. The iPhone and Android apps have no analytics and send a report only when the game breaks; the web version counts visits to its page and a few steps of play (https://runout.win/privacy).
 
 - Your settings and progress are saved on your device (on the web, in your browser).
 - Each install makes a random account id that says nothing about you. Settings > Account shows it as your recovery key: keep it private.
@@ -11,6 +11,7 @@ Runout has no ads and no tracking, and you can play without an account. It asks 
 - Online chat: lines in a live match pass through our server to the other player and are never stored. A report of a player keeps who reported whom and when, until enough reports reset that player's name and typed chat.
 - Fair play: in ranked matches our server keeps statistics of your shots under your account (how close each pot was to the middle of the pocket, how long you took to shoot) so a person can review players who look like they cheat. A ban keeps the banned account id and the sign-in ids of its logins (for an email login, the address).
 - Feedback (optional): a note you send from the game is stored on our server with your mood pick, where you sent it from, the app version, your device type (iPhone, Android or web), your level and your country. It is not tied to your account id. Do not put personal details in it.
+- Crash reports (iPhone and Android apps): when the app crashes, freezes or hits an error, it sends what went wrong and where in the code, the app version, the phone's model, system version, language, time zone, details of the phone at that moment such as screen size, free memory, storage, battery and type of connection, and random numbers for the install and the launch to Sentry (https://sentry.io/privacy/), which keeps it for 30 days in the United States. Used only to fix the problem. No account id, name, email address or IP address, and nothing about what you did in the game.
 - Purchases: the one-time unlock is sold by Apple, Google Play or, on the web, Stripe, through RevenueCat. RevenueCat gets your random id, your purchase history and the device and store details its SDK sends (https://www.revenuecat.com/privacy). We keep no email address; on the web, Stripe sends the receipt.
 
 Questions, or to delete a cloud save you can no longer open: support@runout.win (send your recovery key). The full policy, with the waitlist site: https://runout.win/privacy.

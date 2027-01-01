@@ -1,0 +1,13 @@
+// T4: his miss leaves the 8 on the long rail with a thin cut on; your practice shot is the exact mirror of that leave. node mirror.mjs [seed] [secs]
+import { run, noisy, table, shotOf } from '../../tools/sweep.mjs'; import { R, D, HOLES, W, L } from '../../tools/lib.mjs';
+const SA = await import('../../../src/ai/shot-ai.ts'), PRO = SA.TIERS.find((t) => t.name === 'Pro'), [seed = '1', secs = '55'] = process.argv.slice(2), rnd = SA.rng(+seed), U = (a, b) => a + rnd() * (b - a), t0 = Date.now(), r4 = (v) => +v.toFixed(4);
+const go = (sp, f = (x) => x) => { const t = table(sp), r = run(t.B, t.ids, f(shotOf(sp))); r.eight = r.balls[t.ids.indexOf(8)]; return r; }, flip = (b) => Object.fromEntries(Object.entries(b).map(([k, p]) => [k, [p[0], r4(W - p[1])]])); let n = 0;
+while (Date.now() - t0 < +secs * 1000) {
+  const miss = { balls: { 0: [r4(U(0.3, 1.9)), r4(U(0.12, 1))], 8: [r4(U(0.5, 1.9)), r4(U(0.12, 1))] }, power: r4(U(0.35, 0.6)), tip: [0, 0] }, b = miss.balls; if (Math.hypot(b[0][0] - b[8][0], b[0][1] - b[8][1]) < 0.3) continue;
+  miss.aim = r4(Math.atan2(b[8][1] - b[0][1], b[8][0] - b[0][0]) / D + U(-5, 5)); const m = go(miss); n++; if (m.pots.length || m.first !== 8 || m.t > 7) continue;
+  const o = [r4(m.eight.x), r4(m.eight.y)], c = m.cueEnd.map(r4), right = o[1] < W / 2, off = right ? o[1] : W - o[1]; if (off > 0.1 || o[0] < 0.95 || o[0] > 1.6) continue;
+  const k = right ? 1 : 3, h = HOLES[k], d = Math.hypot(h[0] - o[0], h[1] - o[1]), g = [o[0] - 2 * R * (h[0] - o[0]) / d, o[1] - 2 * R * (h[1] - o[1]) / d], s = Math.atan2(g[1] - c[1], g[0] - c[0]); let cut = Math.abs(s - Math.atan2(h[1] - o[1], h[0] - o[0])) / D; if (cut > 180) cut = 360 - cut; if (cut < 42 || cut > 66 || c[0] > o[0] - 0.1) continue;
+  const balls = { 0: c, 8: o }; for (const power of [0.45, 0.6]) { const hit = []; for (let a = -1.5; a <= 1.5; a += 0.05) { const r = go({ balls, aim: s / D + a, power, tip: [0, 0] }); if (r.pots.length === 1 && r.pots[0].ball === 8 && r.pots[0].pocket === k) hit.push(a); }
+    if (hit.length < 6) continue; const aim = r4(s / D + hit[hit.length >> 1]), sp = { balls, aim, power, tip: [0, 0] }, r = go(sp), q = go({ ...sp, balls: flip(balls), aim: -aim }); if (r.pots.length !== 1 || q.pots.length !== 1) continue; const z = SA.rng(3); let ok = 0; for (let i = 0; i < 100; i++) { const y = go(sp, (x) => noisy(x, PRO, z)); ok += y.pots.length === 1 && y.pots[0].ball === 8; }
+    console.log(JSON.stringify({ miss: { ...miss, rest: m.t }, final: { ...sp, pocket: k, cut: r4(cut), t: r.pots[0].t, rest: r.t, pro: ok }, practice: { balls: flip(balls), aim: -aim, power, tip: [0, 0], pocket: q.pots[0].pocket, t: q.pots[0].t } })); break; } }
+console.error('misses', n);

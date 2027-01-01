@@ -1,0 +1,219 @@
+{
+ "kit": 1,
+ "stem": "maker-m3",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/m3.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "I'm hooked.",
+  "The only way to that ball is off the rail.",
+  "No spin.",
+  "It misses everything.",
+  "Foul.",
+  "Same aim, left spin.",
+  "Worse!",
+  "It hits the ball I was hiding from.",
+  "Same aim, right spin.",
+  "It opens off the rail,",
+  "and it drops!",
+  "One aim.",
+  "Three spins.",
+  "One goes in.",
+  "It's Runout.",
+  "Play it on iPhone.",
+  "On a kick, do you change your aim or your spin?"
+ ],
+ "vo": "vo/hooked.mp3",
+ "words": "vo/hooked.json",
+ "hl": [
+  "hooked.",
+  "only",
+  "rail.",
+  "No",
+  "misses",
+  "Foul.",
+  "left",
+  "Worse!",
+  "hiding",
+  "right",
+  "opens",
+  "drops!",
+  "Three",
+  "in.",
+  "Runout.",
+  "iPhone.",
+  "aim",
+  "spin?"
+ ],
+ "tail": 1.5,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [],
+ "sfx": [
+  [
+   3.932,
+   "cue-2",
+   -9
+  ],
+  [
+   7.489,
+   "cue-1",
+   -9
+  ],
+  [
+   9.833,
+   "clack-2",
+   -10
+  ],
+  [
+   12.515,
+   "cue-1",
+   -9
+  ],
+  [
+   14.942,
+   "clack-3",
+   -10
+  ],
+  [
+   15.121,
+   "pocket-2",
+   -5
+  ],
+  [
+   23.75,
+   "logo",
+   -2
+  ]
+ ],
+ "ig_caption": "I'm hooked. The only way to the 1 is off the rail.\nSame aim, three spins. No spin misses, left spin hits the wrong ball, right spin drops it.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #kickshot\nOn a kick, do you change your aim or your spin?",
+ "scenes": [
+  {
+   "id": "open",
+   "at": "l0",
+   "src": "shots/open.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "open"
+  },
+  {
+   "id": "only",
+   "at": "l1",
+   "src": "shots/only.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "only"
+  },
+  {
+   "id": "none",
+   "at": "l2",
+   "src": "shots/none.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "none"
+  },
+  {
+   "id": "left",
+   "at": "l5",
+   "src": "shots/left.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "left"
+  },
+  {
+   "id": "right",
+   "at": "l8",
+   "src": "shots/right.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "right"
+  },
+  {
+   "id": "three",
+   "at": "l11",
+   "src": "shots/three.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "three"
+  },
+  {
+   "id": "end",
+   "at": "l14",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  },
+  {
+   "id": "ask",
+   "at": "l16",
+   "src": "shots/ask.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "ask"
+  }
+ ],
+ "cover": {
+  "at": 1.6,
+  "text": "I'm / hooked",
+  "y": 620
+ }
+}

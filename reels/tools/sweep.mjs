@@ -9,6 +9,7 @@
 // grid --aim is an offset (deg) around the spec's aim. Speeds: power = share of the House Cue's top speed, as the app's rail.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert';
+import { pathToFileURL } from 'node:url';
 import { REPO, P, HOLES, HOUSE, D, play } from './lib.mjs';
 const SA = await import(`${REPO}/src/ai/shot-ai.ts`);
 const AIM = await import(`${REPO}/src/ai/aim.ts`);
@@ -128,7 +129,7 @@ function selfTest() {
 }
 
 const args = process.argv.slice(2), mode = args[0];
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {   // file:///C:/... on Windows
   if (mode === 'test') selfTest();
   else {
     const spec = JSON.parse(readFileSync(args[1], 'utf8')), o = {};

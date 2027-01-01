@@ -76,6 +76,8 @@ Do not use usbipd to pass the phone into WSL: xtool hangs at `[Connecting] 100%`
 
 1. Build: GitHub > Actions > **iOS build** > Run workflow > Release (about 15 to 25 min). Or from a terminal:
    `gh workflow run ios.yml -f configuration=Release`
+   Its `launch` job opens a Release build on an iPhone and an iPad simulator, plays taps and fails on a crash. A pull
+   request that changes `app.json`, the package files or the App Clip runs that job alone.
 2. Plug the iPhone in by USB, unlock it, and tap **Trust** if asked.
 3. WSL terminal 1, in the repo, leave it running (connects xtool to the phone through Apple Devices):
    ```

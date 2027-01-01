@@ -1,0 +1,626 @@
+{
+ "kit": 1,
+ "stem": "quiz-hanger",
+ "template": "quiz",
+ "notes": "Written by reels/story/batch4/quizzes.py. Engine checks: CHECKS.md.",
+ "params": {
+  "series": "call",
+  "tag": "LEAGUE NIGHT",
+  "question": [
+   "Which pocket?",
+   "A, B or C"
+  ],
+  "countdown": true,
+  "answer_beat": 20,
+  "answer_cut": 24,
+  "tease_at": "b24",
+  "task": "Call it.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      85
+     ]
+    },
+    "t0": "b11",
+    "t1": "A.strike+12f"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "t0": "b11",
+    "t1": "b24"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -228,
+      -228
+     ]
+    },
+    "t0": "b11",
+    "t1": "A.strike+12f"
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 3,
+   "option": 1,
+   "h": "B. Bottom left.",
+   "sub": "The long way."
+  },
+  "trap": {
+   "take": "T",
+   "event": "pocket:10",
+   "beat": 29,
+   "option": 0,
+   "h": "You sank his 10.",
+   "tease": "Picked A?",
+   "tease_sub": "It's right there…"
+  },
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "ball": 3
+    },
+    "r": 40,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      85
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      85
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b5",
+    "t1": "b7",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      85
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b7",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b7",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b7",
+    "t1": "b9",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b9",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -228,
+      -228
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -228,
+      -228
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b9",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -228,
+      -228
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b9",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "The 3.",
+    "at": [
+     444,
+     1190
+    ],
+    "size": 84,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "A, the side",
+    "at": [
+     444,
+     1190
+    ],
+    "size": 84,
+    "t0": "b5",
+    "t1": "b7",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "B, bottom left",
+    "at": [
+     444,
+     1190
+    ],
+    "size": 84,
+    "t0": "b7",
+    "t1": "b9",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "C, bottom right",
+    "at": [
+     444,
+     1190
+    ],
+    "size": 84,
+    "t0": "b9",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 2
+    },
+    "r": 52,
+    "color": "blue",
+    "t0": "A.pocket:3+28f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "Did you",
+    "at": [
+     444,
+     1190
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+41f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "call it?",
+    "at": [
+     444,
+     1285
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+54f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 3
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "t0": "b24+3f",
+    "t1": "T.pocket:10",
+    "shot": "T"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      62,
+      -212
+     ]
+    },
+    "t0": "b24+7f",
+    "t1": "b36",
+    "shot": "T"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 5
+    },
+    "r": 52,
+    "color": "red",
+    "t0": "T.pocket:10+2f",
+    "t1": "b36",
+    "shot": "T"
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "Which pocket? A, B or C",
+    "gain_db": 8.0
+   },
+   {
+    "n": 5,
+    "start": "b3.5",
+    "text": "The 3."
+   },
+   {
+    "n": 6,
+    "start": "b5+2f",
+    "text": "A, the side."
+   },
+   {
+    "n": 7,
+    "start": "b7+2f",
+    "text": "B, bottom left."
+   },
+   {
+    "n": 8,
+    "start": "b9+2f",
+    "text": "C, bottom right."
+   },
+   {
+    "n": 3,
+    "start": "A.pocket:3+19f",
+    "text": "B! The long way."
+   },
+   {
+    "n": 4,
+    "start": "T.pocket:10+22f",
+    "text": "You just made his ball.",
+    "gain_db": 6.0
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 4.804,
+   "beat_locked": true,
+   "duck_db": -34
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": {
+    "at": "strike+3f",
+    "smin": 1,
+    "smax": 1,
+    "shift": [
+     -40,
+     -75
+    ],
+    "pts": [
+     {
+      "pocket": 0
+     },
+     {
+      "pocket": 2
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "bb:0",
+    "to": "rest",
+    "fade": "hold"
+   },
+   "creep": null,
+   "freeze": [
+    {
+     "at": "ui#1-2f",
+     "frames": 100
+    }
+   ]
+  },
+  {
+   "id": "T",
+   "cut": {
+    "type": "end",
+    "at": "b36"
+   },
+   "frame": {
+    "smin": 0.88,
+    "smax": 0.88,
+    "pts": [
+     {
+      "pocket": 5
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "ball": 0
+     }
+    ],
+    "shift": [
+     -40,
+     -120
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "rest",
+    "fade": "hold"
+   }
+  }
+ ],
+ "end": null,
+ "clean": "A.strike+3f",
+ "hook": {
+  "lines": [
+   "Which pocket?",
+   "A, B or C"
+  ],
+  "at": [
+   444,
+   1190
+  ],
+  "open": "wide",
+  "exit": "b3.25"
+ },
+ "cover": {
+  "at": "b11.3",
+  "badge": "?",
+  "hook": "Which\npocket?",
+  "hook_top": 610,
+  "tag": "Your 3. Call it."
+ },
+ "slab": [
+  {
+   "at": "A.pocket:3+3f",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "h": "B. Bottom left.",
+    "sub": "The long way.",
+    "badge": "B"
+   }
+  },
+  {
+   "at": "b24",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Picked A?",
+    "sub": "It's right there…",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T.pocket:10",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "h": "You sank his 10.",
+    "sub": "Yours stays up."
+   }
+  },
+  {
+   "at": "b32",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "h": "You sank his 10.",
+    "sub": "500 tries. The 10 fell 500."
+   }
+  }
+ ],
+ "caps": [
+  [
+   "b5",
+   "b11",
+   [
+    [
+     "No side spin",
+     "w"
+    ]
+   ],
+   {
+    "at": [
+     330,
+     1300
+    ],
+    "size": 50
+   }
+  ],
+  [
+   "b11",
+   "b12",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1190
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b12",
+   "b13",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1190
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b13",
+   "b14-6f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1190
+    ],
+    "size": 150
+   }
+  ]
+ ]
+}

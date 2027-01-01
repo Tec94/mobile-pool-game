@@ -4,7 +4,7 @@ the close, master to -14 LUFS / true peak <= -1 dBTP, stems, and `beats` (tempo,
 import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
-from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
+from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_BREAK, THIN_CLICK,
                      THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, DEESS_SHARE, TAIL_RISE, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
 
@@ -29,6 +29,10 @@ def env(n, a=0.002, d=0.1): x = np.arange(n) / SR; return np.minimum(1, x / a) *
 def bp(x, lo, hi):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); X[(f < lo) | (f > hi)] = 0; return np.fft.irfft(X, len(x))
 def noise(n): return rng.standard_normal(n)
+def truck(d=3.4, g=0.5):
+    """a truck going by outside: a low rumble that swells and fades, its engine note falling as it passes"""
+    x = t_(d); a = np.sin(np.pi * x / d) ** 2; f = 74 - 14 / (1 + np.exp(-(x - d / 2) * 4)); ph = 2 * np.pi * np.cumsum(f) / SR
+    y = bp(np.random.default_rng(5).standard_normal(len(x)), 50, 420) * 0.9 + 0.5 * np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph); return g * a * y / np.abs(y * a).max()
 def box(x, w):
     """centred moving average over w samples, O(N)"""
     w = max(1, int(w)); c = np.concatenate([[0.0], np.cumsum(x)]); n = len(x); h = w // 2
@@ -100,6 +104,7 @@ def game_sounds(tl):
     has them, else picked from the sidecar speeds with the app's rules (pockets at strength 0.8)"""
     out = []
     for k, s in enumerate(tl.shots):
+        if s.d.get('mute'): continue                        # a replay under the voice
         tk = s.take; snd = [e for e in tk.events if e['t'] == 'snd']; engine = [e for e in tk.events if e['t'] in ('strike', 'bb', 'rail', 'pocket')]
         if snd:
             items = []
@@ -123,10 +128,16 @@ def game_sounds(tl):
             if not (s.start <= f < s.cut) or f >= tl.END: continue
             x = rail() if kind == 'rail' else app(f'{kind}-{take + 1}') * BUS[kind]
             out.append((f, 'click' if kind in ('clack', 'cluster') else kind, x * gain))
-    out.sort(key=lambda r: r[0]); keep, last = [], {}
+    out.sort(key=lambda r: r[0]); keep, last = [], {}; brk = any((s.take.side.get('spec', {}).get('rules') or {}).get('phase') == 'break' for s in tl.shots)
     for f, kind, x in out:
-        if (f - last.get(kind, -1e9)) / FPS >= (THIN_CLICK if kind == 'click' else THIN_OTHER): keep.append((f, kind, x)); last[kind] = f
-    return keep
+        if brk and kind == 'rail' and any(0 < f - p <= 12 for p, k, _ in keep if k == 'pocket'): continue   # a break's rails crowd the pot
+        if (f - last.get(kind, -1e9)) / FPS >= (THIN_BREAK if brk else THIN_CLICK if kind == 'click' else THIN_OTHER): keep.append((f, kind, x)); last[kind] = f
+    return [(f, kind, before_pot(x, f, [p for p, k, _ in keep if k == 'pocket']) if kind == 'rail' else x) for f, kind, x in keep]
+
+
+def before_pot(x, f, pots):
+    """a rail hit on the way into a pocket ends 1 frame before the pot, so the pot keeps its own onset"""
+    n = next((int((p - f - 1) / FPS * SR) for p in pots if 1.3 <= p - f <= 5), len(x)); x = x[:n].copy(); e = min(n, int(0.005 * SR)); x[len(x) - e:] *= np.linspace(1, 0, e); return x
 
 
 def brand_sounds(reel):
