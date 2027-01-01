@@ -4,7 +4,7 @@
 name: iOS build
 on:
   pull_request:
-    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**', 'src/physics/**', 'src/ui/loot/**']
+    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**', 'src/physics/**', 'src/ui/loot/**', 'src/ui/MatchHud.tsx', 'src/sound/**']
   workflow_dispatch:
     inputs:
       configuration:
@@ -48,7 +48,7 @@ jobs:
   # Launch proof: fresh installs on an iPhone and an iPad, with the game's own sounds in the first seconds, then the
   # background and back. Fails if the app is gone. A simulator has no phone audio hardware: also open each build on a phone.
   launch:
-    runs-on: macos-26
+    runs-on: xcode-27 # the SDK that EAS builds with: iOS 27 treats an app by the SDK it was built with
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +59,10 @@ jobs:
         run: |
           sed -i '' "s/ios: 'appl_[^']*'/ios: 'appl_ci'/" src/account/keys.ts
           grep -q "ios: 'appl_ci'" src/account/keys.ts
+      - name: Say when the App Clip has laid out its match  # this checkout only: a view of the same pass as the table, with the height of the window iOS gave it. The screenshot shows the rest
+        run: |
+          sed -i '' "s/^import { AppState, /&View, /; s/<StatusBar style=\"light\" \/>/&{CLIP \&\& <View style={{ position: 'absolute', height: '100%' }} onLayout={e => console.error('CLIP drew ' + e.nativeEvent.layout.height)} \/>}/" App.tsx
+          grep -q '^import { AppState, View, ' App.tsx; grep -q 'CLIP drew' App.tsx
       - name: Play menu taps after the launch  # this checkout only: nobody taps in CI, and sound starts at the first tap
         run: |
           cat >> index.ts <<'JS'
@@ -125,6 +129,16 @@ jobs:
             u=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices | to_entries | sort_by(.key | split("-") | map(tonumber? // 0))[] | .value[] | select(.name | startswith($k))] | last.udid // empty')
             [ -n "$u" ] || { echo "::error::no $kind simulator"; bad=1; continue; }
             xcrun simctl list devices | grep "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20
+            # the App Clip, a program of its own with its own native start (targets/RunoutClip). Before the app, which takes its place on a phone
+            if xcrun simctl install "$u" "$app/AppClips/RunoutClip.app"; then
+              t0=$(date '+%Y-%m-%d %H:%M:%S'); pid=$(xcrun simctl launch --stderr="$PWD/out/$kind-clip.err" "$u" $id.Clip | awk '{print $2}')
+              for i in $(seq 6); do sleep 10; xcrun simctl spawn "$u" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "CLIP drew"' > "out/$kind-clip.txt" 2>&1 || true; grep -q 'CLIP drew [1-9]' "out/$kind-clip.txt" && break; done
+              xcrun simctl io "$u" screenshot "out/$kind-clip.png" > /dev/null 2>&1 || true
+              if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then echo "::error::$kind App Clip: gone after the launch"; bad=1
+              elif ! grep -o 'CLIP drew [1-9].*' "out/$kind-clip.txt"; then echo "::error::$kind App Clip: open, but it did not draw its match"; bad=1
+              else echo "OK $kind App Clip"; fi
+              xcrun simctl terminate "$u" $id.Clip 2>/dev/null || true; xcrun simctl uninstall "$u" $id.Clip 2>/dev/null || true
+            else echo "::error::$kind App Clip: does not install"; bad=1; fi
             for i in 1 2 3 4 5; do
               xcrun simctl uninstall "$u" $id 2>/dev/null || true; xcrun simctl install "$u" "$app"
               pid=$(xcrun simctl launch --stderr="$PWD/out/$kind-$i.err" "$u" $id | awk '{print $2}'); sleep 10
