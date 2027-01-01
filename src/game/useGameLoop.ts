@@ -13,6 +13,7 @@ import { frameOf, leadOf, newPace, nextFrame, type Pace, refresh, type Slot, spe
 import { drawCue } from '../render/cue';
 import { drawPieces } from '../render/pieces';
 import { drawAim, toScreen, type View } from '../render/table';
+import { goalTone, potTone } from './tone';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
 import type { Piece } from '../workshop/format';
@@ -45,7 +46,8 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // What the loop reads and calls in Game. The loop runs from the first render's functions, so they read refs, not state.
 // where = the layout (view.land, s, ox, oy): a change ends a drag (touch) and paints the table again.
 // me = the player's seat in a match that pays (0 against the AI, their seat in a live match): its shots pay, and its
-// guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it).
+// guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it);
+// peek = the same of a shot still in play, which changes nothing.
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
@@ -61,7 +63,7 @@ export interface LoopCtx {
   lining: RefObject<boolean>; aiCall: RefObject<number>; inPlay: RefObject<{ stats: { aim: number }; cue: Cue }>; pre: RefObject<Ball[]>; won: RefObject<Ledger>; snooker: RefObject<boolean>;
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
-  tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
+  tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; peek: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[]; replay?: Replay; ran?: () => void; level?: Level; go?: (B: Ball[], ev: Ev[]) => boolean; pieces?: Piece[]; pick?: Piece; bad?: number[][] }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
@@ -69,7 +71,7 @@ export interface LoopCtx {
   coil?: () => boolean; // the AI plays the Coil (Juno's curve, #332): her raised line-up's guide pays the Coil's price too
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, peek, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
   const cueNow = useRef({ own, pen }); cueNow.current = { own, pen }; // the loop runs from the first render's functions, and a Workshop table can change cues when its goal does
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
@@ -197,6 +199,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), lead);
+          if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
+            const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
+            f.tone = L ? goalTone(L, rec as LessonRec, p, B[0]) : run ? (p.id ? undefined : 'bad') : potTone(s, rec, p, me < 0 || s.turn === me, (s, r) => peek(s, r, pushOut));
+          }
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
           if (rp) run!.current.ran!();

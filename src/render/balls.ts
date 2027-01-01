@@ -9,10 +9,11 @@ import { golden, hazards, type Mark } from '../career/run.ts';
 import { DIGITS } from './digits.ts';
 import { toScreen, type View } from './table.ts';
 
-const DROP = 220, OFF = 350, RING = 240; // ms: fall into a pocket, flight off the table, landing ring
+const DROP = 220, OFF = 350, RING = 240, TONE = 420; // ms: fall into a pocket, flight off the table, landing ring, ring at a pocket
 const LAND_MIN = 0.3; // m/s: softer touchdowns (the last bounces of a hop) leave no ring
 
-export interface Fx { t: 'pocket' | 'off' | 'land'; i: number; age: number; x: number; y: number; vx: number; vy: number; z: number; vz: number }
+// tone = the ring that opens from the pocket a ball falls in (game/tone.ts): chalk for a good pot, red for a bad one.
+export interface Fx { t: 'pocket' | 'off' | 'land'; i: number; age: number; x: number; y: number; vx: number; vy: number; z: number; vz: number; tone?: 'good' | 'bad' }
 // m[i] = ball i's orientation, a row-major 3x3 whose columns are the ball's own axes in table coordinates.
 export interface Look { m: number[][]; fx: Fx[]; pre: Float64Array; last: Float64Array }
 export const newLook = (B: Ball[]): Look => ({
@@ -55,7 +56,7 @@ export function advance(B: Ball[], look: Look, ms: number, run: boolean, seen?: 
     }
   }
   for (const f of fx) f.age += ms;
-  look.fx = fx.filter(f => f.age < (f.t === 'pocket' ? DROP : f.t === 'off' ? OFF : RING));
+  look.fx = fx.filter(f => f.age < (f.tone ? TONE : f.t === 'pocket' ? DROP : f.t === 'off' ? OFF : RING));
   return run;
 }
 
@@ -130,9 +131,14 @@ export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], 
     const t = f.age / (f.t === 'pocket' ? DROP : RING), p = toScreen(v, f.x, f.y);
     if (f.t === 'land' && !calm) canvas.drawCircle(p.x, p.y, r * (1 + 0.9 * (1 - (1 - t) ** 3)), stroke(C.chalk, 0.6 * (1 - t), 1 / dpr));
     if (f.t !== 'pocket') continue;
+    let H = HOLES[0]; for (const h of HOLES) if (Math.hypot(h[0] - f.x, h[1] - f.y) < Math.hypot(H[0] - f.x, H[1] - f.y)) H = h;
+    if (f.tone) { // the red one is heavy and stays by the black of the hole: thin red is lost on the wood, and the two read apart without the colour
+      const k = f.age / TONE, c = toScreen(v, H[0], H[1]), R = H[2] * v.s, bad = f.tone === 'bad', grow = bad ? 0.15 : 0.5;
+      canvas.drawCircle(c.x, c.y, R * (1 + (calm ? 0.5 * grow : grow * (1 - (1 - k) ** 3))), stroke(bad ? C.warn : C.chalk, 0.9 * Math.min(1, (1 - k) / 0.6), (bad ? 0.22 : 0.12) * R));
+    }
+    if (t >= 1) continue;
     if (calm) { sphere(f.i, p.x, p.y, r, 1 - t); continue; }
     // The ball runs on to the middle of the hole (ease-out, it arrives with speed) while it falls away (ease-in, gravity).
-    let H = HOLES[0]; for (const h of HOLES) if (Math.hypot(h[0] - f.x, h[1] - f.y) < Math.hypot(H[0] - f.x, H[1] - f.y)) H = h;
     const e = 1 - (1 - t) ** 3, c = toScreen(v, f.x + (H[0] - f.x) * e, f.y + (H[1] - f.y) * e), rad = r * (1 - 0.3 * t * t);
     sphere(f.i, c.x, c.y, rad, 1); circle(c.x, c.y, rad + 0.5, C.pocket, t * t); // dark with depth: still bright while part of it is over the cloth
   }
