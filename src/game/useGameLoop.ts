@@ -202,6 +202,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
             const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
             f.tone = L ? goalTone(L, rec as LessonRec, p, B[0]) : run ? (p.id ? undefined : 'bad') : potTone(s, rec, p, me < 0 || s.turn === me, (s, r) => peek(s, r, pushOut));
+            const once = rec as Rec & { felt?: boolean }; if (f.tone === 'good' && !L && !once.felt) { once.felt = true; setTimeout(() => feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)), lead); } // the first good pot of a shot, with its frame; a lesson buzzes at its verdict
           }
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
