@@ -31,22 +31,22 @@ export const LESSON_PAY = { xp: 50, coins: 0 }; // the first pass only; replays 
 
 // Table frame: x along the table from the head rail (0) to the foot rail (P.L = 2.2352), y across it (P.W = 1.1176).
 export const LESSONS: Lesson[] = [
-  { id: 'aim', title: 'Aim and the ghost ball', say: 'Pot the 1 in the marked corner.', how: 'Aim the cue ball at the ghost ball the guide draws, the spot it must reach to send the 1 in.', watch: 'Watch the line from the 1 to the pocket.',
+  { id: 'aim', title: 'Aim and the ghost ball', say: 'Pot the 1 in the marked corner.', how: 'Aim the cue ball at the ghost ball the guide draws, the spot it must reach to send the 1 in.', watch: 'Watch the 1\'s line to the pocket.',
     cue: [1.0, 0.45], balls: [[1, 1.8, 0.8]], goal: { pot: 1, pocket: 3 }, ref: { ang: 0.398, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'power', title: 'Power control', say: 'Pot the 1 and stop the cue ball in the ring.', how: 'Soft power. The cue ball only has to roll as far as the ring.', watch: 'Watch where the cue ball stops.',
     cue: [0.9, 0.56], balls: [[1, 1.7, 0.9]], goal: { pot: 1, pocket: 3, zone: [1.971, 1.079, 0.16] }, ref: { ang: 0.4067, power: 0.3, tip: { x: 0, y: 0, elev: 0 } } },
-  { id: 'follow', title: 'Follow: top spin', say: 'Pot the 1 and follow the cue ball into the ring.', how: 'Hit high on the cue ball. Top spin keeps it rolling forward after the hit.', watch: 'Dot high: watch the cue ball roll on.',
+  { id: 'follow', title: 'Follow: top spin', say: 'Pot the 1 and follow the cue ball into the ring.', how: 'Hit high on the cue ball. Top spin keeps it rolling forward after the hit.', watch: 'Dot high: the cue ball rolls on.',
     cue: [1.069, 0.341], balls: [[1, 1.406, 0.618]], goal: { pot: 1, pocket: 3, zone: [1.81, 0.724, 0.16] }, ref: { ang: 0.7127, power: 0.45, tip: { x: 0, y: 0.6, elev: 0 } } },
-  { id: 'draw', title: 'Draw: back spin', say: 'Pot the 1 and draw the cue ball back into the ring.', how: 'Hit low on the cue ball with firm power. Softer and the back spin wears off before the cue ball arrives.', watch: 'Dot low: watch the cue ball come back.',
+  { id: 'draw', title: 'Draw: back spin', say: 'Pot the 1 and draw the cue ball back into the ring.', how: 'Hit low on the cue ball with firm power. Softer and the back spin wears off before the cue ball arrives.', watch: 'Dot low: the cue ball comes back.',
     cue: [1.0, 0.4], balls: [[1, 1.7, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.65, 1.035, 0.16] }, ref: { ang: 0.584, power: 0.6, tip: { x: 0, y: -0.7, elev: 0 } } },
-  { id: 'stun', title: 'Stun: stop the cue ball', say: 'Pot the 1 and stop the cue ball dead in the ring.', how: 'Hit a little below centre, firm. The cue ball slides into the 1 with no spin and stops.', watch: 'Dot low: watch the cue ball stop dead.',
+  { id: 'stun', title: 'Stun: stop the cue ball', say: 'Pot the 1 and stop the cue ball dead in the ring.', how: 'Hit a little below centre, firm. The cue ball slides into the 1 with no spin and stops.', watch: 'Dot low: the cue ball stops dead.',
     cue: [1.444, 0.558], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.799, 0.841, 0.1] }, ref: { ang: 0.63, power: 0.5, tip: { x: 0, y: -0.5, elev: 0 } } },
-  { id: 'side', title: 'Side spin', say: 'Pot the 1 and bring the cue ball off the cushion into the ring.', how: 'Side spin changes the angle the cue ball takes off a cushion. Hit on the side the guide marks.', watch: 'Dot right: watch it leave the cushion.',
+  { id: 'side', title: 'Side spin', say: 'Pot the 1 and bring the cue ball off the cushion into the ring.', how: 'Side spin changes the angle the cue ball takes off a cushion. Hit on the side the guide marks.', watch: 'Dot right: watch the cushion.',
     cue: [1.4, 0.5], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.904, 0.711, 0.16] }, ref: { ang: 0.6558, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } } },
   // Banks off the y = W rail, so the cue lies away from the lesson strip in landscape.
   { id: 'bank', title: 'One-cushion banks', say: 'Bank the 1 off a lit cushion into the marked side pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.', watch: 'Watch the 1 meet the cushion.',
     cue: [0.7, 0.5176], balls: [[1, 0.76, 0.8176]], goal: { pot: 1, pocket: 4 }, ref: { ang: 1.3848, power: 0.45, tip: { x: 0, y: 0, elev: 0 } } },
-  { id: 'kick', title: 'Kick shots', say: 'The 2 is in the way. Send the cue ball off a cushion to hit the 1 first.', how: 'Pick the point on the cushion halfway between the cue ball and the 1, mirrored, and aim there.', watch: 'Watch the cue ball meet the cushion.',
+  { id: 'kick', title: 'Kick shots', say: 'The 2 is in the way. Send the cue ball off a cushion to hit the 1 first.', how: 'Pick the point on the cushion halfway between the cue ball and the 1, mirrored, and aim there.', watch: 'The cue ball meets the cushion.',
     cue: [0.7, 0.56], balls: [[2, 1.2, 0.56], [1, 1.7, 0.56]], goal: { first: 1, kick: true }, ref: { ang: -0.4538, power: 0.45, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'combo', title: 'Combos', say: 'Hit the 1 into the 2 and pot the 2.', how: 'Find the ghost ball for the 2 first, then send the 1 to that spot.', watch: 'Watch the 1 send the 2 in.',
     cue: [1.2, 0.5], balls: [[1, 1.853, 0.85], [2, 1.95, 0.92]], goal: { first: 1, pot: 2, pocket: 3 }, ref: { ang: 0.475, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } },
@@ -56,17 +56,17 @@ export const LESSONS: Lesson[] = [
     cue: [0.6, 0.5], balls: [[1, 1.6, 0.9], [2, 1.75, 0.35]], goal: { first: 1, safe: true, zone: [1.998, 0.626, 0.16] }, ref: { ang: 0.3556, power: 0.3, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'jump', title: 'Jump shots', say: 'Jump the cue ball over the 2 and hit the 1 first.', how: 'Raise the back of the cue into the jump zone and hit hard. The cue ball hops over the 2.', watch: 'Watch the cue ball hop over the 2.',
     cue: [0.9, 0.56], balls: [[2, 1.12, 0.56], [1, 1.6, 0.56]], goal: { first: 1 }, ref: { ang: 0, power: 0.9, tip: { x: 0, y: 0, elev: 40 } } },
-  { id: 'masse', title: 'Massé: curve the cue ball', say: 'Curve the cue ball around the 2 to hit the 1 first.', how: 'Raise the cue into the massé zone and hit to one side of the cue ball. It curves toward that side.', watch: 'Watch the cue ball curve around the 2.',
+  { id: 'masse', title: 'Massé: curve the cue ball', say: 'Curve the cue ball around the 2 to hit the 1 first.', how: 'Raise the cue into the massé zone and hit to one side of the cue ball. It curves toward that side.', watch: 'The cue ball curves around the 2.',
     cue: [0.9, 0.56], balls: [[2, 1.1, 0.56], [1, 1.45, 0.56]], goal: { first: 1 }, ref: { ang: -0.524, power: 0.5, tip: { x: 0.6, y: 0, elev: 65 } } },
 ];
 
 // A lesson of the red dot alone: the player sets it in the guided step. The raised cue of a jump or a massé is set for
 // them, as a few degrees off misses.
 export const setsSpin = ({ ref: { tip } }: Lesson) => !!(tip.x || tip.y) && !tip.elev;
-// What to do in the guided step, on one line of the strip.
+// What to do in the guided step, on one line of the strip: the web does not shrink it, and 320 pt of phone holds 216 pt.
 export function guidedLine(l: Lesson) {
-  const { tip, power } = l.ref, m = Math.abs(tip.y || tip.x), dot = m ? `dot ${m > 0.6 ? 'well' : 'halfway'} ${tip.y ? (tip.y > 0 ? 'up' : 'down') : tip.x > 0 ? 'right' : 'left'}` : '';
-  return `${l.id === 'aim' ? 'Aim the 1\'s line at the pocket' : tip.elev ? `Cue at ${tip.elev}°${dot && `, ${dot}`}` : dot ? `Spin ball: ${dot}` : 'No spin'}. Power ${Math.round(power * 100)}%.`;
+  const { tip, power } = l.ref, m = Math.abs(tip.y || tip.x), way = tip.y ? (tip.y > 0 ? 'up' : 'down') : tip.x > 0 ? 'right' : 'left';
+  return `${l.id === 'aim' ? 'Aim the 1 at its pocket' : tip.elev ? `Cue at ${tip.elev}°${m ? `, spin ${way}` : ''}` : m ? `Spin: ${m > 0.6 ? 'well' : 'halfway'} ${way}` : 'No spin'}. Power ${Math.round(power * 100)}%.`;
 }
 
 // A lesson's name on a tile or a key.
