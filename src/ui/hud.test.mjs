@@ -98,7 +98,8 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   const over = (winner, note) => ({ ...play8(), phase: 'over', winner, note });
   eq([over(1, 'Lost the rack: the 8 went in another pocket than the last ball\'s.'), over(0, 'Three fouls in a row.'), over(1, 'Three fouls in a row: the rack is lost.')].map(s => lostNote(s, you)),
     ['You lost the rack: the 8 went in another pocket than the last ball\'s.', 'Rookie fouled three times in a row.', 'You fouled three times in a row: the rack is lost.'], 'a Career sheet\'s last pocket, and three fouls');
-  eq([over(0, 'The 8 is down.'), over(1, 'The 9 is down.'), over(1, 'You shot well.')].map(s => lostNote(s, you)), ['The 8 is down.', 'The 9 is down.', 'You shot well.'], 'any other note as it is');
+  eq([over(0, 'The 8 is down.'), over(1, 'The 9 is down.'), over(1, 'You shot well.')].map(s => lostNote(s, you)), ['The 8 is down.', 'Rookie potted the 9.', 'You shot well.'], 'a loss names who potted the last ball: a win keeps its line, and any other note is as it is');
+  eq(lostNote(over(0, 'The 8 is down.'), ['Ann', 'Bob']), 'Ann potted the 8.', 'pass and play: by name');
   ok('who lost the rack');
 }
 { // when the banner pops a note
