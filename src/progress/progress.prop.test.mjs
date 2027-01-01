@@ -48,6 +48,7 @@ function action(d, w) {
     { n: 'dayWin', first: 's', once: true, go: () => a.dayWin(day).length > 0 },
     { n: 'payRun', first: 'p', once: true, go: () => !!a.payRun(run, id)?.saved },
     { n: 'payCup', first: 'p', once: true, go: () => !!a.payCup(code, pay)?.saved },
+    { n: 'awardLive', first: 'p', once: true, go: () => !!a.awardLive(code, pay)?.saved },
     { n: `careerDone ${stage} ${bits}`, first: 's', go: () => told(() => a.careerDone(stage, bits, pay, id)) },
     { n: `buy ${id}`, first: 'p', once: true, go: () => { const p = a.profile(), q = buy(p, id); return q !== p && a.keep(q); } },
     { n: `select ${id}`, first: 'p', once: true, go: () => { const p = a.profile(), q = select(p, id); return q !== p && a.keep(q); } },

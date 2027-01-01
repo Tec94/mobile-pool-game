@@ -16,13 +16,13 @@ import { C, FONT } from '../../theme';
 import { Cta, Shell, useFrame } from '../shell';
 import { Txt, TYPE } from '../slab';
 
-type Props = { code: string; friend: boolean; stakes?: number; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
+type Props = { code: string; friend: boolean; again?: boolean; stakes?: number; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
 export function Live(p: Props) {
-  const [[code, again], setCode] = useState<[string, boolean]>([p.code, false]);
+  const [[code, again], setCode] = useState<[string, boolean]>([p.code, !!p.again]);
   return <Match key={code} {...p} code={code} again={again} onNext={(c, r) => setCode([c, r])} />;
 }
 function Match({ code, friend, again, stakes, set, change, onQuit, onNext }: Props & { again: boolean; onNext: (code: string, again: boolean) => void }) {
-  const live = useNet(code, { friend, stakes }), { side, pad } = useFrame();
+  const live = useNet(code, { friend, again, stakes }), { side, pad } = useFrame();
   useEffect(() => { if (live.net.next) onNext(live.net.next, again || !!live.net.ranked); }, [live.net.next]);
   if (live.net.seat >= 0) return <Game net={live} friend={friend} again={again} stakes={stakes} set={set} change={change} onQuit={onQuit} />;
   const leave = stakes === undefined ? () => { invitesCall(code); onQuit(); } : onQuit; // not after the answer: on a dead network it takes 15 s. A cup match has no invite to take back

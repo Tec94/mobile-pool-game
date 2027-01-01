@@ -553,7 +553,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   ok('a failed profile save is reported, and nothing is kept as if saved');
   // a live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played
   a.keep(select(unlock(a.profile(), 'ironwood'), 'ironwood'));
-  const live = a.awardLive({ xp: 350, coins: 10 });
+  const live = a.awardLive('AB12CD34', { xp: 350, coins: 10 });
   eq([live.saved, a.stash().pieces, a.stash().meter, live.drops.filter(d => d.kind === 'piece')], [true, { ironwood: 1 }, { ironwood: 50 }, [{ kind: 'piece', id: 'ironwood', n: 1, rarity: CUES.ironwood.rarity }]], 'the held cue gets the piece, a drop for the card');
   ok('a live match\'s play pieces go to the held cue');
 }

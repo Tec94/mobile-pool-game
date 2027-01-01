@@ -99,6 +99,8 @@ test('the table screen calls these rules where the fixes were made', () => {
   once(screen, 'rules: onlyEight(s.rules),', 'a cup or career match saved by 1.5.0 with the 8 alone is picked up on the 8');
   once(screen, 'closed.current = !isOn(wk.week, Date.now());', 'a visit after its week is not sent (4f527de)');
   once(screen, 'won: m.won, early: m.early,', 'only an early 8 is an early loss (eea7af3)');
+  once(screen, 'net?.now().won ?? newLedger()', 'a live match the app was killed in pays the shots before too');
+  once(screen, 'g = awardLive(net!.code, e.total);', 'a live match is paid by its code, so once');
   once(loop, 'noteShot(won.current, p, fouled(next),', 'the foul is the one of the ruling, read by fouled (bb38346)');
   // The pause card: each key says its own words, and asks again in the words of the same key.
   for (const [line, why] of [

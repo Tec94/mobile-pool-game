@@ -1,5 +1,5 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
-import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, payLevel, routed, runOwe, unlock, type Profile } from './progress/profile';
+import { cupOwe, type FeatId, FEATS, featCount, gain, liveOwe, matchEnd, passPlay, payLevel, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, piecesDrops, piecesIn, unlockPieces } from './progress/levels';
 import type { Stat } from './progress/cues';
@@ -122,8 +122,12 @@ function featsIn(was: Profile, q: Profile, t = stash()) {
   const f = featsPay(stash(), fullFeats(was, stash()), fullFeats(q, t));
   return f.drops.length ? f : NONE;
 }
-// A live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played.
-export const awardLive = (pay: Pay) => award(pay, profile().cue);
+// A live match's pay (#253), once per match: the pay and its paid mark in one save, as payCup's. The play pieces go to the
+// cue the player holds, whatever stats the match played. null = paid already.
+export function awardLive(code: string, pay: Pay) {
+  const o = liveOwe(profile(), code, pay);
+  return o && award(o.owe, profile().cue, o.mark);
+}
 // The stash as the cues read it (levels.ts asMoved): a waiting one shows and plays its tuning moved, so no cue reads lower.
 export const cueStash = () => asMoved(profile(), stash());
 // The player's own cue as it plays now, at its level. on = a match against the AI, where its trick dials act (the Maxxed's).

@@ -12,7 +12,7 @@ import type { Screen } from './ui/Menus.tsx';
 // The tables. tries = a new table for each start of a stage; stakes = a friend cup's round stakes; sandbox = a Workshop table (src/game/useSandbox.ts Bench).
 export type Table = { at: 'match' } | { at: 'ai' } | { at: 'lesson'; lesson: number } | { at: 'scenario'; scen: number } | { at: 'daily' }
   | { at: 'tourMatch'; tour: TourMatch } | { at: 'stage'; career: CareerMatch; tries: number } | { at: 'week'; week: Week }
-  | { at: 'live'; code: string; friend: boolean; stakes?: number } | { at: 'quickAi'; game: 8 | 9 } | { at: 'sandbox'; bench: Bench };
+  | { at: 'live'; code: string; friend: boolean; again?: boolean; stakes?: number } | { at: 'quickAi'; game: 8 | 9 } | { at: 'sandbox'; bench: Bench };
 // open = the board Online opens on, after the weekly table or a friend cup's match; it goes as Online is left.
 export type Menu = { at: Exclude<Screen, 'online' | 'paywall'> } | { at: 'online'; open?: 'week' | 'cups' };
 // back = where closing it leads; what = the locked thing it names (none: the whole game).

@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-235 fixes. 210 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+239 fixes. 214 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
 - **R** (40): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (155): the code has moved on, so the same rule was broken again by hand.
+- **M** (159): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -60,10 +60,14 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | **Online** | | |
 | A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async`, `game/phase` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 b37d29e |
 | A socket that never opens is let go; one let go never joins a match or the queue | `online/device` | M ae12f83 |
+| A live match hears only the socket in use: a late answer on one let go is dropped | `online/device` | M 6f726d1 |
 | A shot played on a dead socket counts once the phone is back; one too late to count is off the table | `online/device`, `online/match` | M 0e8daf2 |
 | A player who waits with no connection is told so | `online/device` | M 5ee4e9c |
 | A rematch ask that the server did not get can be sent again | `online/match` | M 17a386d |
 | An app killed in a live match starts in it again, with the shot it still owed; never in one over or left. Killed again in its first minute, the next start is Home and the match is lost | `online/device`, `account/unlock` | M 66c7feb |
+| Each shot struck in a live match, one struck again from a file or a sync too, prices its pots from the balls as they lay at that strike | `online/device` | M 463a05a |
+| The rematch of a ranked match says that it is not rated, also after the app was killed in it | `online/device` | M 1b2f061 |
+| A live match played out pays once, also one that ended while the app was closed, and what it pays a player who stayed | `online/device`, `progress/progress.prop`, `online/cup` | M 7516a9d |
 | A player paired in the queue with a phone that is gone is told to find another | `online/device` | M c2b003c |
 | A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
@@ -164,5 +168,7 @@ For two balls a tighter bound holds: q came in with p·w ≤ 0, so |q|² ≤ 4R�
 - Two file calls that fail in one save are not covered: the tests break one at a time.
 - A whole save bundle wins by XP, so the other phone's session since the last sync is lost.
 - Live match pay goes by the result this screen saw, not by the server's.
+- A live match that ended while the app was closed pays only when the app is opened within 5 minutes of its last write to the file that leads back to the match. It pays nothing when the app dies again on the way in, or when it is closed as the last shot rolls in the first minute after such a start.
+- A turn-by-turn game that ended while the player was out of it pays them nothing: the save of an older app has no mark that says if it was paid.
 - A live match shot played on a dead network can be taken again when the app is killed within 1 s of it, or in the first minute after a start into the match and the match is then opened from Cups. A turn-by-turn shot can be taken again after any kill before it is sent.
 - The computer player calls the pocket of the ball it shoots at, not of another ball that drops in its place (six balls a side, seed 352, Pro and Legend: called for the 14, the 12 went down, and the turn passed).
