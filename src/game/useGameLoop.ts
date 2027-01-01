@@ -199,6 +199,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), lead);
+          if (rec && unhit && rec.first >= 0 && !L && !run && !pushOut && !legalFirst(s, rec.first)) look.fx.push({ t: 'bad', i: ids.indexOf(rec.first), age: 0, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }); // the foul, on the frame it is made
           if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
             const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
             f.tone = L ? goalTone(L, rec as LessonRec, p, B[0]) : run ? (p.id ? undefined : 'bad') : potTone(s, rec, p, me < 0 || s.turn === me, (s, r) => peek(s, r, pushOut));

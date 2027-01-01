@@ -9,11 +9,12 @@ import { golden, hazards, type Mark } from '../career/run.ts';
 import { DIGITS } from './digits.ts';
 import { toScreen, type View } from './table.ts';
 
-const DROP = 220, OFF = 350, RING = 240, TONE = 420; // ms: fall into a pocket, flight off the table, landing ring, ring at a pocket
+const DROP = 220, OFF = 350, RING = 240, TONE = 420, BAD = 700; // ms: fall into a pocket, flight off the table, landing ring, ring at a pocket, ring on a ball hit wrongly
 const LAND_MIN = 0.3; // m/s: softer touchdowns (the last bounces of a hop) leave no ring
 
 // tone = the ring that opens from the pocket a ball falls in (game/tone.ts): chalk for a good pot, red for a bad one.
-export interface Fx { t: 'pocket' | 'off' | 'land'; i: number; age: number; x: number; y: number; vx: number; vy: number; z: number; vz: number; tone?: 'good' | 'bad' }
+// bad = ball i was hit first and the rules do not allow it (the frame loop's own, no event of the engine): a red ring that rides it.
+export interface Fx { t: 'pocket' | 'off' | 'land' | 'bad'; i: number; age: number; x: number; y: number; vx: number; vy: number; z: number; vz: number; tone?: 'good' | 'bad' }
 // m[i] = ball i's orientation, a row-major 3x3 whose columns are the ball's own axes in table coordinates.
 export interface Look { m: number[][]; fx: Fx[]; pre: Float64Array; last: Float64Array }
 export const newLook = (B: Ball[]): Look => ({
@@ -56,7 +57,7 @@ export function advance(B: Ball[], look: Look, ms: number, run: boolean, seen?: 
     }
   }
   for (const f of fx) f.age += ms;
-  look.fx = fx.filter(f => f.age < (f.tone ? TONE : f.t === 'pocket' ? DROP : f.t === 'off' ? OFF : RING));
+  look.fx = fx.filter(f => f.age < (f.tone ? TONE : f.t === 'pocket' ? DROP : f.t === 'off' ? OFF : f.t === 'bad' ? BAD : RING));
   return run;
 }
 
@@ -154,6 +155,7 @@ export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], 
     canvas.save(); canvas.translate(x, y); canvas.scale(k, k); fill.setColor(col(C.chalk)); fill.setAlphaf(1); canvas.drawText(txt, -ink.x - ink.width / 2, -ink.y - ink.height / 2, fill, font); canvas.restore();
   }
   for (const i of order) if (gold?.includes(ids[i])) { const b = B[i], p = toScreen(v, b.x, b.y); canvas.drawCircle(p.x, p.y, 1.45 * r * lift(b.z || 0), stroke(C.gold, 0.9, Math.max(1.5, 0.16 * r))); } // Golden Ball: a gold ring, so the gold reads apart from a yellow 1
+  for (const f of look.fx) if (f.t === 'bad' && B[f.i].on) { const b = B[f.i], p = toScreen(v, b.x, b.y); canvas.drawCircle(p.x, p.y, 1.45 * r * lift(b.z || 0), stroke(C.warn, 0.95 * Math.min(1, (BAD - f.age) / 300), Math.max(1.5, 0.16 * r))); }
   for (const f of look.fx) if (f.t === 'off') { // carries on over the rail on its arc and fades as it leaves
     const s = f.age / 1000, t = f.age / OFF, z = Math.max(0, f.z + f.vz * s - P.g * s * s / 2), p = toScreen(v, f.x + f.vx * s, f.y + f.vy * s), a = 1 - t * t;
     shadow(p.x, p.y, z, a);
