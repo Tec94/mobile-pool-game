@@ -1,10 +1,14 @@
 /* Chalk & Rail: the game's Quiet Slate colours and Slabs chrome (a flat face on a hard lip, no blur), set as one
    column, a broadside: a maple rail between the acts, each act a band of slate, felt or cream under a ruled number. */
+/* What the text is set in until its own fonts arrive: a font the device has, sized so that the lines break in the same
+   places and nothing jumps. The sizes are the measured widths of the learn pages' text, Instrument Sans over Arial and Bricolage over Arial Bold. */
+@font-face { font-family: Wait; font-weight: 400 599; src: local('Arial'), local('Roboto'), local('Liberation Sans'); size-adjust: 103.5%; }
+@font-face { font-family: Wait; font-weight: 600 900; src: local('Arial Bold'), local('Roboto Bold'), local('Liberation Sans Bold'); size-adjust: 97%; }
 :root {
   --page: #0E1B19; --panel: #162B27; --dark: #1B3530; --dark-lip: #08100E; --felt: #27504A; --maple: #D9A866; --maple-lip: #9A7039;
   --chalk: #EEF2EA; --ink: #0E1B19; --cream: #EFE5CE; --cream-lip: #B8AC92; --gold: #F2C230; --gold-lip: #B88E12;
   --blue: #5B93F0; --blue-lip: #2C64BC; --red: #E0483C; --hair: #EEF2EA38;
-  --display: 'Bricolage Grotesque', system-ui, sans-serif; --ui: 'Instrument Sans', system-ui, sans-serif;
+  --display: 'Bricolage Grotesque', Wait, system-ui, sans-serif; --ui: 'Instrument Sans', Wait, system-ui, sans-serif;
   --out: cubic-bezier(0.23, 1, 0.32, 1); --gut: clamp(16px, 4vw, 56px); --spine: 880px;
 }
 * { box-sizing: border-box; margin: 0; }
