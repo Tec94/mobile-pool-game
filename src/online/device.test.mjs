@@ -81,12 +81,12 @@ function shoot(p) {
   p.made.push({ ...step, turn: p.live.now().steps.length }); p.live.feed({ t: 'mine', step });
 }
 const DB = d1();
-async function world(seed = 1, { think = 2000, game = 9, Server = Match } = {}) {
+async function world(seed = 1, { think = 2000, race = 1, Server = Match } = {}) {
   mock.timers.reset(); jobs = []; ps = []; DB.db.exec('DELETE FROM matches; DELETE FROM players');
   ns = namespace({ mock }, Server, { DB, RC_SECRET: 'off' }); h = ns.get(CODE);
   ps = [0, 1].map(k => ({ k, id: IDS[k], net: 'ok', asleep: false, disk: new Map(), socks: [], heard: new Set(), made: [], laid: 0, think, dice: dice(seed * 2 + k), live: null }));
   for (const k of [0, 1]) DB.db.prepare('INSERT INTO players (id, pid, name, band, terms, code, created_at) VALUES (?, ?, ?, ?, 1, ?, 0)').run(IDS[k], PIDS[k], ['Alice', 'Bob'][k], 'adult', 'AB'[k].repeat(8));
-  DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?, 1)').run(CODE, ...PIDS, game, seed, Date.now(), Date.now());
+  DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, 9, ?, 1, ?, ?, ?, 1)').run(CODE, ...PIDS, race, seed, Date.now(), Date.now());
   return ps;
 }
 const server = async () => Object.fromEntries(await h.storage.get(['log', 'table', 'joined', 'end', 'away']));
@@ -128,3 +128,29 @@ test('a player who left while the socket still opened is not in the queue, nor i
   const [b] = await world(5, { Server: Queue }); open(b, () => device.useQueue()); await run(20); for (const f of b.heard) on(b, () => f('background')); await run(2000); assert.equal((await h.storage.list({ prefix: 'p:' })).size, 0, 'the app went to the background');
   for (const f of b.heard) on(b, () => f('active')); await run(2000); assert.equal((await h.storage.list({ prefix: 'p:' })).size, 1, 'and is back'); leave(b);
 });
+test('a shot played on a socket that was already dead stands: the table does not go back, and the server gets it', async () => {
+  for (const [seed, seat] of [[6, 0], [7, 0], [8, 1], [9, 1]]) for (const gone of [0, 20_000]) { // the server hears of the lost socket at once, or late
+    const ps = await world(seed, { race: 3 }), p = ps[seat], t0 = Date.now(); for (const x of ps) mount(x, CODE);
+    await run(300_000, () => p.due && p.live.now().steps.length > 3 && (Date.now() - t0) % 15_000 < 9000); die(p, gone); // the next beat is later than the shot
+    const was = p.laid, n = p.made.length; await run(4000); assert(p.made.length > n, 'played on the dead socket'); const shot = p.made[n];
+    await run(40_000); const { log } = await server(); assert.deepEqual([log[shot.turn], p.laid], [shot, was], `seed ${seed}, ${gone} ms: the server has the shot, and no table was laid again`);
+  }
+});
+// Any trouble, at any moment of a match, on either phone or both: dead sockets, no network, sockets that hang, the app in
+// the background for 1 s, 30 s or 10 min, the app killed and opened again, the server evicted or started again.
+test('with any trouble both phones come back by themselves, and end with the server\'s table and result', async () => { for (let seed = +process.env.SEED || 1, last = +process.env.SEED || 24 * (+process.env.WIDE || 1); seed <= last; seed++) {
+  const r = dice(seed), ps = await world(seed, { think: r.int(500, 6000), race: r.int(1, 3) }), net = (p, to, ms) => { p.net = to; at(ms, () => { p.net = 'ok'; }, null); };
+  for (const p of ps) mount(p, CODE);
+  const both = () => ps.every(p => p.live?.now().end), log = [`seed ${seed}`];
+  for (let i = r.int(1, 8); i-- && !both();) {
+    await run(r.int(100, 30_000), both); const p = r.of(ps), q = ps[1 - p.k], ms = r.of([500, 5000, 20_000, 45_000]);
+    const way = r.of(['die', 'die late', 'hang', 'off', 'both off', 'sleep', 'both sleep', 'kill', 'restart', 'evict']); log.push(`${way} ${p.k}`);
+    if (way === 'die') die(p, 0); if (way === 'die late') die(p); if (way === 'hang') { net(p, 'mute', ms); die(p, r.of([0, undefined])); } if (way === 'off') { net(p, 'off', ms); die(p, 0); }
+    if (way === 'both off') for (const x of ps) { net(x, 'off', ms); die(x, r.int(0, 2000)); } if (way === 'sleep') await sleep(p, r.of([1000, 30_000, 600_000])); if (way === 'both sleep') { await sleep(p, r.of([1000, 30_000, 600_000])); if (!q.asleep) await sleep(q, r.of([1000, 30_000])); }
+    if (way === 'kill' && !p.asleep) { kill(p); await run(r.int(500, 50_000)); mount(p, CODE); } if (way === 'restart') restart(); if (way === 'evict') h.hibernate();
+  }
+  await run(660_000, () => ps.every(p => !p.asleep && p.net === 'ok')); await run(45_000); for (const p of ps) assert(p.live.now().up || p.live.now().stop, `${log}: phone ${p.k} is not back`);
+  await run(7_200_000, both); await run(40_000); const s = await server(); // the last balls rest
+  assert(s.end, `${log}: the match has no end`);
+  for (const p of ps) { const n = p.live.now(); assert.deepEqual([n.end, hash(n.official), n.steps.length, n.shown, hash(p.t)], [s.end, hash(s.table), s.log.length, s.log.length, hash(s.table)], `${log}: phone ${p.k}`); leave(p); }
+} });

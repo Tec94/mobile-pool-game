@@ -74,6 +74,21 @@ const lay = (n: Net): Net => ({ ...n, shown: n.official!.n, local: n.local.slice
 // The screen's table after step k against the server's: a table that differs is laid again.
 const check = (n: Net, k: number): Net => (n.ruled[k] && n.local[k] && n.ruled[k] !== n.local[k] ? lay(n) : n);
 
+// The player's own steps that the screen played on a socket already dead (a beat finds it up to 30 s late): past the
+// synced log, from the same table. They go again, and the screen's table stands. Not over a live socket: the server has
+// refused them.
+function unheard(n: Net, m: Extract<Msg, { t: 'sync' }>, t: Table): Step[] {
+  const k = m.log.length, own = n.steps.slice(k);
+  if (!n.setup || (k && (n.local[k - 1] ?? n.ruled[k - 1]) !== m.hash)) return [];
+  try {
+    for (const s of own) {
+      if (s.t === 'timeout' || (t.s.phase === 'over' ? 1 - t.s.breaker : t.s.turn) !== m.seat) return [];
+      t = play(n.setup, t, s);
+    }
+  } catch { return []; }
+  return own;
+}
+
 export function step(n: Net, m: In): Out {
   const keep = (net: Net, send: Msg[] = []): Out => ({ net, send });
   const resync = keep(n, [n.hello]); // ask for the whole match: the server answers a hello with a sync
@@ -84,7 +99,9 @@ export function step(n: Net, m: In): Out {
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, local: [], say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated }));
+    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated };
+    const sent = n.up ? [] : unheard(n, m, official);
+    return sent.length ? keep({ ...now, steps: [...m.log, ...sent] }, sent) : keep(lay({ ...now, local: [] }));
   }
   if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
@@ -97,7 +114,10 @@ export function step(n: Net, m: In): Out {
     return keep({ ...n, say: m.message, error: m.error, offers });
   }
   if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
-  if (m.t === 'end') return keep({ ...n, end: { winner: m.winner, why: m.why }, clock: null });
+  if (m.t === 'end') {
+    const end: Net = { ...n, end: { winner: m.winner, why: m.why }, clock: null }, k = n.official?.n ?? 0;
+    return keep(n.steps.length > k ? lay({ ...end, steps: n.steps.slice(0, k) }) : end); // the player's own step came too late to count: off the table
+  }
   if (m.t === 'rated') return keep({ ...n, rated: m.pts ?? false });
   if (m.t === 'said') return keep(n.muted || (m.text !== undefined && n.chat === 'preset') ? n : { ...n, heard: m }); // typed text only in a free match (muted is one: only the player's own typing is off)
   if (m.t === 'mute') return keep({ ...n, muted: !n.muted, heard: null });

@@ -46,6 +46,20 @@ test('while the socket is down the player\'s own step is not taken; the sync on 
   assert.deepStrictEqual([net.up, send], [true, [LIVE.log[3]]]);
 });
 
+test('the player\'s own step on a socket already dead goes again after the sync, and the table stands; not one refused, timed out or too late', () => {
+  const { turn: _, ...mine } = LIVE.log[3], log = LIVE.log.slice(0, 3), back = (m, ...first) => feed(feed(start(hello), sync(LIVE, 0, log), { t: 'mine', step: mine }, { t: 'shown', turn: 3, hash: H[3] }, ...first).net, m), lost = { t: 'closed', code: 1006 };
+  const { net, send } = back(sync(LIVE, 0, log), lost);
+  assert.deepStrictEqual([send, net.steps, net.shown, net.reset, net.official.n], [[LIVE.log[3]], LIVE.log.slice(0, 4), 4, 1, 3]);
+  assert.deepStrictEqual(feed(net, turn(3, H[3])).net.reset, 1, 'ruled as it was played');
+  const not = (r, n, why) => assert.deepStrictEqual([r.send, r.net.steps.length, r.net.shown, r.net.reset], [[], n, n, 2], why);
+  not(back(sync(LIVE, 0, log)), 3, 'the socket was up: the server refused it');
+  not(back(sync(LIVE, 0, [...log, { t: 'timeout', turn: 3 }]), lost), 4, 'the shot clock ran out meanwhile');
+  not(back(sync(LIVE, 1, log), lost), 3, 'not a step of this seat');
+  const astray = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 2)), LIVE.log[2], { t: 'shown', turn: 2, hash: '0'.repeat(16) }, { t: 'mine', step: mine }, lost).net; // the ruling that would set the table right did not come
+  not(feed(astray, sync(LIVE, 0, log)), 3, 'played on a table that is not the server\'s');
+  not(feed(net, { t: 'end', winner: 1, why: 'forfeit' }), 3, 'the match was over by then: off the table');
+});
+
 test('the opponent\'s forwarded step is played next; a stale one is dropped and one past a gap asks for the match again', () => {
   const { net } = feed(start(hello), sync(LIVE, 1, LIVE.log.slice(0, 2)), LIVE.log[2]);
   assert.deepStrictEqual(next(net), LIVE.log[2]);
