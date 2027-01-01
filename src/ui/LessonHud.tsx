@@ -14,7 +14,7 @@ export const LESSON_HUD = 92; // screen units above the table: the step, the goa
 const STEP: Record<Stage, string> = { watch: 'Watch', guided: 'Guided', solo: 'Solo' };
 // A scenario names itself and its tries in head and line.
 export function LessonHud({ lesson, n, stage, run, land, pad, head, line: said, pause, children }: { lesson: Lesson; n: number; stage: Stage; run: number; land: boolean; pad: EdgeInsets; head?: string; line?: string; pause: ReactNode; children?: ReactNode }) {
-  const line = said ?? (stage === 'guided' ? guidedLine(lesson) : stage === 'solo' ? `${run} of ${SOLO_RUN} in a row. No help with spin and power.` : lesson.watch);
+  const { x, y, elev } = lesson.ref.tip, line = said ?? (stage === 'guided' ? guidedLine(lesson) : stage === 'solo' ? `${run} of ${SOLO_RUN} in a row.${x || y || elev ? ' No help with spin and power.' : ''}` : lesson.watch);
   return (
     <View style={[styles.hud, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) + (land ? BAR : 0) }]}>
       <View style={styles.key}>{pause}</View>

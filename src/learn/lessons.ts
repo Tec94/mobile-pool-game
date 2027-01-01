@@ -33,7 +33,7 @@ export const LESSON_PAY = { xp: 50, coins: 0 }; // the first pass only; replays 
 export const LESSONS: Lesson[] = [
   { id: 'aim', title: 'Aim and the ghost ball', say: 'Pot the 1 in the marked corner.', how: 'Aim the cue ball at the ghost ball the guide draws, the spot it must reach to send the 1 in.', watch: 'Watch the line from the 1 to the pocket.',
     cue: [1.0, 0.45], balls: [[1, 1.8, 0.8]], goal: { pot: 1, pocket: 3 }, ref: { ang: 0.398, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } },
-  { id: 'power', title: 'Power control', say: 'Pot the 1 and stop the cue ball in the ring.', how: 'Soft power. Watch the rail: the cue ball only has to roll as far as the ring.', watch: 'Watch where the cue ball stops.',
+  { id: 'power', title: 'Power control', say: 'Pot the 1 and stop the cue ball in the ring.', how: 'Soft power. The cue ball only has to roll as far as the ring.', watch: 'Watch where the cue ball stops.',
     cue: [0.9, 0.56], balls: [[1, 1.7, 0.9]], goal: { pot: 1, pocket: 3, zone: [1.971, 1.079, 0.16] }, ref: { ang: 0.4067, power: 0.3, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'follow', title: 'Follow: top spin', say: 'Pot the 1 and follow the cue ball into the ring.', how: 'Hit high on the cue ball. Top spin keeps it rolling forward after the hit.', watch: 'Dot high: watch the cue ball roll on.',
     cue: [1.069, 0.341], balls: [[1, 1.406, 0.618]], goal: { pot: 1, pocket: 3, zone: [1.81, 0.724, 0.16] }, ref: { ang: 0.7127, power: 0.45, tip: { x: 0, y: 0.6, elev: 0 } } },
