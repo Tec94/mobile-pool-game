@@ -37,7 +37,7 @@ export const strip = (s: State, down: number[] = []) => (s.game === 9 ? range(1,
 // A side's name and its verb, as the cards say it: "You win", "Dez wins".
 export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
 
-// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The cue on the power bar is pulled
+// A player new to the game (no XP): how to shoot. The cue on the power bar is pulled
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
 export const FIRST_SHOT = 'Drag to aim. Pull the cue down, let go to shoot.';
 
@@ -89,6 +89,10 @@ export function banner(s: State, push: boolean, wait?: string, free = false, tag
     ask ? `Tap the pocket for ${onEight(s) ? 'the 8' : 'this shot'}.` : '', push ? 'Push out: no ball or cushion needed.' : '', tag].filter(Boolean).join(' ');
   return { note, foul: s.foul, hint, ...turn };
 }
+
+// When a match shows FIRST_SHOT to a player who has not aimed yet. struck = they took a stroke: before it the line takes the place
+// of ball in hand, after it whatever the table asks for comes first.
+export const firstShot = (s: State, struck: boolean, push: boolean, free = false) => (s.choice || (struck && banner(s, push, undefined, free).hint) ? undefined : FIRST_SHOT);
 
 // What the banner compares: the note, and whether the turn came with it, so a push out passed back pops its note again.
 export const noteKey = (note: string, came = false) => (note && came ? `${note} ` : note);

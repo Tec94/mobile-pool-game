@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { newGame, newRec, judge, setCall, timeUp } from '../rules/rules.ts';
-import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, does, FIRST_SHOT, firstShot, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -106,6 +106,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq([say(potted), say(potted, true, false), say(potted, false), say(miss), say(newGame(8)), say(judge({ ...newGame(8), callAll: false }, rec(1, [[1, 0]])))], ['Potted. Shoot again.', '', '', 'No pot.', '', 'Potted. Shoot again.'], 'a new player\'s pot, the break\'s too: theirs only, and never over a ruling or before the break');
   eq([say(eight), say(play8({ callAll: true }))], ['', ''], 'a shot that needs a pocket: the line that asks for it shows at once');
   ok('banner');
+}
+{ // a new player who has not aimed yet: how to shoot, until a stroke they aimed (GameScreen.tsx)
+  const foul = judge(play8({ balls: [1, 2, 3, 9, 10, 8] }), rec(1, [], { railAfter: false })), eight = play8({ solids: 0, balls: [8, 9] }), say = (s, struck, push = false, free = false) => firstShot(s, struck, push, free);
+  eq([say(newGame(8), false), say(play8({ hand: 'any' }), false)], [FIRST_SHOT, FIRST_SHOT], 'before the first stroke it takes the place of ball in hand');
+  eq([say(play8(), true), say(judge(play8({ solids: 0 }), rec(1, [[1, 0]])), true)], [FIRST_SHOT, FIRST_SHOT], 'a pull with no aim leaves it on for the next shot');
+  eq([say(foul, true), say(eight, true), say(play8(), true, true), say({ ...play8(), choice: [{ label: 'Shoot' }] }, true), say({ ...play8(), choice: [{ label: 'Shoot' }] }, false)], [undefined, undefined, undefined, undefined, undefined], 'after it, what the table asks for comes first: ball in hand, the pocket for the 8, a push out, a decision');
+  eq([say(setCall(eight, 2), true), say(eight, true, false, true)], [FIRST_SHOT, FIRST_SHOT], 'a pocket called, or none to call: back to how to shoot');
+  ok('how to shoot');
 }
 { // every foul the rules can write, in the words a player reads; the rules' own notes stay (replays and the site read them)
   const on = more => play8({ solids: 0, ...more }), nine = (more = {}) => ({ ...newGame(9), phase: 'play', hand: false, ...more });
