@@ -1883,7 +1883,7 @@ const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], 
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
 // run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
-const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Add me, and we can play pool online.`, `/play/?f=${code}`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
+const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Add me in Runout.`, `/play/?f=${code}`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
 // A chat app builds its preview from these tags alone: it runs no script and follows no refresh. ref=share counts the visits
 // these links bring, apart from the bio's and the reels'.
 const onward = (title, about, to, path, key, more = '') => new Response(`<!doctype html>
