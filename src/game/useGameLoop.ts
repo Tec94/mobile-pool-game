@@ -9,7 +9,7 @@ import { type Ball, type Cue, type Ev, P, type Shot } from '../physics/engine';
 import { advance, drawBalls, makeKit, SKIP } from '../render/balls';
 import { drawMarks, SETTLE } from '../render/marks';
 import { drawBank } from '../render/bank';
-import { frameOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
+import { frameOf, leadOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
 import { drawCue } from '../render/cue';
 import { drawPieces } from '../render/pieces';
 import { drawAim, toScreen, type View } from '../render/table';
@@ -188,7 +188,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         // run until 12 ms of this turn are spent (one at least), then the frame yields, so Pause still answers.
         const quick = !!fast?.current && !!rec && bot(), from = performance.now();
         for (let n = 0, ms; (quick ? !n || performance.now() - from < 12 : n < 4) && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
-          const t0 = performance.now(), hits: Hit[] = []; let k = 0;
+          const t0 = performance.now(), hits: Hit[] = [], lead = leadOf(p, ms, t); let k = 0;
           if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           if (rp && !rp.ms && rp.speed === 1) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
@@ -196,7 +196,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           else moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } }, run?.current.go);
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
-          sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
+          sound.table(mixFrame(hits), lead);
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
           if (rp) run!.current.ran!();
