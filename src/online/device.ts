@@ -63,6 +63,13 @@ export async function pushOn() {
 export const reportCall = (pid: string) => reportPlayer(api, cloud.account().id, pid);
 export const blockCall = (pid: string) => friendsCall({ block: pid });
 
+// A socket not open by then is let go and a new one opened: a connect that gets no answer has no end of its own on Android,
+// and takes a minute or more elsewhere. Android's close() of a socket that still connects does nothing, so one let go is
+// closed when it opens (onopen).
+// shortcut: on a network where the handshake always takes longer than this, no socket ever opens; double it at each try if
+// players there report that they never connect.
+const OPEN_MS = 10_000;
+
 // A live match's socket (#249) and its state (src/online/match.ts): net for the screen, feed for its own steps, now for
 // the state between renders. The socket is opened again 3 s after it drops and when the app comes back to the front;
 // the hello it opens with gets the whole match again. A close with 4400 is a refusal for good, also back in front: the
@@ -84,7 +91,8 @@ export function useNet(code: string) {
     const lost = (s: WebSocket, code: number) => { if (live && ws.current === s) { feed({ t: 'closed', code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
     const open = () => {
       const s = new WebSocket(url); ws.current = s;
-      s.onopen = () => { feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
+      setTimeout(() => { if (s.readyState === WebSocket.CONNECTING) { lost(s, 1006); ws.current = null; s.close(); } }, OPEN_MS);
+      s.onopen = () => { if (!live || ws.current !== s) return s.close(); feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
       s.onmessage = e => { if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string' && m.t !== 'say') feed(m); }; // say: the player's own kind
       s.onclose = e => lost(s, e.code);
     };
@@ -133,7 +141,8 @@ export function useQueue(ranked: 0 | 8 | 9 = 0) {
     };
     const open = () => {
       const s = new WebSocket(url); ws.current = s; owed = false;
-      s.onopen = () => feed({ t: 'open' });
+      setTimeout(() => { if (s.readyState === WebSocket.CONNECTING) { lost(s, 1006); ws.current = null; s.close(); } }, OPEN_MS);
+      s.onopen = () => { if (!live || away || ws.current !== s) return s.close(); feed({ t: 'open' }); };
       s.onmessage = e => { if (ws.current !== s) return; if (e.data === 'pong') return void (owed = false); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
       s.onclose = e => lost(s, e.code);
     };
