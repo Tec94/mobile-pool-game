@@ -69,7 +69,7 @@ Finish Jan 5 to 14 first and book it, then Jan 15 to 25. A reel that is late mov
 **All reels**
 - Frame 0: the full live game screen with its controls visible, the complete hook in large text over it, and something already moving. No text card, no title card, no series number.
 - 30 fps, 1080x1920, one MP4 under 100 MB, JPEG cover, 90 s at most.
-- US bar and league wording. Dollars and US places only. Jack's voice clone for narration, owned music, no AI images, no AI label.
+- US bar and league wording. Dollars and US places only. Jack's voice clone for narration, owned music, no AI images. AI label ON when the reel uses the cloned voice or ElevenLabs music (Jack, Jan 1).
 - First comment = the closing question. No link anywhere on reels without the closing line.
 - No two reels share a first shot, and none repeats a posted puzzle.
 - Leave about 1.5 s with a clean lower third at the payoff, so a line can go on without covering a ball or pocket.
