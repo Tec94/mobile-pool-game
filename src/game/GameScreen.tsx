@@ -199,7 +199,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
-  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its page open
+  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line (the web: the Android waitlist's) on a quick match's results, and the feedback page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const rankOn = quick({ ai, unrated, tour, net }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
@@ -380,7 +380,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
       // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt)
-      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && (WEB ? asksAndroid(xp0.current) : nudgeNow());
+      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && (WEB ? asksAndroid(xp0.current, gained.current?.profile.xp ?? 0) : nudgeNow());
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; newRack(won.current); clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
