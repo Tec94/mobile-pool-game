@@ -270,6 +270,7 @@ test('a match that ends while the app is closed or in the background pays once, 
     const ps = await world(seed, { think: 1500 }), t0 = Date.now(), last = [0, 0]; for (const p of ps) { newGame(p); mount(p, CODE); } // both stay
     await run(1_200_000, () => { for (const p of ps) if (p.anim && toPlay(p.t.s) === p.k) last[p.k] = Date.now() - t0 + p.anim.after.roll; return ps.every(p => p.game.paid.length); });
     const stayed = ps.map(wallet), paid = ps.map(p => p.game.paid.map(e => e.total)), over = Date.now() - t0, { winner } = (await server()).end; assert(ps.every(p => p.game.paid[0].shots.xp > 0), 'their pots pay too');
+    for (const p of ps) { kill(p); assert.equal(on(p, device.liveLeft), null, 'closed on its results: the next start is at Home'); }
     for (const k of [0, 1]) for (const from of [last[k] + 100, over - 200]) for (const how of ['closed', 'background']) { // after the player's last shot, or as the last shot of the match rolls
       if (from > over || over - from > 50_000) continue; // the last shot was the player's; or away for so long that the match is lost
       const qs = await world(seed, { think: 1500 }), p = qs[k], why = `seed ${seed}, phone ${k}, ${how} ${over - from} ms before the end`; for (const q of qs) { newGame(q); mount(q, CODE); }
