@@ -131,6 +131,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(told(judge(newGame(8), rec(1, [[0, 2], [8, 1]]))), 'Foul: scratch, the cue ball dropped. The 8 went down on the break.', 'what follows a foul stays');
   eq(told(judge(newGame(8), rec(1))), 'Illegal break: under 4 balls hit a cushion.', 'a break that is no foul');
   eq(told({ ...judge(on(), rec(9)), note: 'Foul: wrong ball first. Next foul loses the rack.' }), 'Foul: wrong ball first, not a solid. Next foul loses the rack.', 'the three-fouls warning of a Career sheet');
+  eq(banner({ ...judge(on(), rec(9)), note: 'Foul: wrong ball first. Next foul loses the rack.' }, false, '', false, '', false, false, ['You', 'Benji']).note, 'Foul: wrong ball first, not a solid. Next foul loses the rack.', 'and it goes before who has the cue ball');
   eq(['No pot: the turn passes.', 'Solids.', ''].map(note => told(play8({ note }))), ['No pot: the turn passes.', 'Solids.', ''], 'any other note as it is');
   const mine = judge(on({ turn: 1, solids: 1 }), rec(1, [[0, 2]]));
   eq(banner(mine, false, undefined, false, '', true, true, ['You', 'Rookie']), { note: 'Foul: scratch, the cue ball dropped.', foul: true, hint: 'Ball in hand: drag the cue ball.', turn: 'Your turn.' }, 'the opponent fouled: the hint says the rest');

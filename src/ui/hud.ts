@@ -76,12 +76,12 @@ export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, wi
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
 // a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
-// does not say that it passed, before, during and after their stroke. names = the players: after a foul the note says that the cue ball is theirs. cheer = a
+// does not say that it passed, before, during and after their stroke. names = the players: after a foul the note says that the cue ball is theirs, unless it says more already (at 320 wide a third sentence is cut). cheer = a
 // new player's first pots: the rules write no note on a pot that keeps the turn, so this says it. came = this ruling gave it to them: `turn` says so
 // after the note, for as long as the note shows, until they strike.
 export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, names: readonly string[] = [], novice = false, cheer = false) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  const line = whose(s, names, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  const line = whose(s, names, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] && !/\. ./.test(line) ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
   if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
