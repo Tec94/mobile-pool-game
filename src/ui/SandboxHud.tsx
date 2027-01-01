@@ -23,8 +23,8 @@ import { Slab, Txt } from './slab';
 
 export type Put = (t: Table) => void; // the table after an action goes on the screen
 
-// show = after an action; drag = while a finger moves something, or a replay runs; onSolve = to a stroke of the solution; hint = how to shoot, for a player new to the game, where the note has room for it; onOpen = a sheet of the builder, sheet = one is up.
-export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, hint, ...p }: { hint?: string; sb: Sb; sheet: boolean; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void; onBack: () => void; onWatch: () => void; onSolve: (k: number) => void; onDone: () => void }) {
+// show = after an action; drag = while a finger moves something, or a replay runs; onSolve = to a stroke of the solution; hint = how to shoot, for a player new to the game, where the note has room for it, and struck = after their first stroke; onOpen = a sheet of the builder, sheet = one is up.
+export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, hint, struck, ...p }: { hint?: string; struck?: boolean; sb: Sb; sheet: boolean; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void; onBack: () => void; onWatch: () => void; onSolve: (k: number) => void; onDone: () => void }) {
   const { sb, lay, pad, calm, pause, show, drag } = p, { now } = sb, { land, ox, oy, s } = lay.view, { dial } = lay;
   if (now.state === 'set') return <BuilderHud {...p} onOpen={onOpen} />;
   const say = note(now), film = now.state !== 'play' ? sb.replay : undefined, solve = now.state === 'solve';
@@ -41,8 +41,8 @@ export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, hint, ...
           <Slab paint={CREAM} lip={3} radius={3} onPress={onDone} face={styles.play}><Txt style={styles.playText}>Done</Txt></Slab>
         </> : <><Btn label="Watch" name="Watch the last shot again" off={startWatch(now) === now} onPress={onWatch} />{now.own && <Btn label="Set up" onPress={() => show(sb.setUp())} />}{sb.shelf?.link && <Btn label="Menu" onPress={() => onOpen('menu')} />}</>}
       </View>
-      {land ? !film && <Note say={say} more={hint} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
-        : lay.note ? <Note say={say} more={hint} box={lay.note} />
+      {land ? !film && <Note say={say} more={hint} spent={struck} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
+        : lay.note ? <Note say={say} more={hint} spent={struck} box={lay.note} />
         : !snug && <Note key={`${say}${sb.dead}`} say={say} pop={calm ? FADE : POP} box={{ top: oy - RAIL * s + 4, left: ox - RAIL * s, width: (P.W + 2 * RAIL) * s }} />}
       {film && <Speeds sb={sb} box={lay.rail} />}
       {film && !land && <Bar sb={sb} show={drag} style={foot} />}
