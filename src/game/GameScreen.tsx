@@ -61,7 +61,7 @@ import { SandboxHud } from '../ui/SandboxHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, AimClock, CLOCK_W, FirstShot, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
 import { DropsRow, type TileDrop } from '../ui/loot/DropTile';
-import { briefScore, cause, dayRoom, does, FIRST_SHOT, firstShot, told } from '../ui/hud';
+import { AIM_LINE, briefScore, cause, dayRoom, does, FIRST_SHOT, firstShot, told } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
@@ -234,7 +234,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
   const [fresher] = useState(() => profile().xp === 0), [green, setGreen] = useState(fresher); // a player new to the game: how to shoot (hud.ts firstShot) until their first stroke on a lesson or a linked table, and in a match until the first one they aimed
-  const aimed = useRef(false);
+  const aimed = useRef(false), miss = useRef(0); // miss = a new player's first shot with no pot: 1 = made, hud.ts AIM_LINE shows on their next turn; 2 = it did
   const [dead, setDead] = useState(0); // the pulls on a power bar that waits for a pocket
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
@@ -357,6 +357,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     const ids = newlyOwn(t.rules, s, me >= 0 ? me as Player : s.turn); if (ids.length) given.current = { at: performance.now(), ids }; // pass and play: the balls of the player to shoot
     yours.current = s.phase === 'play' && s.turn === me && t.rules.turn !== me;
     if (t.rec && s.phase === 'play' && s.turn === me && !s.note) pots.current++;
+    if (!miss.current && fresher && t.rec && t.rules.turn === me && s.note.startsWith('No pot')) miss.current = 1;
     const hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0, went = t.rules.turn === 0 && s.turn === 1, was = t.rules; // came = the turn passes to the player, went = to the opponent
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1 && !wk) { score.current[s.winner]++; // the weekly table pays nothing
@@ -419,6 +420,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     if (vs || net) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); if (wk || net) sh.ang = wrap(sh.ang); // the server takes an angle of -7 to 7 (protocol.ts), and a long drag swings the aim past it
     snap(sh); sr?.strike(); opened(); last.current = sh; if (L || sb || aimed.current || shot.get().fine) setGreen(false);
+    if (miss.current && !t.rules.hand) miss.current = 2; // a ball in hand asks for the cue ball in its place
     if (wk) plays.current.push({ shot: sh, ...(t.rules.hand && { at: [t.B[0].x, t.B[0].y] }), ...(t.rules.call >= 0 && { call: t.rules.call }) });
     if (net) { // a live match: the step goes to the server as the table plays it; a ball in hand lies exactly where it is sent
       const r = t.rules, c = t.B[0];
@@ -641,7 +643,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
       {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} hint={guest ? FIRST_SHOT : undefined} struck={!unshot} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
-      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} down={down} drop={drop} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} seat={wk ? 0 : me} novice={profile().xp === 0} cheer={pots.current <= 3} held={paused} dead={dead} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && profile().xp === 0 ? firstShot(rules, !!last.current, table.current.push, free) : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} down={down} drop={drop} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} seat={wk ? 0 : me} novice={profile().xp === 0} cheer={pots.current <= 3} held={paused} dead={dead} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : (green || miss.current === 1) && profile().xp === 0 ? firstShot(rules, !!last.current, table.current.push, free, miss.current === 1 ? AIM_LINE : undefined) : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : !pushAt && pushKey}

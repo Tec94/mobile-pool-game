@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { newGame, newRec, judge, setCall, timeUp } from '../rules/rules.ts';
-import { banner, briefScore, cause, clockText, dayRoom, does, FIRST_SHOT, firstShot, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, dayRoom, does, AIM_LINE, FIRST_SHOT, firstShot, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -119,6 +119,8 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq([say(foul, true), say(eight, true), say(play8(), true, true), say({ ...play8(), choice: [{ label: 'Shoot' }] }, true), say({ ...play8(), choice: [{ label: 'Shoot' }] }, false)], [undefined, undefined, undefined, undefined, undefined], 'after it, what the table asks for comes first: ball in hand, the pocket for the 8, a push out, a decision');
   eq([say(eight, false), say(play8({ hand: 'any' }), false)], [undefined, undefined], 'a match resumed on the 8 or with ball in hand: no stroke in this sitting yet, and the table asks first');
   eq([say(setCall(eight, 2), true), say(eight, true, false, true)], [FIRST_SHOT, FIRST_SHOT], 'a pocket called, or none to call: back to how to shoot');
+  eq([firstShot(play8(), true, false, false, AIM_LINE), firstShot(eight, true, false, false, AIM_LINE)], [AIM_LINE, undefined], 'after a first miss, how to read the guide: what the table asks for still comes first');
+  eq(banner(judge(play8({ turn: 1 }), rec(1)), false, AIM_LINE, false, '', true), { note: 'No pot.', foul: false, hint: AIM_LINE, turn: 'Your turn.' }, 'and the turn is said before it');
   ok('how to shoot');
 }
 { // every foul the rules can write, in the words a player reads; the rules' own notes stay (replays and the site read them)

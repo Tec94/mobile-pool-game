@@ -40,6 +40,8 @@ export const does = (who: string, verb: string) => `${who} ${who === 'You' ? ver
 // A player new to the game (no XP): how to shoot. The cue on the power bar is pulled
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
 export const FIRST_SHOT = 'Drag to aim. Pull the cue down, let go to shoot.';
+// Once, on their turn after their first shot with no pot: how to read the aim guide (the House Cue draws 32 cm of the ball's path).
+export const AIM_LINE = "The short line shows the ball's path. Drag to turn it.";
 
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
@@ -77,7 +79,7 @@ export const dayRoom = (m: { tour: boolean; stage: boolean; won: boolean }, widt
 
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
-// other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
+// other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT or AIM_LINE: it takes the place of the hint, even over
 // a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
 // does not say that it passed, before, during and after their stroke. names = the players: after a foul the note says that the cue ball is theirs, unless it says more already (at 320 wide a third sentence is cut). cheer = a
@@ -85,7 +87,7 @@ export const dayRoom = (m: { tour: boolean; stage: boolean; won: boolean }, widt
 // after the note, for as long as the note shows, until they strike.
 export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, names: readonly string[] = [], novice = false, cheer = false, seat = -1) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  const line = whose(s, names, seat, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] && !/\. ./.test(line) ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  const line = whose(s, names, seat, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] && !/\. ./.test(line) ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait === undefined || wait === FIRST_SHOT || wait === AIM_LINE) && { turn: 'Your turn.' };
   if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
@@ -95,8 +97,8 @@ export function banner(s: State, push: boolean, wait?: string, free = false, tag
 }
 
 // When a match shows FIRST_SHOT to a player who has not aimed yet. struck = they took a stroke here: before it the line takes the
-// place of ball in hand for the break; after it, and on a table set or resumed past the break, what the table asks for comes first.
-export const firstShot = (s: State, struck: boolean, push: boolean, free = false) => (s.choice || ((struck || s.phase !== 'break') && banner(s, push, undefined, free).hint) ? undefined : FIRST_SHOT);
+// place of ball in hand for the break; after it, and on a table set or resumed past the break, what the table asks for comes first. line = what to show, AIM_LINE where that is due.
+export const firstShot = (s: State, struck: boolean, push: boolean, free = false, line = FIRST_SHOT) => (s.choice || ((struck || s.phase !== 'break') && banner(s, push, undefined, free).hint) ? undefined : line);
 
 // What the banner compares: the note, and whether the turn came with it, so a push out passed back pops its note again.
 export const noteKey = (note: string, came = false) => (note && came ? `${note} ` : note);
