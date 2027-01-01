@@ -1,0 +1,15 @@
+"""UK words. Snookered behind the black, last ball over the top left: off the far cushion with no side it pots and the white follows it in; off the near cushion it pots and leaves the black, which wins the frame.
+hunt/quiz-snookered-uk.mjs: 2.8 degrees of aim work off the near cushion, 1.0 off the far one."""
+B = {0: [0.7719, 0.6935], 3: [2.166, 1.0653], 8: [0.9034, 0.675], 9: [0.6184, 0.0997], 11: [0.5632, 1.0592], 13: [2.0621, 0.1846], 14: [0.8794, 0.1699]}
+N = {**{k: B[k] for k in (8, 9, 11, 13, 14)}, 0: [1.0439, 0.6003]}
+HOOK, HA = 'Snookered. *Near* cushion\nor far cushion?', dict(at=(444, 1478), size=60)
+S = dict(mode='pass', balls=B, rules={'solids': 0})
+R = dict(takes={'far': dict(S, aim=-54.3735, power=0.5, dt=16, pre=0.5, pull_s=0.5, post=0.1, max=8), 'near': dict(S, aim=19.7377, power=0.6, pre=0.3, pull_s=0.5, post=0.2), 'black': dict(mode='pass', balls=N, aim=150.4605, power=0.35, rules={'solids': 0, 'call': 2}, pre=0.3, pull_s=0.4, dt=8, frameMs=8, post=0.2, max=12)},
+    film=[
+        dict(t='far', T=[(0, 0.03), (1.0, 'strike')], loose=True, cam=[(0, 540, 960, 1.0), (1.0, 540, 955, 1.02)], beat='tick', dashes=[(tuple(B[0]), (1.8772, 1.0901), 'yellow'), ((1.8772, 1.0901), tuple(B[3]), 'yellow'), ((1.2492, 0.0275), tuple(B[3]), 'white')], labels=[('NEAR', (1.62, 0.86), 'yellow', 0, None, 46), ('FAR', (1.38, 0.13), 'white', 0, None, 46)], rings=[(3, 'yellow', 0, None)], say=[(0, None, HOOK, 'hook', HA)]),
+        dict(t='far', T=[(0, 'strike'), (1.2, 'rail0'), (2.3, 'pot3-0.3'), (3.0, 'pot3+0.1'), (3.9, 'pot0'), (5.0, 'pot0+0.6')], loose=True, cam=[(0, 540, 955, 1.02), (1.2, 540, 955, 1.02), (2.4, 330, 560, 1.7)], beat='tick', trails=[(0, 'white')], rings=[(3, 'yellow', -1, '@pot3')], say=[(-1, 1.25, HOOK, 'hook', HA), ('@pot3~+0.1', '@pot0', 'Far: *potted...*', 'mid', dict(at=(600, 1200), size=84)), ('@pot0', None, '*In-off.* Foul.', 'mid', dict(at=(600, 1200), size=92))]),
+        dict(t='far', T=[(0, 'pot0+0.3'), (0.45, 'strike-0.05')], beat='hold', say=[(0, None, '<<', 'big', dict(at=(444, 1380), size=150))]),
+        dict(t='near', T=[(0, 'strike-0.5'), (0.7, 'strike'), (1.9, 'pot3+0.1'), (3.9, 'rest-0.05')], loose=True, cam=[(0, 540, 960, 1.0), (3.9, 540, 955, 1.02)], beat='low', trails=[(0, 'white')], rings=[(3, 'yellow', 0, '@pot3')], say=[(0, 1.8, '*Near* cushion.', 'mid', dict(at=(545, 800), size=68)), (2.0, None, 'Potted. And *on\nthe black.*', 'mid', dict(at=(470, 1440), size=76))]),
+        dict(t='black', T=[(0, 'strike-0.4'), (0.4, 'strike'), (1.9, 'pot8'), (3.9, 'pot8+0.9')], loose=True, cam=[(0, 540, 960, 1.0), (3.9, 540, 960, 1.06)], beat='full', rings=[(8, 'yellow', 0, '@pot8')], say=[(0.4, None, 'Who tucks you up\n*every frame?*', 'hook', dict(at=(444, 620), size=76))])],
+    line=(12.3, 1400), cover=dict(shot=0, at=0.5, text='Near or far\ncushion?', xy=(480, 1470), size=72),
+    caption='Snookered behind the black, last ball over the pocket.\nNear cushion or far cushion?\nFar, with no side: in-off. Near: potted, and on the black.\nRunout: play it on iPhone. Link in bio.\n#pool #8ballpool #pubpool #englishpool #ukpool', comment='Which cushion did you go for?')
