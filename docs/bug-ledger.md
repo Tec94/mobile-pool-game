@@ -29,7 +29,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
 | **AI** | | |
 | It calls the pocket its ball drops in | `ai/turn` | M cde829c |
-| It pots a ball that hangs in the jaws, past the middle of the mouth | `ai/turn`, `ai/shot-ai` | M (see blame of this row) |
+| It pots a ball that hangs in the jaws, past the middle of the mouth | `ai/turn`, `ai/shot-ai` | M dfc433f |
 | Its aim sends its ball no further off its line than the ghost aim, however close the cue ball lies | `ai/aim`, `ai/tricks` | M fede821 95f79e1 |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
 | It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 75d7641 |
