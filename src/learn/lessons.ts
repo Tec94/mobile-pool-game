@@ -116,19 +116,22 @@ function fix({ ref: { power, tip } }: Lesson, sh?: Shot) {
   if (!sh) return '';
   const p = sh.speed / CUE.maxSpeed - power, x = sh.a / CUE.tipLimit - tip.x, y = sh.b / CUE.tipLimit - tip.y;
   const to = [y > 0.1 ? 'lower' : y < -0.1 ? 'higher' : '', x > 0.1 ? 'further left' : x < -0.1 ? 'further right' : '', Math.abs(p) > PW && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
-  return to.length ? ` Hit ${to.join(' and ')}.` : '';
+  return to.length ? `Hit ${to.join(' and ')}.` : '';
 }
 
 // Did the shot pass, and if not, what to change. cue = the cue ball at rest; sh = the stroke, where the words matter.
 export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: boolean; say: string } {
   const g = l.goal, want = g.first ?? g.pot ?? -1, no = (say: string) => ({ ok: false, say });
-  if (r.pots.some(p => !p.id) || r.off.includes(0)) return no(`The cue ball went in.${fix(l, sh) || ' Change the spin or the power.'}`);
+  // a spin lesson struck at centre ball: that comes before any other advice. A scenario is a puzzle, and keeps its spin to itself.
+  const t = l.ref.tip, flat = !!sh && !sh.a && !sh.b && !!(t.x || t.y) && !t.elev && !('pack' in l);
+  const bad = (what: string, to: string) => no(flat ? `No spin on that one. ${what} Open the spin ball and hit ${t.y ? (t.y > 0 ? 'high' : 'low') : t.x > 0 ? 'on the right' : 'on the left'}.` : `${what} ${to}`.trim());
+  if (r.pots.some(p => !p.id) || r.off.includes(0)) return bad('The cue ball went in.', fix(l, sh) || 'Change the spin or the power.');
   if (r.first < 0) return no('The cue ball hit nothing. Use more power, or follow the guide to the ghost ball.');
   if (g.kick && !r.kick) return no('Go off a cushion first: a kick reaches the rail before any ball.');
   if (r.first !== want) return no(`The cue ball hit the ${r.first} first. ${l.how}`);
   if (g.pot !== undefined) {
     const p = r.pots.find(q => q.id === g.pot);
-    if (!p) return no(`The ${g.pot} missed the pocket. Watch where the guide sends it.`);
+    if (!p) return bad(`The ${g.pot} missed the pocket.`, 'Watch where the guide sends it.');
     if (g.pocket !== undefined && p.pocket !== g.pocket) return no(`The ${g.pot} went in the wrong pocket. Aim for the marked one.`);
     const lit = litCushions(l);
     if (lit && !r.cush.some(([id, k]) => id === g.pot && lit.includes(k))) return no('Bank it off a lit cushion.');
@@ -141,9 +144,9 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: bo
     const [zx, zy, zr] = g.zone, [hx, hy] = r.hit ?? l.cue, ux = zx - hx, uy = zy - hy, dx = cue.x - zx, dy = cue.y - zy;
     const back = (cue.x - hx) * ux + (cue.y - hy) * uy < 0; // on a shot too hard it came back off a cushion
     const past = r.far >= ux * ux + uy * uy, p = sh ? sh.speed / CUE.maxSpeed - l.ref.power : 0;
-    if (dx * dx + dy * dy > zr * zr) return no(back && p <= PW ? `The cue ball went the wrong way.${fix(l, sh) || ` ${l.how}`}`
+    if (dx * dx + dy * dy > zr * zr) return back && p <= PW ? bad('The cue ball went the wrong way.', fix(l, sh) || l.how)
       // "short" on a shot too hard, or "past" on one too soft, would say the opposite of what to change
-      : `The cue ball ${(past ? p < -PW : p > PW) ? 'missed' : past ? 'ran past' : 'stopped short of'} the ring.${fix(l, sh)}`);
+      : bad(`The cue ball ${(past ? p < -PW : p > PW) ? 'missed' : past ? 'ran past' : 'stopped short of'} the ring.`, fix(l, sh));
   }
   return { ok: true, say: 'That is the shot.' };
 }

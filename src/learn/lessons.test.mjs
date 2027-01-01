@@ -81,6 +81,13 @@ assert.match(play(at('safety'), at('safety').ref.ang, 0.02, { x: 0, y: 0, elev: 
   assert(told > 300, `the sweep has misses that say what to change (${told})`);
   assert.deepStrictEqual(wrong, [], `${wrong.length} of ${told} misses point the wrong way`);
 }
+// A spin lesson struck at centre ball: the card says so before anything else, and where to hit.
+for (const [id, where] of [['follow', 'high'], ['draw', 'low'], ['stun', 'low'], ['side', 'on the right'], ['position', 'low']]) {
+  const l = at(id), flat = { x: 0, y: 0, elev: 0 }, says = [0, 0.02, 0.15, -0.15].flatMap(d => [0.3, 0.6, 0.9].map(p => play(l, l.ref.ang + d, p, flat))).filter(v => !v.ok && !/hit nothing|hit the 2|wrong pocket/.test(v.say));
+  assert(says.length, `${id}: a centre-ball miss to check`);
+  for (const { say } of says) assert(say.startsWith('No spin on that one. The ') && say.endsWith(`. Open the spin ball and hit ${where}.`), `${id}: ${say}`);
+}
+assert.doesNotMatch(play(at('power'), at('power').ref.ang, 0.9, { x: 0, y: 0, elev: 0 }).say, /spin/, 'power: no spin to ask for');
 console.log('lessons: all checks passed');
 {
   assert.deepStrictEqual(readDone(null), [], 'no save');
