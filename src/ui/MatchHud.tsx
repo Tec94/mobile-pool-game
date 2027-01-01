@@ -10,7 +10,7 @@ import type { State } from '../rules/rules';
 import type { Box } from '../render/cue';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint, SECOND } from '../theme';
-import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
+import { banner, clockText, FIRST_SHOT, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
@@ -93,6 +93,11 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
     </>
   );
 }
+
+// How to shoot, in portrait, for a player new to the game on a table with no match HUD (a lesson, a linked table): in the banner's band,
+// else over the head rail, clear of its two pockets: at the foot rail it covered the line to the first lesson's pocket.
+export const FirstShot = ({ rules, view, band, calm }: { rules: State; view: TableView; band?: Box; calm: boolean }) => <Banner rules={rules} push={false} calm={calm} wait={FIRST_SHOT} fill={band?.width ?? 0}
+  style={{ position: 'absolute', ...band ?? { top: view.oy, left: view.ox, width: P.W * view.s, height: (P.L + RAIL) * view.s - 4, paddingHorizontal: 0.12 * view.s, justifyContent: 'flex-end' } }} />;
 
 // A live match's shot clock: the whole seconds left, counted down from the server's last clock (a new object each time it
 // is sent), red for the last 10. Nothing while it is stopped. Not a live region: it would be read out every second.

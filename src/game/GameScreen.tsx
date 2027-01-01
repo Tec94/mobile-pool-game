@@ -59,7 +59,7 @@ import { HOUSE } from '../workshop/format';
 import { BenchCards, newName, newTable as benchTable, type Open } from '../ui/BenchCards';
 import { SandboxHud } from '../ui/SandboxHud';
 import { LiveChat } from '../ui/LiveChat';
-import { Act, AimClock, CLOCK_W, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
+import { Act, AimClock, CLOCK_W, FirstShot, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
 import { DropsRow, type TileDrop } from '../ui/loot/DropTile';
 import { briefScore, cause, does, FIRST_SHOT, told } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
@@ -230,7 +230,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [claim, setClaim] = useState(false); // the chapter reward screen is up (ChapterReward.tsx)
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
-  const [green, setGreen] = useState(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
+  const [fresher] = useState(() => profile().xp === 0), [green, setGreen] = useState(fresher); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (vs) onMatch?.(); }, []);
@@ -575,6 +575,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,
   // instead of a trick key (shut on the AI's turn), as the row has no width to spare beside the plates' balls. Shown on until the turn passes.
   const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
+  const taught = green && !!L && !S && stage === 'guided'; // a lesson's first stroke of a new player: how to shoot
   const tool = view.land || !skipKey; // a trick key in the tools slot
   // Vesper's rack rule in portrait: under the control row, where it covers no cloth (the banner lies on the cloth: MatchHud.tsx), when the
   // window has room for its two lines (390x844 has; 375x667 has not: there the banner says it as the rack is laid, the pick card shows it, and the pause card)
@@ -613,9 +614,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <Picture picture={picture} />
       </Canvas>
       {hud && <Text pointerEvents="none" style={[styles.rates, { top: pad.top + HUD, left: pad.left + 8 }]}>{rates}</Text>}
-      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`}>
+      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`} hint={fresher && !S && !n && view.land ? taught ? FIRST_SHOT : '\u00a0' : undefined}>
         {S && <Btn label={guideOff ? 'Aim guide\noff' : 'Aim guide\non'} name="Aim guide" on={!guideOff} onPress={() => showGuide(guideOff)} />}
       </LessonHud>}
+      {taught && !view.land && <FirstShot rules={rules} view={view} band={lay.note} calm={calm} />}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
       {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
