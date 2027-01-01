@@ -5,7 +5,7 @@ import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
 import { levelAt, listLinks, listNames } from '../stage';
-import { Chip, Keys, Slab, Txt, TYPE } from '../slab';
+import { Chip, FitTxt, Keys, Slab, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
 import { rate, STORE } from '../../account/review';
@@ -110,8 +110,8 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), pair(<Line label="Support">{links(feedback, mail)}</Line>, <Line label="">{links(rating, terms)}</Line>)] : list;
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit. Under 390 pt
-    // wide its chevron goes and its padding gives the last point, so "Settings" is whole beside a coins chip of five characters.
-    <Shell title="Settings" back={back} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3, flexShrink: 1 }}>{width < 390 ? 'Account' : 'Account ›'}</Chip>}>
+    // wide (507 at text size 1.3) its chevron goes and its padding gives the last point, so "Settings" is whole beside a coins chip of five characters.
+    <Shell title="Settings" back={back} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3, flexShrink: 1 }}><FitTxt style={styles.account}>{width < 390 * fs ? 'Account' : 'Account ›'}</FitTxt></Chip>}>
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 4 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: above ? 10 : 10 + FOOT, paddingBottom: 12 }, styles.fill]}>{/* 12 pt of the 16 pt foot gap is the content's: a link's touch may reach into it */}
         {rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, above && { minHeight: 12 }]} />}{!above && i === rows.length - 1 ? <View style={styles.last}>{r}</View> : r}</Fragment>)}
       </Scroll>
@@ -120,6 +120,7 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
 }
 
 const styles = StyleSheet.create({
+  account: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, flexShrink: 1 }, // the chip's text, smaller where large text leaves the strip short
   line: { flexDirection: 'row', alignItems: 'center' },
   row: { height: 44 }, // the 44 pt touch of the links; the keys and the bar, 37 pt as laid out, sit centred in it
   fill: { flexGrow: 1, justifyContent: 'center' },

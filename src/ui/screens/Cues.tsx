@@ -61,7 +61,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id, true), R = c.rarity;
   // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 10 pt paddingTop stays over the row opened to, as over the first.
   const roomy = panel - 24 >= 300 * fs; // a panel under 300 pt inside (667x375, 568x320): a shorter label and bare counts, or the wild pieces run past its edge
-  const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
+  const barW = Math.max(60, Math.min(170, panel - 24 - 44 * fs - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
   // The play meter: the cue XP toward its next piece (levels.ts playPieces). The next level's gain, worded from its step.
   const per = MIGRATION.xpPerPiece[R], xp = s.meter[id] ?? 0, step = owned && !k.top ? CUE_LEVELS[id].levels[lv - 1] : undefined;
   const gain = !step ? '' : step.type === 'stat' ? `${cap(step.stat)} +${step.value}` : step.type === 'trick' ? levelText(id, step.text) : `+${step.value}% ${step.type === 'xp' ? 'XP' : 'coins'}`;
@@ -143,10 +143,10 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
 
 // A stat: its name, its blocks (the points of its levels in chalk) and its value.
 function StatRow({ s, value, tuned, barW, tight }: { s: Stat; value: number; tuned: number; barW: number; tight: boolean }) {
-  const name = cap(s);
+  const name = cap(s), { fs } = useFrame();
   return (
     <View style={[styles.stat, tight && { minHeight: 17 }]} accessible accessibilityLabel={`${name} ${value} of 10${tuned ? `, ${tuned} from levels` : ''}`}>
-      <Txt style={[TYPE.body, styles.statName]}>{name}</Txt>
+      <Txt style={[TYPE.body, styles.statName, { width: 44 * fs }]}>{name}</Txt>
       <Blocks value={value} tuned={tuned} width={barW} />
       <Txt style={[TYPE.body, TYPE.num, styles.bold, { width: 23, textAlign: 'right' }]}>{value}</Txt>
     </View>
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   advOn: { backgroundColor: C.chalk, borderColor: C.chalk },
   advText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, color: C.chalk },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
-  statName: { width: 44, opacity: 0.8 },
+  statName: { opacity: 0.8 },
   facts: { flexDirection: 'row', gap: 8 },
   big: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, fontVariant: ['tabular-nums'] },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8 },

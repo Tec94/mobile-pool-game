@@ -22,7 +22,7 @@ import { CASE } from '../loot/marks';
 import type { Props } from '../Menus';
 import { FADE, POP } from '../motion';
 import { Scroll, Shell, useBox, useFrame, usePanel } from '../shell';
-import { BallArt, Chip, feel, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
+import { BallArt, Chip, feel, FitTxt, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
 import { Cover } from '../TabNav';
 
 const CARDS: Card[] = ['daily', 'soft', 'hard', 'tour'];
@@ -76,7 +76,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
         <Fit>{(w, h) => { const size = art(Math.min(h, w / ART, 150) * 0.9); return <View style={{ width: size * ART, height: size, alignItems: 'center', justifyContent: 'center' }}><View style={{ transform: [{ rotate: '-90deg' }] }}><CaseArt id={id} size={size} /></View></View>; }}</Fit>
         <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.cardName}>{nameOf(c).replace(' ', '\n')}</Txt>
         {/* a line every card keeps, so the names stand level: the Tour Case's pity count */}
-        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.pity}>{c === 'tour' ? `Legendary in ${pityLeft(s)}` : ''}</Txt>
+        <FitTxt style={styles.pity}>{c === 'tour' ? `Legendary in ${pityLeft(s)}` : ''}</FitTxt>
         <View style={styles.chip}>{c === 'daily' ? <Txt style={styles.chipText}>{dayChip}</Txt> : <><Mark id={pr.unit === 'coins' ? 'coin' : 'diamond'} size={14} /><Txt style={styles.chipText}>{num(pr.n)}</Txt></>}</View>
         {badge && <View style={styles.badge}><Txt style={styles.badgeText}>{`×${n}`}</Txt></View>}
       </Slab>
