@@ -15,7 +15,8 @@ export const EZ = { out: bz(CURVE.out), inout: bz(CURVE.inout), fall: bz(CURVE.f
 export const eo = (k: number) => { 'worklet'; return 1 - (1 - Math.min(1, Math.max(0, k))) ** 3; }; // a count's ease-out cubic, its progress clamped to 0..1
 
 // The eased share of the segment [at, at + d] the clock is at: 0 before it, 1 after it.
-export const seg = (t: number, at: number, d: number, ease: Ease = lin) => { 'worklet'; return t <= at ? 0 : t >= at + d ? 1 : ease((t - at) / d); };
+// No default here or in bump may name a constant of this file: on a phone it throws and closes the app (src/ui/worklets.test.mjs).
+export const seg = (t: number, at: number, d: number, ease?: Ease) => { 'worklet'; return t <= at ? 0 : t >= at + d ? 1 : (ease ?? lin)((t - at) / d); };
 export const mix = (k: number, a: number, b: number) => { 'worklet'; return a + (b - a) * k; };
 // Keyframes over a share p (0 to 1): vals at offs, each stretch on its own curve (eases[i] runs offs[i] to offs[i + 1]).
 export const keys = (p: number, offs: readonly number[], vals: readonly number[], eases?: readonly Ease[]) => {
@@ -30,8 +31,9 @@ export const pressY = (t: number, at: number, depth = 3) => {
   return p <= 0 || p >= 1 ? 0 : p < PRESS.down ? depth * EZ.out(p / PRESS.down) : depth * (1 - EZ.out((p - PRESS.down) / (1 - PRESS.down)));
 };
 // A mark that takes hits: 1.15 to 1 from each; when they overlap, the latest wins.
-export const bump = (t: number, ats: readonly number[], from = 1.15, d = BUMP) => {
+export const bump = (t: number, ats: readonly number[], from = 1.15, len?: number) => {
   'worklet';
+  const d = len ?? BUMP;
   let s = 1;
   for (const a of ats) if (t >= a && t < a + d) s = mix(EZ.out((t - a) / d), from, 1);
   return s;
