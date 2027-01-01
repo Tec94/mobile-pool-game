@@ -4,8 +4,9 @@ import { made, SHOTS } from './src/shots.mjs';
 
 const CSP = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 export const shotAt = id => SHOTS.find(s => s.id === id);
-export function shotPage(shot, query, ref) {
-  const n = /^[1-9]\d?$/.test(query.get('n') ?? '') ? +query.get('n') : 0, url = `https://runout.win/shot/${shot.id}`, next = SHOTS[(SHOTS.indexOf(shot) + 1) % SHOTS.length];
+export function shotPage(shot, query, ref, ios) { // ios: /get opens the App Store there, and the web game anywhere else
+  const n = +(/^([1-9]\d?)[.,!)]*$/.exec(query.get('n') ?? '')?.[1] ?? 0), // a full stop after the link in a sentence is let go
+    url = `https://runout.win/shot/${shot.id}`, next = SHOTS[(SHOTS.indexOf(shot) + 1) % SHOTS.length];
   const title = n ? `${shot.name} ${made(n)} Can you?` : `${shot.name} Can you make this shot?`, keep = ref ? `?ref=${ref}` : '';
   return new Response(`<!doctype html>
 <html lang="en">
@@ -34,23 +35,22 @@ export function shotPage(shot, query, ref) {
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="shot" data-shot="${shot.id}">
-<header class="bar"><a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36"> Runout</a></header>
+<header class="bar"><a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36"> Runout</a><button type="button" class="slab send" hidden><b>Send</b></button></header>
 <main class="wrap">
-<h1><span>${shot.name}</span> <span id="say" role="status">${n ? `${made(n)} Your turn.` : 'Your turn.'}</span></h1>
-<div class="rig"><canvas id="felt" aria-hidden="true"></canvas><canvas id="table" role="img" aria-label="${shot.say}"></canvas></div>
+<h1><span>${shot.name}</span> <span id="say" role="status">${shot.open}${n ? ` <i>Beat ${n === 1 ? 'one try' : `${n} tries`}.</i>` : ''}</span></h1>
+<div class="rig"><canvas id="felt" aria-hidden="true"></canvas><canvas id="table" role="img" aria-label="${shot.say}"></canvas><noscript><img src="/shot/${shot.id}.jpg" alt=""></noscript></div>
+<noscript><p>The table runs on JavaScript: turn it on to play the shot.</p></noscript>
 <div class="desk">
-<form class="console slab" id="controls">
+<form class="console slab" id="controls" hidden>
 <label class="cell"><span>Aim</span><div class="dial" id="dial" role="slider" tabindex="0" aria-label="Aim" aria-valuemin="0" aria-valuemax="360"></div></label>
-<label class="cell"><span>Power</span><input id="power" type="range" min="0.1" max="1" step="0.01"></label>
 <button class="slab gold go"><b>Shoot</b></button>
 </form>
 <div class="end" id="end" hidden>
-<button type="button" class="slab gold go" id="send"><b>Send this shot</b></button>
+<button type="button" class="slab gold go send"><b>Send this shot</b></button>
 <a class="slab cream go" href="/shot/${next.id}${keep}"><b>Next shot</b></a>
-<a class="slab go" id="full" href="/get${keep}"><b>Play the full game</b></a>
+<a class="slab go" id="full" href="/get${keep}"><b>${ios ? 'Get Runout' : 'Play a match'}</b></a>
 </div>
 </div>
-<noscript><p>The table runs on JavaScript: turn it on to play the shot.</p></noscript>
 </main>
 <script type="module" src="/shot.js"></script>
 </body>

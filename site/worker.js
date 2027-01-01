@@ -1922,6 +1922,7 @@ const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget':
   ...Object.fromEntries(['/api/tables', '/api/table', '/api/table/post', '/api/table/report', '/api/table/remove', '/api/table/judge'].map(p => [p, ['POST']])) };
 
 const PAGES = ['/', '/play/'];
+const TAIL = /[/.,!)]+$/; // what a sentence puts after a link is not part of it
 // runout.win/get?ref=<Ref>, the one link for the bio and the reels: since 2026-12-10 every sale came from the iOS app, so an
 // iPhone or iPad goes to the App Store, the Ref its campaign token (ct, 30 characters at most), anyone else to the web game.
 // shortcut: iPadOS Safari sends a Mac UA and goes to /play/; only the iPad apps' browsers (Instagram's included) say iPad.
@@ -2044,8 +2045,8 @@ export default {
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
     if (/^\/(f\/|t(\/|$))/.test(pathname)) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET or HEAD only', { status: 405, headers: { ...SAFE, allow: 'GET, HEAD' } });
-      const at = pathname.slice(3).replace(/[/.,!?)]+$/, ''), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
-      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : env.ASSETS.fetch(req); // no such code: the 404 page. A full stop or a slash after the link in a sentence is not part of it
+      const at = pathname.slice(3).replace(TAIL, ''), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
+      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : env.ASSETS.fetch(req); // no such code: the 404 page
     }
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
@@ -2063,10 +2064,10 @@ export default {
     }
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
-    const shot = pathname.startsWith('/shot/') && shotAt(pathname.slice(6));
+    const shot = pathname.startsWith('/shot/') && shotAt(pathname.slice(6).replace(TAIL, ''));
     if (shot && (req.method === 'GET' || req.method === 'HEAD')) {
       if (req.method === 'GET') { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
-      return shotPage(shot, url.searchParams, refOf(url.searchParams.get('ref')));
+      return shotPage(shot, url.searchParams, refOf(url.searchParams.get('ref')), device(req.headers.get('user-agent')) === 'ios');
     }
     if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up
     return env.ASSETS.fetch(req);
