@@ -320,7 +320,8 @@ const $ = id => document.getElementById(id);
         const box = f.querySelector('.cf-turnstile');
         if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
         const r = await send(JSON.stringify(Object.fromEntries(new FormData(f))));
-        if (r && await joined(r)) done(true, email.value.trim()); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
+        if (r && await joined(r)) { done(true, email.value.trim()); f.querySelector('.got').focus({ preventScroll: true }); } // the key that had the focus is gone: a screen reader reads You are on the list
+        else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
         try { turnstile.reset(box); } catch {} // a token works once
       }).catch(() => { note.textContent = say(); });
     });

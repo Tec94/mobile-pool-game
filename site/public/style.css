@@ -80,7 +80,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .hp, .cf-turnstile { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .note { font-size: 14px; font-weight: 700; color: #FF8A80; } .note:empty { display: none; }
 .done { display: grid; gap: 12px; padding: 4px 0 6px; }
-.got { display: flex; align-items: center; gap: 14px; } .got b { font-size: 26px; letter-spacing: -.02em; line-height: 1; }
+.got:focus-visible { box-shadow: none; } .got { display: flex; align-items: center; gap: 14px; } .got b { font-size: 26px; letter-spacing: -.02em; line-height: 1; }
 /* After joining: which phone (one tap), then the free match and a share. The picked phone's face stays pressed in. */
 .done .phone, .done .next { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .done .slab { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 10px; text-decoration: none; text-align: center; }
@@ -214,7 +214,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .faq dl { display: flex; flex-direction: column; gap: 0; max-width: 68ch; }
 .faq dt { font: 800 clamp(22px, 4vw, 30px)/1.1 var(--display); letter-spacing: -.02em; }
 .faq dd { font: 500 17px/1.5 var(--ui); color: #D4DCD6; margin-top: 10px; } .faq dd + dt { margin-top: 32px; }
-.faq a, footer a { color: inherit; text-underline-offset: 3px; }
+.faq a, footer a { color: inherit; text-underline-offset: 3px; } footer a { display: inline-block; padding-block: 4px; }
 footer { width: min(var(--spine), 100%); margin-inline: auto; padding: 36px var(--gut) max(40px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; color: #A8B8B3; border-top: 1px solid var(--hair); }
 
 @media (max-width: 420px) {
