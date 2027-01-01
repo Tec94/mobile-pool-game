@@ -29,6 +29,7 @@ await p.goto(URL_);
 const settings = { names: ['You', 'Sam'], tier, aiGame: game, aiRace: 1, game, race: 1, callAll: false, ...(spec.settings || {}) };
 await p.evaluate((f) => { localStorage.clear(); for (const [k, v] of Object.entries(f)) localStorage.setItem('qa-fs:' + k, JSON.stringify(v)); }, { 'settings.json': settings, 'profile.json': { xp: 20000, coins: 3630, starter: true }, ...(spec.files || {}) });
 await p.reload(); await p.getByText('Quick match').first().waitFor({ timeout: 90000 }); await p.waitForTimeout(800);
+await p.getByText('Got it', { exact: true }).first().click({ timeout: 1500 }).catch(() => {}); // the What's new card, when this build has one
 const scen = spec.mode === 'scenario';
 if (scen) { // a custom Scenarios table (build-web.sh: Root plays globalThis.__REEL in place of the first scenario): its HUD, tries, Guide on/off, 'Cleared' / 'Not this time'
   const c = spec.balls[0], tg = spec.target || {};
