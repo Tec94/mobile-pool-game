@@ -160,8 +160,8 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot, land = fa
   const t = l.ref.tip, flat = !!sh && !sh.a && !sh.b && setsSpin(l) && !('pack' in l);
   const bad = (what: string, to: string) => no(flat ? `No spin on that one. ${what} Open the spin ball and hit ${t.y ? (t.y > 0 ? 'high' : 'low') : t.x > 0 ? 'on the right' : 'on the left'}.` : `${what} ${to}`.trim());
   if (r.pots.some(p => !p.id) || r.off.includes(0)) return bad('The cue ball went in.', fix(l, sh) || (sh && wide(l, sh, land)?.[1]) || 'Change the spin or the power.');
-  if (r.first < 0) return no('The cue ball hit nothing. Use more power, or follow the guide to the ghost ball.');
-  if (g.kick && !r.kick) return no('Go off a cushion first: a kick reaches the rail before any ball.');
+  if (r.first < 0) return no('The cue ball hit nothing. Use more power, or follow the aim guide to the ghost ball.');
+  if (g.kick && !r.kick) return no('Go off a cushion first: a kick reaches a cushion before any ball.');
   if (r.first !== want) return no(`The cue ball hit the ${r.first} first. ${l.how}`);
   if (g.pot !== undefined) {
     const p = r.pots.find(q => q.id === g.pot);
