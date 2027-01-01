@@ -1,0 +1,28 @@
+// The sandbagger: three stripes with shape, then a straight 8 he sends a foot wide, then your last solid and the 8. Each ball is set where the white lands, then the whole chain is checked with every ball up.
+// node story-hes-a-three.mjs [seed] [secs]
+import { run, noisy, table, shotOf } from '../../../tools/sweep.mjs'; import { L, W, R, D, HOLES } from '../../../tools/lib.mjs';
+const SA = await import('../../../../src/ai/shot-ai.ts'), PRO = SA.TIERS.find((t) => t.name === 'Pro'), [seed = '1', secs = '50'] = process.argv.slice(2), rnd = SA.rng(+seed), U = (a, b) => a + rnd() * (b - a), t0 = Date.now(), r4 = (v) => +v.toFixed(4), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const go = (sp, f = (x) => x) => { const { B, ids } = table(sp), r = run(B, ids, f(shotOf(sp))); r.end = Object.fromEntries(ids.map((i, k) => [i, r.balls[k].on ? [r4(r.balls[k].x), r4(r.balls[k].y)] : null]).filter(([, p]) => p)); return r; };
+const made = (r, id) => r.first === id && !r.scratch && r.pots.length === 1 && r.pots[0].ball === id, inT = (p, m = 0.09) => p[0] > m && p[0] < L - m && p[1] > m && p[1] < W - m, felt = (p) => Math.abs(p[0] - 1.17) > 0.16;
+const line = (c, o, h) => { const d = dist(h, o), g = [o[0] - 2 * R * (h[0] - o[0]) / d, o[1] - 2 * R * (h[1] - o[1]) / d], a = Math.atan2(g[1] - c[1], g[0] - c[0]); let cut = Math.abs(a - Math.atan2(h[1] - o[1], h[0] - o[0])) / D % 360; if (cut > 180) cut = 360 - cut; return { a: a / D, cut, d }; };
+const sure = (sp, id) => { const s = SA.rng(5); let n = 0; for (let i = 0; i < 20; i++) n += made(go(sp, (x) => noisy(x, PRO, s)), id); return n / 20; };
+const spot = (c, cut0, cut1, used) => { for (let i = 0; i < 60; i++) { const k = rnd() * 6 | 0, h = HOLES[k], a = U(0, 2 * Math.PI), q = U(0.3, 0.75), o = [r4(c[0] + q * Math.cos(a)), r4(c[1] + q * Math.sin(a))]; if (!inT(o) || !felt(o) || used.some((p) => dist(p, o) < 0.16)) continue; const l = line(c, o, h); if (l.cut < cut0 || l.cut > cut1 || l.d < 0.2 || l.d > 0.8 || (k > 3 && Math.abs(o[0] - h[0]) > 0.3)) continue; return { o, k, ...l }; } return null; };
+const C = {}; const inc = (k) => { C[k] = (C[k] || 0) + 1; };
+while (Date.now() - t0 < secs * 1000) {
+  const B = { 0: [r4(U(0.3, 1.9)), r4(U(0.2, 0.9))] }, S = []; let c = B[0], used = [c], ok = true;
+  for (const id of [10, 13, 15]) { let hit = null; for (let i = 0; i < 25 && !hit; i++) { const p = spot(c, 5, 32, used); if (!p || S.some((s) => s.k === p.k)) continue; const sp = { balls: { 0: c, [id]: p.o }, aim: r4(p.a + U(-0.15, 0.15)), power: +U(0.3, 0.5).toFixed(2), tip: [0, +U(-0.25, 0.25).toFixed(2)] }, r = go(sp); if (!made(r, id) || r.t > 4.5 || !inT(r.end[0], 0.14)) continue;
+      if (id === 15 && !HOLES.slice(0, 4).some((h) => dist(h, r.end[0]) > 0.7 && dist(h, r.end[0]) < 1.25)) continue; hit = r; B[id] = p.o; used.push(p.o); S.push({ id, k: p.k, aim: sp.aim, power: sp.power, tip: sp.tip }); c = r.end[0]; } if (!hit) { ok = false; break; } }
+  if (!ok) continue; inc('three'); let e = null;
+  for (let i = 0; i < 40 && !e; i++) { const k = rnd() * 4 | 0, h = HOLES[k], q = dist(h, c), d = U(0.35, 0.6); if (q - d < 0.25 || q - d > 0.75) continue; const f = d / q, n = U(-0.012, 0.012), o = [r4(h[0] + (c[0] - h[0]) * f - (c[1] - h[1]) / q * n), r4(h[1] + (c[1] - h[1]) * f + (c[0] - h[0]) / q * n)]; if (!inT(o) || !felt(o) || used.some((p) => dist(p, o) < 0.16)) continue; e = { o, k, ...line(c, o, h) }; }
+  if (!e) continue; B[8] = e.o; used.push(e.o); inc('eight');
+  const M = []; for (const da of [-7, -6, -5, -4, 4, 5, 6, 7]) for (const power of [0.3, 0.4]) { const sp = { balls: { 0: c, 8: e.o }, aim: r4(e.a + da), power, tip: [0, 0] }, { B: b, ids } = table(sp), r = run(b, ids, shotOf(sp), undefined, 0.01); if (r.pots.length || r.first !== 8 || r.t > 5) continue;
+    const h = HOLES[e.k], q = r.paths[1].find((p) => p[1] > L - R * 1.15 || p[1] < R * 1.15 || p[2] < R * 1.15 || p[2] > W - R * 1.15); if (!q) continue; const off = Math.hypot(q[1] - h[0], q[2] - h[1]); if (off > 0.27 && off < 0.4) M.push({ sp, off: +off.toFixed(3), end: go(sp).end }); }
+  let won = null; for (const m of M) { const w = m.end[0], h8 = m.end[8]; if (!inT(w, 0.06) || !inT(h8, 0.06)) continue; inc('miss');
+    for (let i = 0; i < 12 && !won; i++) { const p = spot(w, 4, 35, [...used, w, h8]); if (!p) continue; const sp = { balls: { 0: w, 8: h8, 2: p.o }, aim: r4(p.a), power: +U(0.28, 0.45).toFixed(2), tip: [0, +U(-0.25, 0.25).toFixed(2)] }, r = go(sp); if (!made(r, 2) || r.t > 4.5) continue; inc('two');
+      for (let k = 0; k < 6 && !won; k++) { const l = line(r.end[0], r.end[8], HOLES[k]); if (l.cut > 35 || l.d > 1) continue; const s8 = { balls: r.end, aim: r4(l.a), power: 0.38, tip: [0, 0] }, q = go(s8); if (made(q, 8) && q.pots[0].pocket === k && q.t < 5) won = { m, two: { id: 2, k: p.k, aim: sp.aim, power: sp.power, tip: sp.tip }, o: p.o, eight: { id: 8, k, aim: s8.aim, power: 0.38, tip: [0, 0] } }; } } if (won) break; }
+  if (!won) continue; inc('won'); B[2] = won.o;
+  const chain = [...S, { id: 8, miss: won.m.off, k: e.k, aim: won.m.sp.aim, power: won.m.sp.power, tip: [0, 0] }, won.two, won.eight]; let T = B; ok = true; const out = [];
+  for (const s of chain) { const sp = { balls: T, aim: s.aim, power: s.power, tip: s.tip }, r = go(sp); if (s.miss ? r.pots.length || r.first !== 8 : !made(r, s.id)) { ok = false; break; } const o = { ...s, pro: s.miss ? undefined : sure(sp, s.id), t: r.pots[0]?.t, rest: +r.t.toFixed(2), balls: T }; if (!s.miss && o.pro < 0.7) { ok = false; inc('weak'); break; } out.push(o); T = r.end; }
+  if (ok) console.log(JSON.stringify({ time: +out.reduce((a, s) => a + s.rest, 0).toFixed(1), out }));
+}
+console.error(C);

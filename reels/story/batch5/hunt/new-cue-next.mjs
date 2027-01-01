@@ -1,0 +1,11 @@
+// A: speed and way of the white into its pocket. B: the break's end table, then the easy next pots from it (any ball but the 8). node new-cue-next.mjs <A|B> <seed> <aim> <speed>
+import { rack } from '../../../../src/physics/engine.ts'; import { run, noisy, table, shotOf } from '../../../tools/sweep.mjs'; import { HOLES, R } from '../../../tools/lib.mjs';
+const SA = await import('../../../../src/ai/shot-ai.ts'), PRO = SA.TIERS.find((t) => t.name === 'Pro'), [kind, seed, aim, speed] = process.argv.slice(2), balls = { 0: [0.4, 0.7] }, D = Math.PI / 180, r4 = (v) => +v.toFixed(4);
+for (const [id, x, y] of rack(8, undefined, undefined, +seed)) balls[id] = [+x.toFixed(6), +y.toFixed(6)];
+const sp = { balls, aim: +aim, speed: +speed, tip: [0, 0] }, { B, ids } = table(sp), r = run(B, ids, shotOf(sp), undefined, 0.02);
+if (kind === 'A') { const p = r.paths[0], q = p.at(-1), b = p.at(-11), c = p.at(-51); console.log(seed, 'in at', (Math.hypot(q[1] - b[1], q[2] - b[2]) / (q[0] - b[0])).toFixed(2), 'm/s; 1 s before', c.map((v) => v.toFixed(2)).join(','), 'end t', q[0], 'others stop', r.t, 'moving then', ids.filter((i, k) => k && r.paths[k].at(-1)[0] > q[0] - 1).length); }
+else { const e = Object.fromEntries(ids.map((i, k) => [i, r.balls[k].on ? [r4(r.balls[k].x), r4(r.balls[k].y)] : null]).filter(([, p]) => p)); console.log(JSON.stringify(e)); const c = e[0], out = [];
+  for (const id of Object.keys(e).map(Number).filter((i) => i && i !== 8)) HOLES.forEach((h, k) => { const o = e[id], d = Math.hypot(h[0] - o[0], h[1] - o[1]), g = [o[0] - 2 * R * (h[0] - o[0]) / d, o[1] - 2 * R * (h[1] - o[1]) / d], a0 = Math.atan2(g[1] - c[1], g[0] - c[0]) / D;
+    for (const power of [0.35, 0.5]) for (const da of [-0.3, 0, 0.3]) { const s = { balls: e, aim: r4(a0 + da), power, tip: [0, 0] }, t = table(s), ok = (r) => r.first === id && !r.scratch && r.pots.length === 1 && r.pots[0].ball === id; if (!ok(run(t.B, t.ids, shotOf(s)))) continue;
+      const rn = SA.rng(3); let n = 0; for (let i = 0; i < 40; i++) n += ok(run(t.B, t.ids, noisy(shotOf(s), PRO, rn))); const q = run(t.B, t.ids, shotOf(s)); if (n > 30) out.push({ id, k, aim: s.aim, power, pro: n / 40, t: q.pots[0].t, rest: q.t, end: q.cueEnd.map(r4) }); } });
+  out.sort((a, b) => b.pro - a.pro); out.slice(0, 8).forEach((x) => console.log(JSON.stringify(x))); }
