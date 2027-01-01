@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-238 fixes. 213 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+239 fixes. 214 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
 - **R** (40): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (158): the code has moved on, so the same rule was broken again by hand.
+- **M** (159): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -65,6 +65,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A player who waits with no connection is told so | `online/device` | M 5ee4e9c |
 | A rematch ask that the server did not get can be sent again | `online/match` | M 17a386d |
 | An app killed in a live match starts in it again, with the shot it still owed; never in one over or left. Killed again in its first minute, the next start is Home and the match is lost | `online/device`, `account/unlock` | M 66c7feb |
+| Each shot struck in a live match, one struck again from a file or a sync too, prices its pots from the balls as they lay at that strike | `online/device` | M 463a05a |
 | The rematch of a ranked match says that it is not rated, also after the app was killed in it | `online/device` | M 1b2f061 |
 | A live match played out pays once, also one that ended while the app was closed, and what it pays a player who stayed | `online/device`, `progress/progress.prop`, `online/cup` | M 7516a9d |
 | A player paired in the queue with a phone that is gone is told to find another | `online/device` | M c2b003c |
