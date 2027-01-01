@@ -78,7 +78,7 @@ globalThis.WebSocket = class WebSocket {
 async function pump() { for (const p of ps) { for (const s of p.socks) s.take(); if (p.live?.now && !p.asleep) on(p, () => look(p)); } await idle(); }
 
 // The app opens on the match: Live's Match, and its table as useLiveMatch.ts plays it (match.prop.test.mjs look and rest).
-const open = (p, hook) => on(p, () => { Object.assign(p, { slots: {}, ends: [], heard: new Set(), t: null, anim: null, reset: 0, due: 0 }); it.i = 0; p.live = hook(); }), FROM = { friend: false, stakes: undefined }, mount = (p, code, back = on(p, device.liveLeft)) => open(p, () => device.useNet(code, FROM)); // each start of the app reads the file first
+const open = (p, hook) => on(p, () => { Object.assign(p, { slots: {}, ends: [], heard: new Set(), t: null, anim: null, reset: 0, due: 0 }); it.i = 0; p.live = hook(); }), mount = (p, code, back = on(p, device.liveLeft)) => open(p, () => device.useNet(code, FROM)); // each start of the app reads the file first
 const leave = p => on(p, () => { p.ends.forEach(f => f?.()); p.live = null; });
 // The app opened again after it was killed: App.tsx goes to the match it was in. false = it starts at Home.
 const reopen = p => { const was = on(p, device.liveLeft); if (was) { mount(p, was.code, was); p.back = Date.now(); } return was; };
@@ -102,9 +102,9 @@ function pot({ B, ids, s }, d) {
   const best = spots.flatMap(at => candsFor([{ ...B[0], x: at[0], y: at[1], on: true }, ...B.slice(1)], ids, s).map(c => ({ ...c, at }))).reduce((a, c) => (!a || c.tol > a.tol ? c : a), null), shot = best ? { ang: best.aim + (d.next() - 0.5) * 0.01, speed: 2.5, a: 0, b: 0 } : { ang: d.next() * 6 - 3, speed: 0.2 + d.next(), a: 0, b: 0 };
   return { t: 'shot', shot, ...(s.hand && (best?.at ?? spots[0]) && { at: best?.at ?? spots[0] }), ...(best && s.game === 8 && { call: holeOf(best) }) };
 }
-const DB = d1();
-async function world(seed = 1, { think = 2000, race = 1, game = 9, slow = 0, Server = Match } = {}) {
-  mock.timers.reset(); jobs = []; ps = []; DB.db.exec('DELETE FROM matches; DELETE FROM players; DELETE FROM rated; DELETE FROM ratings');
+const DB = d1(); let FROM; // how the app opens the match
+async function world(seed = 1, { think = 2000, race = 1, game = 9, slow = 0, Server = Match, as = { friend: false, stakes: undefined } } = {}) {
+  FROM = as; mock.timers.reset(); jobs = []; ps = []; DB.db.exec('DELETE FROM matches; DELETE FROM players; DELETE FROM rated; DELETE FROM ratings');
   ns = namespace({ mock }, Server, { DB, RC_SECRET: 'off' }); h = ns.get(CODE);
   ps = [0, 1].map(k => ({ k, id: IDS[k], net: 'ok', asleep: false, disk: new Map(), socks: [], heard: new Set(), ends: [], made: [], laid: 0, think, dice: dice(seed * 2 + k), live: null }));
   for (const k of [0, 1]) DB.db.prepare('INSERT INTO players (id, pid, name, band, terms, code, created_at) VALUES (?, ?, ?, ?, 1, ?, 0)').run(IDS[k], PIDS[k], ['Alice', 'Bob'][k], 'adult', 'AB'[k].repeat(8));
@@ -243,7 +243,7 @@ test('the app killed in the rematch of a ranked match: back in it, the match sti
 });
 
 // What a live match pays, as GameScreen.tsx and useGameLoop.ts pay it: each of the player's shots is noted as it is ruled, and the end pays (payLive).
-const vsOf = n => online(false, foePts(n)), payLive = p => s => { const n = p.live.now(), g = p.game, e = settle(g.won, { ...vsOf(n), won: s.winner === p.k, early: s.winner !== p.k && s.early, racks: g.score.current[p.k] }), got = money.awardLive(CODE, e.total); if (got) { g.end.current = e; g.paid.push(e); } };
+const vsOf = n => online(FROM.friend, foePts(n), FROM.stakes), payLive = p => s => { const n = p.live.now(), g = p.game, e = settle(g.won, { ...vsOf(n), won: s.winner === p.k, early: s.winner !== p.k && s.early, racks: g.score.current[p.k] }), got = money.awardLive(CODE, e.total); if (got) { g.end.current = e; g.paid.push(e); } };
 function ruled(p, from, step, to) {
   const n = p.live.now(), g = p.game, s = step.call === undefined ? from.s : setCall(from.s, step.call), vs = vsOf(n), x = to.s, rec = step.t === 'shot' && newRec(step.shot);
   if (rec && s.turn === p.k) {
@@ -265,14 +265,14 @@ function screen(p) { on(p, () => {
 let frames = []; globalThis.requestAnimationFrame = f => frames.push(f); globalThis.cancelAnimationFrame = () => {};
 test('a match that ends while the app is closed or in the background pays once, and what it pays the player who stays', async () => {
   const seen = { won: 0, lost: 0, rolling: 0, before: 0 };
-  for (const seed of [3, 12]) {
-    const ps = await world(seed, { think: 1500 }), t0 = Date.now(), last = [0, 0]; for (const p of ps) { newGame(p); mount(p, CODE); } // both stay
+  for (const [seed, as] of [[3, undefined], [12, { friend: true, stakes: 3 }]]) { // a match from the queue, and one of a friend cup's later rounds
+    const ps = await world(seed, { think: 1500, as }), t0 = Date.now(), last = [0, 0]; for (const p of ps) { newGame(p); mount(p, CODE); } // both stay
     await run(1_200_000, () => { for (const p of ps) if (p.anim && toPlay(p.t.s) === p.k) last[p.k] = Date.now() - t0 + p.anim.after.roll; return ps.every(p => p.game.paid.length); });
     const stayed = ps.map(wallet), paid = ps.map(p => p.game.paid.map(e => e.total)), over = Date.now() - t0, { winner } = (await server()).end; assert(ps.every(p => p.game.paid[0].shots.xp > 0), 'their pots pay too');
     for (const p of ps) { kill(p); assert.equal(on(p, device.liveLeft), null, 'closed on its results: the next start is at Home'); }
     for (const k of [0, 1]) for (const from of [last[k] + 100, over - 200]) for (const how of ['closed', 'background']) { // after the player's last shot, or as the last shot of the match rolls
       if (from > over || over - from > 50_000) continue; // the last shot was the player's; or away for so long that the match is lost
-      const qs = await world(seed, { think: 1500 }), p = qs[k], why = `seed ${seed}, phone ${k}, ${how} ${over - from} ms before the end`; for (const q of qs) { newGame(q); mount(q, CODE); }
+      const qs = await world(seed, { think: 1500, as }), p = qs[k], why = `seed ${seed}, phone ${k}, ${how} ${over - from} ms before the end`; for (const q of qs) { newGame(q); mount(q, CODE); }
       await run(from); screen(p); assert.deepEqual(p.game.paid, [], why); let file;
       if (how === 'background') { await sleep(p, over - from + 2000); await run(over - from + 60_000); } else { // in the background: what came meanwhile plays, or the table is laid
         kill(p); p.game = null; await run(over - from + 2000); file = p.disk.get('live.json'); assert(reopen(p), `${why}: the next start is at Home, with no pay`); await run(3000);
@@ -306,8 +306,9 @@ function logOf(setup, seed, log = []) {
   return { setup, steps: log, official: t, ranked: [1500, 1700], rated: null };
 }
 test('the pay so far, read from the server\'s steps, is what the table screen noted shot by shot', async () => {
-  await world(); const eight = { game: 8, race: 1, callAll: true, seed: 60 }, brk = speed => ({ t: 'shot', shot: { ang: 0, speed, a: 0, b: 0 } });
-  for (const [why, n] of [['two racks of 9-ball or more', logOf({ game: 9, race: 2, callAll: true, seed: 4 }, 4)], ['8-ball, called', logOf({ ...eight, seed: 3 }, 3)], ['the 8 down on the break, the break taken again and a ball potted on it', logOf(eight, 1, [brk(12), { t: 'pick', i: 1 }, brk(9.7)])]]) for (const k of [0, 1]) {
+  await world(); const eight = { game: 8, race: 1, callAll: true, seed: 60 }, low = { cue: 'house', power: 10, spin: 1, aim: 5 }, brk = speed => ({ t: 'shot', shot: { ang: 0, speed, a: 0, b: 0 } });
+  for (const [why, n] of [['two racks of 9-ball or more', logOf({ game: 9, race: 2, callAll: true, seed: 4 }, 4)], ['8-ball, called', logOf({ ...eight, seed: 3 }, 3)], ['the 8 down on the break, the break taken again and a ball potted on it', logOf(eight, 1, [brk(12), { t: 'pick', i: 1 }, brk(9.7)])],
+    ['a rack won on the break, then a pot with side spin on a cue of 1 Spin', logOf({ game: 9, race: 2, callAll: true, seed: 8, cues: [low, low] }, 1, [brk(12), brk(10), { t: 'shot', shot: { ang: -0.152, speed: 2.5, a: 0.2, b: 0 } }])]]) for (const k of [0, 1]) {
     const { net } = feed(start({}, { friend: false, steps: [] }), { t: 'sync', seat: k, log: n.steps, hash: stateHash(n.official.B, n.official.s), ...n.setup, ranked: n.ranked }); // the match gone back to
     assert.deepEqual(net.won, watch({ ...n, seat: k, shown: 0, official: begin(n.setup) }, k), `${why}, player ${k}`);
   }
