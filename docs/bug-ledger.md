@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-218 fixes. 194 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+219 fixes. 195 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (40): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (139): the code has moved on, so the same rule was broken again by hand.
+- **M** (140): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -68,7 +68,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | The Daily: 4 am, one step a day, Chalk 0 to 7 | `daily/daily.prop`, `daily/daily` | R 058dcb0 cde088d |
 | A try of the Career | `career/career.prop`, `career/run` | M 35b30f4 47d45a5 bb79a13 |
 | **The start of the app** | | |
-| The App Clip connects a scene delegate: iOS 27 stops it as it opens without one | `clip`, the `launch` job of `.github/workflows/ios.yml` | M (this commit) |
+| The App Clip connects a scene delegate: iOS 27 stops it as it opens without one | `clip`, the `launch` job of `.github/workflows/ios.yml` | M 93ed792 |
 | **Site waitlist** | | |
 | A signup is stored or says it was not; a second one only fills gaps | `site/test/worker`, `site/test/join`, `site/test/events` | R 9bc74a4 2ee6775; r fe37118; M 3ab6189 46caffc f6034e5 505dafb 74bcfd5 71e49ef |
 | The first source of a visit counts | `site/test/join` | R 46c8150; M 4be995d ea9cb00 |
