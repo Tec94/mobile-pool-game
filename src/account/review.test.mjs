@@ -1,7 +1,7 @@
 // Run: npm test   (when the apps ask for a store rating: src/account/review.ts)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asks, counted, rated, readReview } from './review.ts';
+import { asks, counted, last, rate, rated, readReview, STORE } from './review.ts';
 
 test('a rating is asked after a win from the third finished match on, once a content release, and only in the store apps', () => {
   const r = { n: 3, asked: '', rated: '' };
@@ -41,4 +41,38 @@ test('the release is marked when the sheet is asked for, not at the win: an app 
   assert.deepEqual([readReview(file), sheets], [{ n: 5, asked: '1.6.0', rated: '1.3' }, 1], 'asked, marked on the file as it is then');
   rated(true, 'ios'); t.mock.timers.tick(2000); await new Promise(setImmediate);
   assert.equal(sheets, 1, 'once a release');
+});
+// rated() and rate() load the device modules by require, which these stand-ins answer.
+function device({ version = '1.4.0', file = null, full = false, shows = true, opens = true } = {}) {
+  const d = { file, asked: 0, url: '', marks: [] };
+  globalThis.require = id => ({
+    '../progress/save': { loadJson: () => d.file, saveJson: (_, o, mark) => { d.marks.push(mark); if (full) return false; d.file = JSON.stringify(o); return true; } },
+    '../../app.json': { expo: { version } },
+    'expo-store-review': { isAvailableAsync: async () => shows, requestReview: async () => { d.asked++; } },
+    'react-native': { Linking: { openURL: async url => { if (!opens) throw Error('no store'); d.url = url; } } },
+  })[id];
+  return d;
+}
+const settle = () => new Promise(setImmediate);
+test('rated: the third finished match, won, asks the store once, 2 s later; a count that cannot be saved never asks', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const end = async (won, os) => { rated(won, os); t.mock.timers.tick(1999); await settle(); const early = d.asked; t.mock.timers.tick(1); await settle(); return [early, d.asked]; };
+  let d = device({ file: '{"n":1}' });
+  assert.deepEqual([await end(true, 'ios'), last], [[0, 0], { n: 2, asked: false }], 'the second match');
+  assert.deepEqual([await end(true, 'ios'), last], [[0, 1], { n: 3, asked: true }], 'the third: the sheet, after the result card');
+  assert.deepEqual([await end(true, 'ios'), last], [[1, 1], { n: 4, asked: false }], 'the fourth: not again');
+  assert.deepEqual([readReview(d.file), d.marks], [{ n: 4, asked: '1.4.0', rated: '' }, [false, false, false, false]], 'per device: no save marks the cloud copy');
+  d = device({ file: '{"n":5}', full: true });
+  assert.deepEqual([await end(true, 'android'), last.asked], [[0, 0], false], 'full disk: it would ask on every win');
+  d = device({ file: '{"n":5}', shows: false });
+  assert.deepEqual(await end(true, 'android'), [0, 0], 'the store cannot show the sheet');
+  d = device({ file: '{"n":5}' });
+  assert.deepEqual([await end(true, 'web'), d.file, last.asked], [[0, 0], '{"n":5}', false], 'the web counts and asks nothing');
+});
+test('rate: the store page opens, and only then the release counts as rated', async () => {
+  let d = device({ file: '{"n":5,"asked":"1.3.0"}' }); rate('ios'); await settle();
+  assert.deepEqual([d.url, readReview(d.file), d.marks], [STORE.ios, { n: 5, asked: '1.3.0', rated: '1.4' }, [false]]);
+  d = device({ file: '{"n":5}', opens: false }); rate('android'); await settle();
+  assert.equal(d.file, '{"n":5}', 'no store opened: the sheet may still ask');
+  d = device({ file: '{"n":5}' }); rate('web'); await settle(); assert.deepEqual([d.url, d.file], ['', '{"n":5}']);
 });

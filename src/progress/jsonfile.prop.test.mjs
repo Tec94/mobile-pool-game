@@ -19,7 +19,7 @@ function world(state, at = 0, how = '') {
   };
   const fs = jsonFiles(name => ({ name, get exists() { return m.has(name); }, textSync() { if (!m.has(name)) throw Error('none'); return m.get(name); },
     writeSync(s) { call(() => m.set(name, s.slice(0, 5)), () => m.set(name, s)); },
-    moveSync(to) { call(() => m.delete(to.name), () => { m.set(to.name, m.get(name)); m.delete(name); }); },
+    moveSync(to, { overwrite }) { if (m.has(to.name) && !overwrite) throw Error('exists'); call(() => m.delete(to.name), () => { m.set(to.name, m.get(name)); m.delete(name); }); }, // as expo's File
     delete() { call(() => {}, () => m.delete(name)); } }));
   const read = s => { try { return JSON.parse(s).v ?? BAD; } catch { return BAD; } };
   return { fs, w, files: () => NAMES.map(n => (m.has(n) ? read(m.get(n)) : '')), load: () => { const t = fs.loadJson('s'); return t ? JSON.parse(t).v : null; } }; // null: nothing good to load, damaged or none

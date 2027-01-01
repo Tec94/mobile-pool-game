@@ -20,6 +20,16 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert.strictEqual(m.length, 1); assert.strictEqual(m[0].at, 0); assert.strictEqual(m[0].gain, same[1].gain);
   ok('one pair in one frame is one clack: the loudest, at the first touch'); }
 
+// The cue ball (1 m/s along x, 2 along y) touches ball 1 along x and ball 2 along y in one step.
+{ const ball = (x, y) => ({ x, y, on: true }), B = [ball(0, 0), ball(0.06, 0), ball(0, 0.06)], pre = new Float64Array(12), out = []; pre[0] = 1; pre[1] = 2;
+  hear([{ t: 'bb', a: 0, b: 1 }, { t: 'bb', a: 2, b: 0 }], pre, B, 3, out); const m = mixFrame(out);
+  assert.deepStrictEqual(m.map(h => [h.k, h.at, +h.gain.toFixed(6)]), [2, 1].map(v => ['clack', 3, +hit('clack', strength('clack', v), 3, 0, 0).gain.toFixed(6)]));
+  ok('two balls hit at once are two clacks, each as loud as its closing speed'); }
+
+{ const m = mixFrame(Array.from({ length: CROWD }, (_, i) => hit('clack', i === 1 ? 0.9 : 0.3, 20 - i, i, 0))); // the loudest is not the first
+  assert.deepStrictEqual(m.map(h => [h.k, h.at, +h.gain.toFixed(6)]), [['cluster', 21 - CROWD, +hit('clack', 0.9, 0, 0, 0).gain.toFixed(6)]]);
+  ok('a crowd of clacks is one cluster, as loud as its loudest, at its first'); }
+
 // A real break, frame by frame as the game makes them (16 ms frames).
 { const [x, y] = breakSpot(), B = [[0, x, y], ...rack(8)].map(([, bx, by]) => ({ x: bx, y: by, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }));
   const look = newLook(B); strike(B[0], { ang: 0.013, speed: CUE.breakSpeed, a: 0, b: 0 });
