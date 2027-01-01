@@ -10,7 +10,7 @@ import type { State } from '../rules/rules';
 import type { Box } from '../render/cue';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, FOUL, MODE, type Paint, SECOND } from '../theme';
-import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, spoken, strip } from './hud';
+import { banner, clockText, FIRST_SHOT, fresh, lostNote, noteKey, type Plate, plates, spoken, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
@@ -48,7 +48,7 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, cheer, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; cheer?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
   const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: in
   // its band under the table (band: cue.ts shotLayout), or with none over the foot rail, between the corner pockets.
@@ -75,7 +75,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
       ))}
     </View>
   );
-  const say = <Banner rules={rules} shooter={(a.on ? a : b).label} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const say = <Banner rules={rules} shooter={(a.on ? a : b).label} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} next={names[rules.turn]} cheer={cheer} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -92,6 +92,11 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
     </>
   );
 }
+
+// How to shoot, in portrait, for a player new to the game on a table with no match HUD (a lesson, a linked table): in the banner's band,
+// else over the head rail, clear of its two pockets: at the foot rail it covered the line to the first lesson's pocket.
+export const FirstShot = ({ rules, view, band, calm }: { rules: State; view: TableView; band?: Box; calm: boolean }) => <Banner rules={rules} shooter="" push={false} calm={calm} wait={FIRST_SHOT} fill={band?.width ?? 0}
+  style={{ position: 'absolute', ...band ?? { top: view.oy, left: view.ox, width: P.W * view.s, height: (P.L + RAIL) * view.s - 4, paddingHorizontal: 0.12 * view.s, justifyContent: 'flex-end' } }} />;
 
 // A live match's shot clock: the whole seconds left, counted down from the server's last clock (a new object each time it
 // is sent), red for the last 10. Nothing while it is stopped. Not a live region: it would be read out every second.
@@ -178,8 +183,8 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
 // The hint waits for the note to go: side by side, the hint slid to the middle as the note went, and on a narrow banner they cut each other.
 const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
-function Banner({ rules, shooter, push, calm, wait, tag, free, rule, came, mine, held, fill, style }: { rules: State; shooter: string; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
-  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
+function Banner({ rules, shooter, push, calm, wait, tag, free, rule, came, mine, next, cheer, held, fill, style }: { rules: State; shooter: string; push: boolean; calm: boolean; came?: boolean; mine?: boolean; next?: string; cheer?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
+  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine, next, cheer), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
   useLayoutEffect(() => { // before the frame is drawn, or the hint shows alone for one frame; a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
     const first = born.current; born.current = false;
     if (!fresh(last.current, key, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
@@ -205,7 +210,7 @@ function Banner({ rules, shooter, push, calm, wait, tag, free, rule, came, mine,
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
       {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={gone ? say : undefined} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={gone ? say : undefined} style={[styles.bannerText, small && styles.small]}>{/* on the cloth a text may take a third or a fourth line: 320 wide has room for about 20 letters in one */}
             {!!say && <Text style={foul && { color: FOUL.dark }}>{say}</Text>}<Text aria-hidden={gone} style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>

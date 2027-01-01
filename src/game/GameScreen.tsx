@@ -59,9 +59,9 @@ import { HOUSE } from '../workshop/format';
 import { BenchCards, newName, newTable as benchTable, type Open } from '../ui/BenchCards';
 import { SandboxHud } from '../ui/SandboxHud';
 import { LiveChat } from '../ui/LiveChat';
-import { Act, AimClock, CLOCK_W, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
+import { Act, AimClock, CLOCK_W, FirstShot, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
 import { DropsRow, type TileDrop } from '../ui/loot/DropTile';
-import { briefScore, cause, does, FIRST_SHOT } from '../ui/hud';
+import { briefScore, cause, does, FIRST_SHOT, told } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
@@ -230,7 +230,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [claim, setClaim] = useState(false); // the chapter reward screen is up (ChapterReward.tsx)
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
-  const [green, setGreen] = useState(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
+  const [fresher] = useState(() => profile().xp === 0), [green, setGreen] = useState(fresher); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (vs) onMatch?.(); }, []);
@@ -254,6 +254,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const tip = useRef(tipStore()).current, [sheet, setSheet] = useState(false), [tools, setTools] = useState(false), [talk, setTalk] = useState(false); // talk = the live chat card is open
   const moving = useRef(false), grab = useRef<{ x: number; y: number } | 'call' | null>(null), called = useRef(0); // called = when the player called a pocket: its ring settles from then
   const yours = useRef(false); // the last ruling gave the player the turn: the banner says so
+  const pots = useRef(0); // the player's pots that kept the turn: the banner says so to a new player, three times
   const apply = useRef<(s: State, lay?: Table) => void>(() => {}); // a ruling goes on the table (apply.current, below); lay = a new rack's own table (a set start)
   const stepping = useRef(-1); // a live match: the step on the table now, reported with the table's hash once ruled
   // A lesson plays with the engine's own cue, the one its reference shots are tuned on (src/learn/lessons.test.mjs).
@@ -347,6 +348,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       wits.current = tookBack(wits.current, k.rules); paint(); redraw(); snap(); return;
     }
     yours.current = s.phase === 'play' && s.turn === me && t.rules.turn !== me;
+    if (t.rec && s.phase === 'play' && s.turn === me && !s.note) pots.current++;
     const hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0, went = t.rules.turn === 0 && s.turn === 1, was = t.rules; // came = the turn passes to the player, went = to the opponent
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1 && !wk) { score.current[s.winner]++; // the weekly table pays nothing
@@ -456,7 +458,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     onPanResponderGrant: (_, g) => { // a touch by the cue ball in hand drags it, a touch on a pocket calls it, any other aims
       const t = table.current, s = t.rules, v = map.current, p = toTable(v, g.x0, g.y0), c = t.B[0], at = toScreen(v, c.x, c.y);
       const k = mustCall(s) ? HOLES.findIndex(h => Math.hypot(h[0] - p.x, h[1] - p.y) < 0.1) : -1;
-      grab.current = s.hand && Math.hypot(at.x - g.x0, at.y - g.y0) < GRAB ? { x: c.x - p.x, y: c.y - p.y } : k >= 0 ? 'call' : null;
+      const first = s.phase === 'break' && !last.current && profile().xp === 0; // a new player's first stroke: pulling back on the cue ball, as on a real cue, must not carry it to the cushion
+      grab.current = s.hand && !first && Math.hypot(at.x - g.x0, at.y - g.y0) < GRAB ? { x: c.x - p.x, y: c.y - p.y } : k >= 0 ? 'call' : null;
       if (grab.current && grab.current !== 'call') dirty(); // the stick goes as the finger takes the ball
       if (k >= 0 && grab.current === 'call') { if (k !== s.call) called.current = performance.now(); shutEye(); t.rules = setCall(s, k === s.call ? -1 : k); feel(Haptics.selectionAsync); paint(); redraw(); }
       touch.current = grab.current ? null : { t: Date.now(), moved: false, ...finger(g.x0, g.y0) };
@@ -577,6 +580,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,
   // instead of a trick key (shut on the AI's turn), as the row has no width to spare beside the plates' balls. Shown on until the turn passes.
   const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
+  const taught = green && !!L && !S && stage === 'guided'; // a lesson's first stroke of a new player: how to shoot
+  const guest = fresher && !!sb?.shelf?.link, unshot = guest && green && sb!.now.state === 'play'; // a new player on a table a link opened, and before their first stroke there
   const tool = view.land || !skipKey; // a trick key in the tools slot
   // Vesper's rack rule in portrait: under the control row, where it covers no cloth (the banner lies on the cloth: MatchHud.tsx), when the
   // window has room for its two lines (390x844 has; 375x667 has not: there the banner says it as the rack is laid, the pick card shows it, and the pause card)
@@ -616,13 +621,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       </Canvas>
       {hud && <Text pointerEvents="none" style={[styles.rates, { top: pad.top + HUD, left: pad.left + 8 }]}>{rates}</Text>}
       <View {...layer}>
-      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`}>
+      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`} hint={fresher && !S && !n && view.land ? taught ? FIRST_SHOT : '\u00a0' : undefined}>
         {S && <Btn label={guideOff ? 'Aim guide\noff' : 'Aim guide\non'} name="Aim guide" on={!guideOff} onPress={() => showGuide(guideOff)} />}
       </LessonHud>}
+      {(taught || unshot && !lay.note) && !view.land && <FirstShot rules={rules} view={view} band={lay.note} calm={calm} />}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
-      {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
-      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} hint={guest ? unshot ? FIRST_SHOT : '\u00a0' : undefined} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
+      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} cheer={profile().xp === 0 && pots.current <= 3} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : !pushAt && pushKey}
@@ -659,7 +665,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Take it back?</Text>
-            <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note}\n${up(times(pasts(lv)))} a rack. The shot in its place has the aim guide off.`}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${told(stay.current)}\n${up(times(pasts(lv)))} a rack. The shot in its place has the aim guide off.`}</Text>
             <Act paint={CREAM} label="Take it back" onPress={takeBack} />
             <Act label="Let it stand" onPress={letStand} />
           </Animated.View>
@@ -687,7 +693,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{names[rules.turn] === 'You' ? 'Your call' : `${names[rules.turn]}, your call`}</Text>
-            {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{rules.note}</Text>}
+            {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{told(rules)}</Text>}
             {rules.choice!.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
               if (net) { stepping.current = net.now().steps.length; net.feed({ t: 'mine', step: { t: 'pick', turn: 0, i } }); }
               apply.current(choose(rules, i));
@@ -726,7 +732,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && !claim && (
-        <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${does(names[win as 0 | 1], 'win')}${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+        <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? `${stg.kind} · ${stg.name}` : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={tour && done && !stg ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${does(names[win as 0 | 1], 'win')}${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
           score={long || (done && (stg || (!tour && !net))) ? score.current : undefined} brief={briefScore({ long, tour: !!tour, net: !!net }, width, height, fontScale)} names={names} foot={done ? [...(cut ? [`${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.`] : [moved.current, rankLine.current]), view.land && row.rest].filter(Boolean).join('\n') : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
@@ -763,7 +769,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (
-        <Results rules={{ ...rules, note: cause(rules.note) }} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
+        <Results rules={{ ...rules, note: cause(told(rules)) }} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={[styles.acts, view.land && styles.flip]}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}

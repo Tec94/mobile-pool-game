@@ -1,6 +1,6 @@
 // What the match HUD shows for a rules State: the two player plates, the 9-ball strip and the banner. Pure TS, so
 // src/ui/hud.test.mjs checks it; src/ui/MatchHud.tsx draws it.
-import { canCall, lowest, type State } from '../rules/rules.ts';
+import { canCall, lowest, onEight, type State } from '../rules/rules.ts';
 import { SHOT_MS } from '../online/protocol.ts';
 
 export interface Pip { id: number; gone: boolean } // gone = potted: the pip is drawn hollow
@@ -37,15 +37,28 @@ export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, 
 // A side's name and its verb, as the cards say it: "You win", "Dez wins".
 export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
 
-// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The rail is pulled
+// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The cue on the power bar is pulled
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
-export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
+export const FIRST_SHOT = 'Drag to aim. Pull the cue down, let go to shoot.';
 
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
 
+// A foul in words a new player knows, the pool word first; a foul with no line here is plain already. The note is all there is to
+// read, so each line holds for every way to the foul: "dropped" is in a pocket or off the table.
+const PLAIN: Record<string, string> = {
+  scratch: 'scratch, the cue ball dropped', 'no rail after contact': 'no ball then reached a cushion',
+  'fewer than four balls to a rail': 'under 4 balls hit a cushion', 'ball behind the head string played from behind it': 'first hit was behind the line',
+};
+export function told(s: State) {
+  const by = 1 - s.turn, own = s.balls.filter(id => id !== 8 && id < 8 === (s.solids === by)); // the side that fouled: the turn has passed
+  const not = s.game === 9 ? 'not the lowest' : s.solids < 0 ? 'the 8 is last' : !own.length ? 'the 8 is next' : s.solids === by ? 'not a solid' : 'not a stripe';
+  return s.note.replace(/^(Foul|Illegal break): ([^.]+)/, (_, head, why) => `${head}: ${why === 'wrong ball first' ? `${why}, ${not}` : PLAIN[why] ?? why}`);
+}
+
 // The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
-export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`);
+export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
+  .replace(/^The ([89]) is down\.$/, (own, ball) => (names[s.winner] === 'You' ? own : `${names[s.winner]} potted the ${ball}.`)); // on a loss "The 8 is down." reads as the win does
 
 // The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card (a first Masters win of a day with a new level, a rank and three notes) is 767 pt at 360 wide, and 830 at text size 1.3 (fs). Every other card keeps what it had.
 export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, width: number, height: number, fs = 1) => !m.long && !m.tour && !m.net && width <= height && height < 768 + 210 * (Math.min(1.3, Math.max(1, fs)) - 1);
@@ -55,16 +68,17 @@ export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, wi
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
 // a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
-// does not say that it passed, before, during and after their stroke. came = this ruling gave it to them: `turn` says so
+// does not say that it passed, before, during and after their stroke. next = who has the turn: after a foul the note says that the cue ball is theirs. cheer = a
+// new player's first pots: the rules write no note on a pot that keeps the turn, so this says it. came = this ruling gave it to them: `turn` says so
 // after the note, for as long as the note shows, until they strike.
-export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came) {
+export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, next = '', cheer = false) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  const note = mine ? cause(s.note) : s.note, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  const line = told(s) || (cheer && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && next ? `${line} Ball in hand: ${next}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
   if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
   const hint = [s.hand === 'kitchen' ? (said ? 'Drag the cue ball behind the line.' : 'Ball in hand behind the line: drag the cue ball.') : s.hand ? (said ? 'Drag the cue ball.' : 'Ball in hand: drag the cue ball.') : '',
-    ask ? 'Call a pocket.' : '', push ? 'Push out: no ball or rail needed.' : '', tag].filter(Boolean).join(' ');
+    ask ? `Tap the pocket for ${onEight(s) ? 'the 8' : 'this shot'}.` : '', push ? 'Push out: no ball or rail needed.' : '', tag].filter(Boolean).join(' ');
   return { note, foul: s.foul, hint, ...turn };
 }
 
