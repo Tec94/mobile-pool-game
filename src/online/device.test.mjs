@@ -15,10 +15,11 @@ import { namespace } from '../../site/test/do.mjs';
 import { candsFor, holeOf, potPay } from '../ai/turn.ts';
 import { fouled, hustler, newLedger, newRack, noteShot, online, rackOver, settle } from '../progress/pay.ts';
 import { newLook } from '../render/balls.ts';
-import { judge, newRec, record } from '../rules/rules.ts';
+import { P } from '../physics/engine.ts';
+import { handCue, judge, legalSpot, newRec, record, setCall, spotBall } from '../rules/rules.ts';
 import { earned } from './earned.ts';
 import { foePts, next, waited } from './match.ts';
-import { cueAt, matchOver, nextRack, play, stateHash } from './replay.ts';
+import { begin, cueAt, matchOver, nextRack, placeCue, play, rackAt, stateHash } from './replay.ts';
 
 const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
 const FAKES = { 'react-native': "export const Platform = { OS: 'ios' }, StyleSheet = { create: x => x }, View = 0, AppState = { addEventListener: (_, f) => { const p = it.cur; p.heard.add(f); return { remove: () => p.heard.delete(f) }; } };",
@@ -30,7 +31,7 @@ const FAKES = { 'react-native': "export const Platform = { OS: 'ios' }, StyleShe
   'react/jsx-runtime': 'export const jsx = (type, props) => ({ type, props }), jsxs = jsx, Fragment = 0;', '../../clip': 'export const update = 0;', '../../game/GameScreen': 'export const Game = "Game";', '../../theme': 'export const C = {}, FONT = {};', '../shell': 'export const Cta = 0, Shell = 0, useFrame = () => ({ side: 0, pad: { bottom: 0 } });', '../slab': 'export const Txt = 0, TYPE = {};',
   '../account/device': "export const BASE = 'https://do.test', cloud = { account: () => ({ id: it.cur.id }), heard: () => {} };" };
 registerHooks({ resolve: (s, c, go) => (FAKES[s] ? url(FAKES[s]) : go(s, c)), load: (u, c, go) => (u.endsWith('.tsx') ? { format: 'module', shortCircuit: true, source: ts.transpileModule(readFileSync(new URL(u), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText } : go(u, c)) });
-const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts'), { Live } = await import(new URL('../ui/screens/Live.tsx', import.meta.url).href), { useLiveMatch } = await import('../game/useLiveMatch.ts'), { useGameLoop } = await import('../game/useGameLoop.ts'), money = await import('../progress.ts');
+const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts'), { Live } = await import(new URL('../ui/screens/Live.tsx', import.meta.url).href), { laid, useLiveMatch } = await import('../game/useLiveMatch.ts'), { useGameLoop } = await import('../game/useGameLoop.ts'), money = await import('../progress.ts');
 
 const IDS = ['A'.repeat(26), 'B'.repeat(26)], PIDS = ['A'.repeat(12), 'B'.repeat(12)], CODE = 'ABCD2345', OPEN = 1, hash = t => stateHash(t.B, t.s), toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const soon = setImmediate, idle = () => new Promise(r => soon(r)); // every promise of the server settles before the next event
@@ -91,15 +92,22 @@ function look(p) {
   if (!p.due && free(p)) p.due = at(p.think, () => { p.due = 0; if (free(p)) shoot(p); });
 }
 function shoot(p) {
-  const d = p.dice, s = p.t.s, best = p.game && !s.choice && s.phase === 'play' && candsFor(p.t.B, p.t.ids, s).reduce((a, c) => (!a || c.tol > a.tol ? c : a), null); // a player who is paid goes for a pot
-  const step = s.choice ? { t: 'pick', i: d.int(0, s.choice.length - 1) } : { t: 'shot', shot: p.game && s.phase === 'break' ? { ang: 0, speed: 9 + d.next(), a: 0, b: 0 } : best ? { ang: best.aim + (d.next() - 0.5) * 0.01, speed: 2.5, a: 0, b: 0 } : { ang: d.next() * 6 - 3, speed: 0.2 + d.next(), a: 0, b: 0 }, ...(best && s.game === 8 && { call: holeOf(best) }) };
+  const d = p.dice, s = p.t.s, step = p.game ? pot(p.t, d) : s.choice ? { t: 'pick', i: d.int(0, s.choice.length - 1) } : { t: 'shot', shot: { ang: d.next() * 6 - 3, speed: 0.2 + d.next(), a: 0, b: 0 } };
   p.made.push({ ...step, turn: p.live.now().steps.length }); p.live.feed({ t: 'mine', step });
+}
+// A player who is paid goes for a pot, calls its pocket, and puts a ball in hand where the pot is easiest.
+function pot({ B, ids, s }, d) {
+  if (s.choice) return { t: 'pick', i: d.int(0, s.choice.length - 1) };
+  if (s.phase !== 'play') return { t: 'shot', shot: { ang: 0, speed: 9 + d.next(), a: 0, b: 0 } };
+  const spots = [[B[0].x, B[0].y], ...(s.hand ? Array.from({ length: 12 }, () => [d.next() * P.L, d.next() * P.W]) : [])].filter(([x, y]) => !s.hand || legalSpot(B, x, y, s.hand));
+  const best = spots.flatMap(at => candsFor([{ ...B[0], x: at[0], y: at[1], on: true }, ...B.slice(1)], ids, s).map(c => ({ ...c, at }))).reduce((a, c) => (!a || c.tol > a.tol ? c : a), null), shot = best ? { ang: best.aim + (d.next() - 0.5) * 0.01, speed: 2.5, a: 0, b: 0 } : { ang: d.next() * 6 - 3, speed: 0.2 + d.next(), a: 0, b: 0 };
+  return { t: 'shot', shot, ...(s.hand && (best?.at ?? spots[0]) && { at: best?.at ?? spots[0] }), ...(best && s.game === 8 && { call: holeOf(best) }) };
 }
 const DB = d1();
 async function world(seed = 1, { think = 2000, race = 1, game = 9, slow = 0, Server = Match } = {}) {
   mock.timers.reset(); jobs = []; ps = []; DB.db.exec('DELETE FROM matches; DELETE FROM players; DELETE FROM rated; DELETE FROM ratings');
   ns = namespace({ mock }, Server, { DB, RC_SECRET: 'off' }); h = ns.get(CODE);
-  ps = [0, 1].map(k => ({ k, id: IDS[k], net: 'ok', asleep: false, disk: new Map(), socks: [], heard: new Set(), made: [], laid: 0, think, dice: dice(seed * 2 + k), live: null }));
+  ps = [0, 1].map(k => ({ k, id: IDS[k], net: 'ok', asleep: false, disk: new Map(), socks: [], heard: new Set(), ends: [], made: [], laid: 0, think, dice: dice(seed * 2 + k), live: null }));
   for (const k of [0, 1]) DB.db.prepare('INSERT INTO players (id, pid, name, band, terms, code, created_at) VALUES (?, ?, ?, ?, 1, ?, 0)').run(IDS[k], PIDS[k], ['Alice', 'Bob'][k], 'adult', 'AB'[k].repeat(8));
   DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked, async, turn, due) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, ?)').run(CODE, ...PIDS, game, race, seed, Date.now(), Date.now(), 1 - slow, slow, Date.now() + 86_400_000); // slow = turn by turn
   return ps;
@@ -238,9 +246,10 @@ test('the app killed in the rematch of a ranked match: back in it, the match sti
 // What a live match pays, as GameScreen.tsx and useGameLoop.ts pay it: each of the player's shots is noted as it is ruled, and the end pays (payLive).
 const vsOf = n => online(false, foePts(n)), payLive = p => s => { const n = p.live.now(), g = p.game, e = settle(g.won, { ...vsOf(n), won: s.winner === p.k, early: s.winner !== p.k && s.early, racks: g.score.current[p.k] }), got = money.awardLive(CODE, e.total); if (got) { g.end.current = e; g.paid.push(e); } };
 function ruled(p, from, step, to) {
-  const n = p.live.now(), g = p.game, s = from.s, vs = vsOf(n), x = to.s, rec = step.t === 'shot' && newRec(step.shot);
+  const n = p.live.now(), g = p.game, s = step.call === undefined ? from.s : setCall(from.s, step.call), vs = vsOf(n), x = to.s, rec = step.t === 'shot' && newRec(step.shot);
   if (rec && s.turn === p.k) {
-    play(n.setup, from, step, (B, ev) => record(rec, ev, B, from.ids)); const c = potPay(s.phase === 'break' ? [] : candsFor(from.B, from.ids, s), rec, s, x, g.won.run, vs, cueAt(n.setup, p.k).tipLimit);
+    const pre = from.B.map(b => ({ ...b })); if (step.at) placeCue(pre, ...step.at, s.hand);
+    play(n.setup, from, step, (B, ev) => record(rec, ev, B, from.ids)); const c = potPay(s.phase === 'break' ? [] : candsFor(pre, from.ids, s), rec, s, x, g.won.run, vs, cueAt(n.setup, p.k).tipLimit);
     noteShot(g.won, c, fouled(x), s.phase === 'break' && x.phase === 'over' && x.winner === p.k, hustler(vs), x.phase === 'over' && x.winner !== p.k, x.phase !== 'over' && x.turn !== p.k);
   }
   g.score.current = to.score; if (x.phase === 'over' && x.winner !== -1) { rackOver(g.won, x.winner === p.k, hustler(vs)); if (to.score[x.winner] === n.setup.race && !g.end.current) payLive(p)(x); }
@@ -276,27 +285,36 @@ test('a match that ends while the app is closed or in the background pays once, 
   }
   for (const k in seen) assert(seen[k] > 1, `${k}: ${seen[k]} cases`);
 });
+
+// The table screen with its real frame loop (useGameLoop.ts) and its real useLiveMatch.ts, from the official table on, until every step is ruled as GameScreen.tsx apply rules it. Gives player k's ledger.
+function watch(n, k, pre = []) { return on(ps[k], () => {
+  const ref = current => ({ current }), no = () => {}, no2 = () => false, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, was = it.cur.slots, o = n.official, won = ref(newLedger()), cue = cueAt(n.setup, k), vs = vsOf(n), { game, callAll } = n.setup, live = { aimed: ref(no), now: () => n, feed: m => { if (m.t === 'shown') n = { ...n, shown: n.shown + 1 }; } };
+  const x = { table: ref({ B: o.B.map(b => ({ ...b })), ids: [...o.ids], look: newLook(o.B), rules: o.s, rec: null, push: false }), moving: ref(false), lining: ref(false), stepping: ref(-1), pre: ref(pre), won, apply: ref(s => {
+    const t = x.table.current; if (s.phase === 'over' && s.winner !== -1) rackOver(won.current, s.winner === k, hustler(vs));
+    if (s.phase === 'break') { x.table.current = laid(rackAt(n.setup, s, n.shown)); newRack(won.current); } else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
+    if (x.stepping.current >= 0) { x.stepping.current = -1; live.feed({ t: 'shown' }); }
+  }) };
+  it.cur.slots = {}; it.i = 0; frames = []; try {
+    const view = { land: true, s: 1, ox: 0, oy: 0, calm: true }, { wake } = useGameLoop({ ...x, view, where: [], map: ref(view), held: ref(false), paused: false, touch: ref(null), shot: store, tip: store, grab: ref(null), called: ref(0), at: ref(), les: ref({}), peeked: ref(false), aiCall: ref(-1), inPlay: ref({ stats: { aim: 4 }, cue }), snooker: ref(false), ended: ref(no), redraw: no, bot: no2, shut: () => true, struck: () => cue, foe: () => vs, mustCall: no2, dark: no2, tr: { k: { omen: {}, brake: {}, past: {} } }, rule: judge, stay: ref(null), own: 'house', lv: 1, S: false, vs: false, me: k });
+    for (let f = 0, from = it.i, t = performance.now(); n.shown < n.steps.length; f++) { assert(f < 1e6, `step ${n.shown} never ruled`); if (!x.table.current.rec) { it.i = from; useLiveMatch({ ...x, wake, score: ref([...o.score]), end: ref(null), net: { ...live, net: n }, live: n.setup, seat: k, game, callAll, shot: store, tip: store, shut: () => true, shotOf: no, payLive: no, paint: no, redraw: no }); } for (const g of frames.splice(0)) g(t + f * 16); }
+  } finally { it.cur.slots = was; } delete won.current.theirs; return won.current; // the opponent's pots: no live match pays by them
+}); }
+// A match with no server: these steps, then two players who go for pots.
+function logOf(setup, seed, log = []) {
+  const d = dice(seed); let t = begin(setup); const step = s => { const turn = log.length; t = play(setup, t, { ...s, turn }); return { ...s, turn }; };
+  for (const s of log.splice(0)) log.push(step(s)); while (!matchOver(setup, t)) log.push(step(pot(t.s.phase === 'over' ? nextRack(setup, t) : t, d)));
+  return { setup, steps: log, official: t, ranked: [1500, 1700], rated: null };
+}
 test('the pay so far, read from the server\'s steps, is what the table screen noted shot by shot', async () => {
-  for (const [seed, game, race] of [[4, 9, 3], [3, 8, 1]]) {
-    const ps = await world(seed, { game, race, think: 1500 }); for (const p of ps) { newGame(p); mount(p, CODE); }
-    await run(3_600_000, () => ps.every(p => p.game.paid.length)); for (const p of ps) { const n = p.live.now(); assert(p.game.won.own > 1, `seed ${seed}: pots`); assert.deepEqual(earned(n, vsOf(n)), p.game.won, `seed ${seed}, phone ${p.k}`); leave(p); }
+  await world(); const eight = { game: 8, race: 1, callAll: true, seed: 60 }, brk = speed => ({ t: 'shot', shot: { ang: 0, speed, a: 0, b: 0 } });
+  for (const [why, n] of [['two racks of 9-ball or more', logOf({ game: 9, race: 2, callAll: true, seed: 4 }, 4)], ['8-ball, called', logOf({ ...eight, seed: 3 }, 3)], ['the 8 down on the break, the break taken again and a ball potted on it', logOf(eight, 1, [brk(12), { t: 'pick', i: 1 }, brk(9.7)])]]) for (const k of [0, 1]) {
+    assert.deepEqual(earned({ ...n, seat: k }, vsOf({ ...n, seat: k })), watch({ ...n, seat: k, shown: 0, official: begin(n.setup) }, k), `${why}, player ${k}`);
   }
 });
-
-// The table screen with its real frame loop (useGameLoop.ts) and its real useLiveMatch.ts, run until the balls rest and the step is ruled. Gives the ledger.
-function rule(p, pre = []) { return on(p, () => {
-  const n = p.live.now(), ref = current => ({ current }), no = () => {}, no2 = () => false, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, was = p.slots, o = n.official, won = ref(newLedger()), cue = cueAt(n.setup, p.k);
-  const x = { table: ref({ B: o.B.map(b => ({ ...b })), ids: [...o.ids], look: newLook(o.B), rules: o.s, rec: null, push: false }), moving: ref(false), lining: ref(false), stepping: ref(-1), apply: ref(s => Object.assign(x.table.current, { rules: s, rec: null })), pre: ref(pre), won };
-  p.slots = {}; it.i = 0; frames = []; try {
-    const view = { land: true, s: 1, ox: 0, oy: 0, calm: true }, { wake } = useGameLoop({ ...x, view, where: [], map: ref(view), held: ref(false), paused: false, touch: ref(null), shot: store, tip: store, grab: ref(null), called: ref(0), at: ref(), les: ref({}), peeked: ref(false), aiCall: ref(-1), inPlay: ref({ stats: { aim: 4 }, cue }), snooker: ref(false), ended: ref(no), redraw: no, bot: no2, shut: () => true, struck: () => cue, foe: () => vsOf(n), mustCall: no2, dark: no2, tr: { k: { omen: {}, brake: {}, past: {} } }, rule: judge, stay: ref(null), own: 'house', lv: 1, S: false, vs: false, me: p.k });
-    useLiveMatch({ ...x, wake, score: ref([...o.score]), end: ref(null), net: { ...p.live, net: n }, live: n.setup, seat: p.k, game: 9, callAll: true, shot: store, tip: store, shut: () => true, shotOf: no, payLive: no, paint: no, redraw: no });
-    assert(x.table.current.rec, 'the step is struck'); for (let k = 1, t = performance.now(); x.table.current.rec; k++) { assert(k < 5000, 'never ruled'); for (const f of frames.splice(0)) f(t + k * 16); }
-  } finally { p.slots = was; } return won.current;
-}); }
 test('a shot kept from a dead network is struck again at the next start, and its pots are priced from the table it was struck on', async () => {
-  let pots = 0; for (const seed of [1, 9, 10]) for (const old of [[], [{ x: 9, y: 9, on: true }]]) { // the first table of the screen, or one with an older shot's table still noted
+  let pots = 0; for (const seed of [3, 4, 10]) for (const old of [[], [{ x: 9, y: 9, on: true }]]) { // the first table of the screen, or one with an older shot's table still noted
     const ps = await world(seed, { race: 3, think: 5000 }), p = ps[seed % 2]; for (const x of ps) { newGame(x); mount(x, CODE); } await run(300_000, () => p.due && p.t.s.phase === 'play' && p.live.now().steps.length > 3); die(p); const n = p.made.length; await run(6000, () => p.made.length > n);
-    await run(1100); kill(p); await run(2000); assert(reopen(p)); await run(1000, () => !!p.live.now().official); const now = p.live.now(), won = rule(p, old), step = now.steps.at(-1);
+    await run(1100); kill(p); await run(2000); assert(reopen(p)); await run(1000, () => !!p.live.now().official); const now = p.live.now(), won = watch(now, p.k, old), step = now.steps.at(-1);
     newGame(p); ruled(p, now.official, step, play(now.setup, now.official, step)); assert.deepEqual(won, p.game.won, `seed ${seed}, ${old.length ? 'an older table' : 'no table'} noted`); pots += won.own; for (const x of ps) leave(x);
   }
   assert(pots > 2, `${pots} pots`);
