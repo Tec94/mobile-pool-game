@@ -12,7 +12,7 @@ export interface Plate { name: string; on: boolean; text: string; warn: boolean;
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 // fouls = the fouls in a row on each side under the three-fouls rule of an 8-ball sheet (career/sheet.ts memo): the rack
-// goes on the third, so the label warns at two. down = the balls that fell in the shot in play: only their pips know of it before the ruling.
+// goes on the third, so the label warns at two. down = the balls that fell in the shot in play: only their pips know of it before the ruling, not the label: VoiceOver would say it in the middle of the shot.
 export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[], down: number[] = []): Plate[] {
   const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) || down.includes(id) });
   return [0, 1].map(p => {
@@ -25,7 +25,7 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
       pips = (s.solids === p ? range(1, 7) : range(9, 15)).map(pip);
       if (!pips.some(q => s.balls.includes(q.id))) { pips = [pip(8)]; text = 'On the 8'; }
     }
-    const left = pips.length ? `${s.solids === p ? 'solids' : 'stripes'}, ${pips.filter(q => !q.gone).length} left` : '';
+    const left = pips.length ? `${s.solids === p ? 'solids' : 'stripes'}, ${pips.filter(q => s.balls.includes(q.id)).length} left` : '';
     const row = n && `${n} ${n > 1 ? 'fouls' : 'foul'} in a row${n >= 2 ? ', the next loses the rack' : ''}`;
     return { name, on, text, warn, pips, label: [name, on && 'to shoot', text || left, row].filter(Boolean).join(', '), fouls: n };
   });
