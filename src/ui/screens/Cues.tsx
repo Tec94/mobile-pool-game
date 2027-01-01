@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
 import { cueStash, keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
@@ -15,6 +15,7 @@ import { RaritySlot, slotArt } from '../loot/RaritySlot';
 import { type Action, Panel, PIC, Shell, Split, useCut, useFrame, usePanel } from '../shell';
 import { Blocks, feel, Hatch, Txt, TYPE } from '../slab';
 import { room } from '../stage';
+import { Recheck } from '../TabNav';
 
 const SLOT = 78, ART_H = 48; // SLOT = a rarity slot's least width, for its name and foot; ART_H = the panel's picture, tall enough for what hangs off a cue
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -32,6 +33,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => CUE_IDS.indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const [said] = useState(() => stash().notice); // the move's notice (a stat came out lower), said on this visit only
   useEffect(() => { if (said) noticeSeen(); }, [said]);
+  const recheck = useContext(Recheck);
+  useEffect(recheck, [p, s, recheck]); // the tab's Up mark
   const { land, side, width, height, pad, fs } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const cols = Math.max(1, Math.floor(left / (SLOT + 8))), cw = Math.floor((left - 8 - 8 * (cols - 1)) / cols); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
