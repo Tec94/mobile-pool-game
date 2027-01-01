@@ -188,7 +188,7 @@ test('friends are listed by name, whatever order their ids are in', async () => 
 
 const get = path => worker.fetch(new Request(`https://runout.win${path}`), { ASSETS: { fetch: async () => new Response('asset', { status: 404 }) } });
 test('runout.win/f/<code> is a page (GET or HEAD) that sends the visitor to the web game with the code', async () => {
-  for (const [path, code] of [['/f/AB12CD34', 'AB12CD34'], ['/f/ab12cd34', 'AB12CD34']]) {
+  for (const [path, code] of [['/f/AB12CD34', 'AB12CD34'], ['/f/ab12cd34', 'AB12CD34'], ['/f/AB12CD34.', 'AB12CD34'], ['/f/AB12CD34/', 'AB12CD34']]) {
     const r = await get(path), html = await r.text();
     assert.equal(r.status, 200, path); assert.match(r.headers.get('content-type'), /^text\/html/);
     assert.equal(r.headers.get('x-robots-tag'), 'noindex');

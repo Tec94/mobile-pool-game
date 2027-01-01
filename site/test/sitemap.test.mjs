@@ -7,7 +7,7 @@ const pub = new URL('../public/', import.meta.url);
 const read = f => readFileSync(new URL(f, pub), 'utf8');
 const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
 // Every page in public/ is served at its canonical (Cloudflare drops .html and index.html) and listed in the sitemap.
-const pages = readdirSync(pub, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html')); // Windows lists learn\8-ball-rules.html
+const pages = readdirSync(pub, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html') && f !== '404.html'); // Windows lists learn\8-ball-rules.html
 
 test('every page has one canonical, at the path it is served from, and the sitemap lists it', () => {
   for (const f of pages) {
@@ -34,4 +34,8 @@ test('the account deletion page (#259, Google Play\'s deletion link) is at runou
   assert.ok(pages.includes('delete.html'));
   assert.ok(locs.includes('https://runout.win/delete'));
   assert.match(read('support.html'), /<a href="\/delete">/);
+});
+test('an address with no file gets a page with a way on, kept out of search', () => {
+  assert.match(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"not_found_handling": "404-page"/);
+  const page = read('404.html'); assert.match(page, /href="\/play\/"/); assert.match(page, /href="\/"/); assert.match(page, /name="robots" content="noindex"/);
 });

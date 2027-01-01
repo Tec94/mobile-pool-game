@@ -2044,8 +2044,8 @@ export default {
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
     if (/^\/(f\/|t(\/|$))/.test(pathname)) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET or HEAD only', { status: 405, headers: { ...SAFE, allow: 'GET, HEAD' } });
-      const at = pathname.slice(3), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
-      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : new Response('Not found', { status: 404, headers: SAFE });
+      const at = pathname.slice(3).replace(/[/.,!?)]+$/, ''), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
+      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : env.ASSETS.fetch(req); // no such code: the 404 page. A full stop or a slash after the link in a sentence is not part of it
     }
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];

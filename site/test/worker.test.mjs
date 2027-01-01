@@ -211,7 +211,6 @@ test('every response the worker makes itself has nosniff and HSTS, and the join 
     'App Clip file': [go('https://runout.win/.well-known/apple-app-site-association'), 200, false],
     'App Links file': [go('https://runout.win/.well-known/assetlinks.json'), 200, false],
     'friend link': [go('https://runout.win/f/AB12CD34'), 200, false],
-    'bad friend link': [go('https://runout.win/f/nope'), 404, false],
     'moved host': [go('https://www.runout.win/?ref=ig'), 301, false],
   };
   for (const [what, [res, status, nostore]] of Object.entries(own)) {

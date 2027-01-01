@@ -245,7 +245,7 @@ footer { width: min(var(--spine), 100%); margin-inline: auto; padding: 36px var(
 .doc h2 { font-size: 32px; padding: 0; margin: 44px 0 12px; line-height: 1; }
 .doc p, .doc dd { margin-bottom: 12px; } .doc dt { font: 700 18px/1.3 var(--ui); margin-top: 20px; } .doc dd { opacity: .8; }
 .doc .when { opacity: .6; font-size: 14px; margin-top: 16px; }
-.doc a { color: inherit; text-underline-offset: 3px; } .doc code { font-size: .9em; }
+.doc a { color: inherit; text-underline-offset: 3px; } .doc a.gold { color: var(--ink); } .doc code { font-size: .9em; }
 .doc .key { display: inline-block; text-decoration: none; padding: 10px 14px; margin-left: 6px; font-weight: 700; }
 .doc footer { width: auto; border: 0; color: inherit; padding-block: 80px max(40px, env(safe-area-inset-bottom)); }
 .doc ol, .doc ul { padding-left: 1.3em; margin-bottom: 12px; } .doc li { margin-bottom: 6px; }
