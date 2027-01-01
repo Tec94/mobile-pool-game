@@ -661,3 +661,11 @@ test('an own-stats match plays each player\'s held cue at its level from their s
   await say(a, { t: 'concede' }); await say(a, { t: 'rematch' }); await say(b, { t: 'rematch' });
   assert.equal(s.DB.db.prepare('SELECT stats FROM matches WHERE code != ?').get(s.code).stats, 'own', 'a rematch keeps the stats');
 });
+
+test('an invite sent again after its host was in the match is a new one', async t => {
+  const s = await setup(t), again = () => post(s.env, '/api/invite', { id: A, to: s.pids[1], game: LIVE.setup.game, race: LIVE.setup.race, callAll: LIVE.setup.callAll });
+  assert.equal((await again()).match, s.code, 'the host never got the code');
+  const { a, b } = await both(s);
+  await a.close(); await b.close();
+  assert.notEqual((await again()).match, s.code, 'played and left: a new match');
+});

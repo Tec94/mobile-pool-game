@@ -120,3 +120,16 @@ test('two accepts at once both get the match; one that raced the host taking it 
     assert.ok(raced);
   }
 });
+
+test('an invite sent again is the same match, taken by the friend meanwhile or not; with other rules, or later, a new one', async () => {
+  const { env, db, a, b } = await three(), n = () => db.prepare('SELECT COUNT(*) AS n FROM matches').get().n;
+  const [, { match }] = await invite(env, a, b);
+  assert.deepEqual([await invite(env, a, b), n()], [[200, { match }], 1], 'still open');
+  await call(env, '/api/invite', { id: B, accept: match });
+  assert.deepEqual([await invite(env, a, b), n()], [[200, { match }], 1], 'taken: the friend waits in it');
+  assert.notEqual((await invite(env, a, b, { ...RULES, race: 3 }))[1].match, match, 'other rules');
+  db.prepare('UPDATE matches SET created = created - 120001').run();
+  assert.notEqual((await invite(env, a, b))[1].match, match, 'two minutes on');
+  await call(env, '/api/friend', { id: B, block: a.pid });
+  assert.deepEqual(await invite(env, a, b), [404, { error: 'none' }], 'blocked: none, as for a stranger');
+});

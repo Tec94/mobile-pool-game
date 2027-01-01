@@ -809,6 +809,7 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 // shortcut: no server check of the unlock (players() says why); the app opens Online only with it. Upgrade with
 // unlocked() (the queue server's check, #255) at the invite if invites without the unlock show up.
 const OPEN_MS = 60 * 60 * 1000; // an invite left open longer is not shown and cannot be taken; a turn-by-turn one, TURN_MS
+const RESEND_MS = 2 * 60_000; // an invite sent again this soon, its host never in the match, is the same one
 const OPENED = '(created > ? OR (async = 1 AND created > ?))', opened = now => [now - OPEN_MS, now - TURN_MS];
 async function invites(path, body, env, ip, say, ctx) {
   const DB = env.DB, id = upper(body.id, ID);
@@ -830,11 +831,17 @@ async function invites(path, body, env, ip, say, ctx) {
     // One batch: the host's open live invite goes (and its open turn-by-turn one to this friend: a host waits on one live
     // match, and plays turn by turn with many friends), and the new one is written only to a friend (a block ends a
     // friendship, so no blocked pair is one). The 40-bit code clashing with another match's throws: a 503 the app tries again.
-    const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0];
-    const [, made] = await batch(DB, [DB.prepare('DELETE FROM matches WHERE host = ? AND accepted IS NULL AND (async = 0 OR guest = ?)').bind(me.pid, them),
-      DB.prepare(`INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, async) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends f WHERE a = ? AND b = ? AND NOT ${BANNED('(SELECT id FROM players WHERE pid = f.b)')})`)
-        .bind(code, me.pid, them, body.game, body.race, +body.callAll, statsFor('friend', body.stats), seed, now, +!!body.async, me.pid, them)]);
-    if (!made.meta.changes) return say({ error: 'none' }, 404);
+    // Sent again with the same rules within RESEND_MS, and the host not in the match yet (came): the answer was lost on the
+    // way, so it is the same match, which the friend may have taken and wait in.
+    const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], stats = statsFor('friend', body.stats);
+    const same = 'host = ?1 AND guest = ?2 AND game = ?3 AND race = ?4 AND call_all = ?5 AND stats = ?6 AND async = ?7 AND created > ?8 AND NOT came & 1 AND ended IS NULL AND ranked = 0 AND cup IS NULL';
+    const as = [me.pid, them, body.game, body.race, +body.callAll, stats, +!!body.async, now - RESEND_MS];
+    const friend = `EXISTS (SELECT 1 FROM friends f WHERE a = ?1 AND b = ?2 AND NOT ${BANNED('(SELECT id FROM players WHERE pid = f.b)')})`;
+    const [, made, { results: [match] }] = await batch(DB, [DB.prepare(`DELETE FROM matches WHERE host = ?1 AND accepted IS NULL AND (async = 0 OR guest = ?2) AND NOT (${same})`).bind(...as),
+      DB.prepare(`INSERT INTO matches (code, host, guest, game, race, call_all, stats, async, created, seed) SELECT ?9, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?10, ?11 WHERE ${friend} AND NOT EXISTS (SELECT 1 FROM matches WHERE ${same})`).bind(...as, code, now, seed),
+      DB.prepare(`SELECT code FROM matches WHERE ${same} AND ${friend} ORDER BY created DESC LIMIT 1`).bind(...as)]);
+    if (!match) return say({ error: 'none' }, 404);
+    if (!made.meta.changes) return say({ match: match.code }); // pushed already
     await later(ctx, notify(env, them, me.pid, `${shown(me)} invites you to ${body.game}-ball${body.async ? ', turn by turn' : ''}.`, code));
     return say({ match: code });
   }
@@ -1633,6 +1640,8 @@ export class Match {
     }
     // A cup match (#262): the seat came, for the walkover of a match a player never opened (cup.ts walkover), only while
     // it is not over: a walkover in between and this player is late.
+    // A host's first hello in any other match is kept in came too: an invite they send after it is a new one (invites()).
+    if (seat === 0 && !row.cup && !(row.came & 1)) await run(DB.prepare('UPDATE matches SET came = 1 WHERE code = ?').bind(st.code));
     const late = seat >= 0 && row.cup && !(row.came & (1 << seat)) && !(await DB.prepare('UPDATE matches SET came = came | ? WHERE code = ? AND ended IS NULL RETURNING 1 AS k').bind(1 << seat, st.code).first('k'));
     return [seat, !!row?.accepted, late];
   }

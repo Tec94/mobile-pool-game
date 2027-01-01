@@ -130,7 +130,8 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- list (POST /api/games) reads D1 and wakes no match server; NULL in a live match.
 -- Friend cups (#262): cup = the cups row a bracket match belongs to (NULL: any other match), slot = its match of the
 -- bracket (src/online/cup.ts), came = the seats that have said hello to the match server (1 the host, 2 the guest, bits),
--- written by the match server for a cup match only, so a walkover can tell who came.
+-- written by the match server: both for a cup match, so a walkover can tell who came, and the host's for any other, so an
+-- invite sent again after a lost answer (the host not in yet) is the same match.
 -- ranked 1 = made by the ranked queue (#256): its result is rated (ratings below).
 CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER, ranked INTEGER NOT NULL DEFAULT 0, cup TEXT, slot INTEGER, came INTEGER NOT NULL DEFAULT 0);
 -- If matches is made before #262 ships, its cup, slot and came columns come with:
