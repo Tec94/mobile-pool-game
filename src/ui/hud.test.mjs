@@ -144,8 +144,10 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 { // the result card names the side that lost the rack: the shooter, whoever reads it
   const you = ['You', 'Rookie'], eight = (turn, r, more) => judge(play8({ solids: 0, balls: [8], call: 0, turn, ...(turn && { solids: 1 }), ...more }), r), in8 = (pocket, ...pots) => rec(8, [[8, pocket], ...pots]);
   const early = turn => judge(play8({ solids: 0, turn }), rec(turn ? 9 : 1, [[8, 0]])), off = r => ({ ...r, off: [8] });
-  eq([early(0), early(1)].map(s => lostNote(s, you)), ['You lost the rack: the 8 went down early.', 'Rookie lost the rack: the 8 went down early.'], 'the 8 early, by the player and by the computer');
-  eq(lostNote(early(1), ['Ann', 'Bo $&']), 'Bo $& lost the rack: the 8 went down early.', 'pass and play and online: by name, as it is written');
+  eq([early(0), early(1)].map(s => lostNote(s, you)), ['You potted the 8 before your own balls.', 'Rookie potted the 8 before their own balls.'], 'the 8 early, by the player and by the computer: what happened, for a player who does not know the rule');
+  eq(lostNote(early(1), ['Ann', 'Bo $&']), 'Bo $& potted the 8 before their own balls.', 'pass and play and online: by name, as it is written');
+  const open8 = judge(play8(), rec(1, [[8, 1]])), foul8 = judge(play8({ solids: 0 }), rec(1, [[0, 2], [8, 1]])), both8 = judge(play8({ solids: 0, balls: [3, 8] }), rec(3, [[3, 1], [8, 2]]));
+  eq([open8, foul8, both8].map(s => lostNote(s, you)), ['You potted the 8 before your own balls.', 'You potted the 8 before your own balls.', 'You lost the rack: the 8 went down early.'], 'on an open table and on a foul too; with the last ball, none is left to name');
   for (const [r, more, why] of [[off(rec(8)), {}, 'the 8 left the table'], [in8(0, [0, 1]), {}, 'the 8 went down on a foul'], [in8(3), {}, 'the 8 went in a pocket that was not called'], [in8(0), { lit: [2, 3], bank: 1 }, 'the 8 went in without a bank']])
     eq([0, 1].map(p => lostNote(eight(p, r, more), you)), [`You lost the rack: ${why}.`, `Rookie lost the rack: ${why}.`], why);
   const over = (winner, note) => ({ ...play8(), phase: 'over', winner, note });

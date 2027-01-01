@@ -1,5 +1,6 @@
 // What the match HUD shows for a rules State: the two player plates, the 9-ball strip and the banner. Pure TS, so
 // src/ui/hud.test.mjs checks it; src/ui/MatchHud.tsx draws it.
+import { theirsLeft } from '../career/progress.ts';
 import { canCall, lowest, onEight, type State } from '../rules/rules.ts';
 import { SHOT_MS } from '../online/protocol.ts';
 
@@ -65,7 +66,10 @@ const whose = (s: State, names: readonly string[], novice?: boolean) => {
 };
 
 // The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
-export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
+// An 8 potted with own balls left says so: "early" tells a new player nothing. theirsLeft = the loser's, 7 on an open table.
+export const lostNote = (s: State, names: readonly string[]) => s.note
+  .replace(/^Lost the rack: the 8 went down (early|on a foul)\.$/, own => { const who = names[1 - s.winner]; return theirsLeft(s.solids, s.balls, 1 - s.winner) ? `${who} potted the 8 before ${who === 'You' ? 'your' : 'their'} own balls.` : own; })
+  .replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
   .replace(/^The ([89]) is down\.$/, (own, ball) => (names[s.winner] === 'You' ? own : `${names[s.winner]} potted the ${ball}.`)); // on a loss "The 8 is down." reads as the win does
 
 // The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card (a first Masters win of a day with a new level, a rank and three notes) is 767 pt at 360 wide, and 830 at text size 1.3 (fs). Every other card keeps what it had.
