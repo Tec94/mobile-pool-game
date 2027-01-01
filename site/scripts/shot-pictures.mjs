@@ -15,7 +15,7 @@ for (const s of SHOTS) {
   const left = keep((RAIL + cx) * px, W, TW * px), top = keep((TH - RAIL - cy) * px, H, TH * px);
   await page.goto(`${at}/shot/${s.id}`, { waitUntil: 'networkidle' });
   await page.addStyleTag({ content: `body > *, .wrap > :not(.rig) { display: none !important; } main.wrap { display: block !important; position: fixed; inset: 0; width: auto; padding: 0 !important; overflow: hidden; background: #0E1B19; } .shot .rig { position: absolute; width: ${TW * px}px; left: ${left}px; top: ${top}px; }` });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1900);
   await page.screenshot({ path: fileURLToPath(new URL(`../public/shot/${s.id}.jpg`, import.meta.url)), type: 'jpeg', quality: 88 });
 }
 await browser.close();

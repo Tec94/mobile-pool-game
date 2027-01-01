@@ -161,11 +161,11 @@ export function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres th
     ctx.globalAlpha = 1;
   }
 
-  // v = { B, ids, look, guide, cue, puff: { x, y, age }, ring: HOLES index, gold, mark: index of a ball to ring in gold, in white, trail: where a ball ran, fade }
+  // v = { B, ids, look, guide, cue, puff: { x, y, age }, ring: HOLES index, gold, mark: index of a ball to ring in gold, in white, trail: [index of a ball, the points it ran through], fade }
   function draw(v) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, top.width, top.height);
     top.style.opacity = v.fade ?? 1;
-    if (v.trail?.length > 1) { ctx.globalAlpha = 0.5; ctx.strokeStyle = C.gold; ctx.lineWidth = 1.5; ctx.setLineDash([2, 5]); ctx.beginPath(); for (const [x, y] of v.trail) ctx.lineTo(X(x), Y(y)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+    if (v.trail?.[1].length > 1) { ctx.globalAlpha = 0.5; ctx.strokeStyle = v.trail[0] ? C.gold : C.chalk; ctx.lineWidth = 1.5; ctx.setLineDash([2, 5]); ctx.beginPath(); for (const [x, y] of v.trail[1]) ctx.lineTo(X(x), Y(y)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
     if (v.guide) drawAim(v.guide);
     drawBalls(v);
     // the rings over the balls: a ball that rolls past a ringed one goes under its ring, and does not seem to touch it

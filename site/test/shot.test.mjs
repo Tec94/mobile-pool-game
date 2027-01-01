@@ -17,8 +17,8 @@ const play = (l, off = 0) => {
 };
 const at = (path, init, env = {}) => worker.fetch(new Request(`https://runout.win${path}`, init), { ASSETS: { fetch: () => new Response('no page', { status: 404 }) }, ...env });
 
-for (const l of SHOTS) test(`${l.name} is made by its ref and by an aim half a degree off it, and not by the aim the page opens on`, () => {
-  assert.deepEqual([play(l), play(l, -0.5), play(l, 0.5), play(l, l.start)].map(v => v.ok), [true, true, true, false]);
+for (const l of SHOTS) test(`${l.name} is made by its ref and by an aim 0.9 degrees off it, and not by the aim the page opens on`, () => {
+  assert.deepEqual([play(l), play(l, -0.9), play(l, 0.9), play(l, l.start)].map(v => v.ok), [true, true, true, false]);
 });
 test('Round the 3 and Jump the 3 need the raised cue', () => {
   for (const id of ['jump', 'masse']) { const l = SHOTS.find(s => s.id === id); assert.equal(play({ ...l, ref: { ...l.ref, tip: { x: 0, y: 0, elev: 0 } } }).ok, false); }
@@ -37,7 +37,7 @@ test('a made shot is sent with its tries, which the page it opens reads back', a
 });
 test('a miss says why in the heading, in the two lines kept for it', () => {
   const said = (id, off) => { const l = SHOTS.find(s => s.id === id), v = play(l, off); return v.ok ? 'made' : why(l, v.say, v.rec, v.moved); };
-  assert.equal(said('kick', -9), 'The cue ball hit the 2 first.'); assert.equal(said('masse', -12), 'The cue ball hit the 3 first.');
+  assert.equal(said('kick', -6), 'The cue ball hit the 2 first.'); assert.equal(said('masse', -12), 'The cue ball hit the 3 first.');
   for (const l of SHOTS) for (let off = -60; off <= 60; off += 3) { const say = said(l.id, off); assert.ok(say.length <= 32, `${l.id} ${off}: ${say}`); }
 });
 test('a ball met from behind, off a cushion, is a miss of the ball to pot; a 9 that never moved was missed', () => {
@@ -46,7 +46,7 @@ test('a ball met from behind, off a cushion, is a miss of the ball to pot; a 9 t
   assert.equal(why(nine, 'The 9 missed the pocket. x', { first: 1, pots: [] }, false), 'The 1 missed the 9.'); assert.equal(why(nine, 'The 9 missed the pocket. x', { first: 1, pots: [] }, true), 'The 9 missed the pocket.');
 });
 test('a made shot beats the tries it was sent with, when it took fewer', () => {
-  assert.deepEqual([made(2, 3), made(3, 3), made(1, NaN)], ['Made in 2 tries. You beat 3.', 'Made in 3 tries.', 'Made first try.']);
+  assert.deepEqual([made(2, 3), made(3, 3), made(4, 3), made(1, NaN)], ['Made in 2 tries. You beat 3.', 'Made in 3 tries. A tie.', 'Made in 4 tries.', 'Made first try.']);
 });
 test('a shot page runs no script but the site\'s own and the visit counter', async () => {
   assert.match((await at('/shot/bank')).headers.get('content-security-policy'), /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
