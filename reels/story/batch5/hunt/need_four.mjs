@@ -1,0 +1,19 @@
+// His 8 rattles and hangs; you pot two, thread the third into the same pocket past it, then take the 8. node need_four.mjs [seed] [secs]
+import { start, go, only, gap, sure, pot, inside, dist, r4, HOLES, R, D } from './chained.mjs';
+const { U, rnd, late } = start(), N = [0, 0, 0, 0, 0], ids = [11, 13, 14];
+const near = (c, id, b, prev) => { for (let i = 0; i < 40 && !late(); i++) { const t = U(0, 2 * Math.PI), d = U(0.25, 0.7), o = [c[0] + d * Math.cos(t), c[1] + d * Math.sin(t)].map(r4), k = (rnd() * 6) | 0, p = pot(c, o, k); if (!inside(o) || p.cut > 35 || p.d > 0.9 || p.d < 0.2 || prev.some((r) => gap(r, o) < 0.07)) continue;
+  const s = { aim: p.aim, power: r4(U(0.25, 0.5)), tip: [0, [0, 0.2, -0.2][rnd() * 3 | 0]] }, bb = { ...b, [id]: o }, r = go(bb, s); if (only(r, id, k) && !r.moved.has(8) && r.t < 4.5 && r.next[0]) return { o, s, r, k }; } };
+// strokes from hangs.mjs that leave the 8 in corner 3 with room for a ball beside it
+const HANG = [{ c: [1.0267, 0.8916], o: [1.8145, 0.9221], s: { aim: 0.9833, power: 0.4266 } }, { c: [0.9224, 0.8106], o: [1.6205, 0.9047], s: { aim: 6.5443, power: 0.5817 } }, { c: [1.3406, 0.2491], o: [1.8458, 0.6478], s: { aim: 37.3486, power: 0.6195 } }].map((x) => { const k = 3, h = HOLES[k], r = go({ 0: x.c, 8: x.o }, x.s), e = r.next[8], lines = [];
+  for (let t = 200; t <= 250; t += 3) { const q = [h[0] + 0.4 * Math.cos(t * D), h[1] + 0.4 * Math.sin(t * D)], a0 = Math.atan2(h[1] - q[1], h[0] - q[0]) / D; for (let a = -6; a <= 6; a += 0.3) { const y = go({ 0: q, 8: e }, { aim: a0 + a, power: 0.3 }), z = go({ 0: q, 8: e }, { aim: a0 + a + 0.15, power: 0.3 }); if (y.scratch && !y.moved.has(8) && z.scratch && !z.moved.has(8)) lines.push([q, a0 + a]); } } console.error(e, lines.length); return { ...x, k, r, e, lines }; }).filter((x) => x.lines.length);
+const thread = (c, b, g, prev) => { for (let i = 0; i < 300 && !late(); i++) { const [q, a] = g.lines[rnd() * g.lines.length | 0], v = U(-0.1, 0.6), u = [Math.cos(a * D), Math.sin(a * D)], o = [q[0] - u[0] * v, q[1] - u[1] * v].map(r4), H = [o[0] + u[0], o[1] + u[1]], p = pot(c, o, g.k, H), l = dist(c, o);
+  if (!inside(o) || p.cut > 40 || l < 0.25 || l > 0.8 || prev.some((r) => gap(r, o) < 0.07)) continue; N[3]++;
+  const bb = { ...b, [ids[2]]: o }, hit = []; for (let da = -0.6; da <= 0.6; da += 0.1) { const s = { aim: r4(p.aim + da), power: 0.38 }, r = go(bb, s); if (only(r, ids[2], g.k) && !r.moved.has(8) && r.next[0]) hit.push({ s, r }); } if (hit.length < 2) continue; const m = hit[hit.length >> 1]; return { o, s: m.s, r: m.r, n: hit.length, clear: r4(Math.min(...m.r.paths[m.r.ids.indexOf(ids[2])].map((q) => dist(q.slice(1), g.e))) - 2 * R) }; } };
+const out = [];
+while (!late()) {
+  const g = HANG[rnd() * HANG.length | 0], { k, e, r: r1, s: s1, c, o: o8 } = g; N[0]++;
+  for (let q = 0; q < 6 && !late(); q++) { const a = near(r1.next[0], ids[0], r1.next, [r1]); if (!a) continue; N[1]++; const b = near(a.r.next[0], ids[1], a.r.next, [r1, a.r]); if (!b) continue; N[2]++;
+    const t = thread(b.r.next[0], b.r.next, g, [r1, a.r, b.r]); if (!t) continue; N[4]++;
+    const c5 = t.r.next[0], q8 = pot(c5, e, k); let win; for (let da = -3; da <= 3; da += 0.2) for (const power of [0.25, 0.35]) { const s = { aim: r4(q8.aim + da), power }, r = go(t.r.next, s); if (only(r, 8, k)) win ??= { s, t: r.pots[0].t }; } if (!win) continue;
+    out.push({ k, e, lip: r4(dist(e, HOLES[k])), clear: t.clear, n: t.n, sure: sure({ ...b.r.next, [ids[2]]: t.o }, t.s, (r) => only(r, ids[2], k) && !r.moved.has(8), 0.1), balls: { 0: c, 8: o8, [ids[0]]: a.o, [ids[1]]: b.o, [ids[2]]: t.o }, s: [s1, a.s, b.s, t.s, win.s], rest: [r1.t, a.r.t, b.r.t, t.r.t] }); } }
+out.sort((a, b) => b.sure - a.sure); for (const x of out.slice(0, 6)) console.log(JSON.stringify(x)); console.error(N, out.length);
