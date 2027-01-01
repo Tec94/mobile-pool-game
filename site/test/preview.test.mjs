@@ -1,0 +1,27 @@
+// What a chat app reads when someone pastes a runout.win link: the tags in the HTML, no script run and no refresh followed
+// (Apple TN3156, Meta's and Discord's link preview docs, read 2027-01-01).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import worker from '../worker.js';
+
+const at = f => new URL(`../public/${f}`, import.meta.url);
+const meta = html => Object.fromEntries([...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)">/g)].map(m => [m[1], m[2]]));
+const size = f => { const b = readFileSync(at(f)); return [b.readUInt32BE(16), b.readUInt32BE(20)].map(String); };
+const link = async path => (await worker.fetch(new Request(`https://runout.win${path}`), {})).text();
+const PAGES = {
+  '/': () => readFileSync(at('index.html'), 'utf8'),
+  '/play/': () => readFileSync(new URL('../../demo/index.html', import.meta.url), 'utf8'),
+  '/f/AB12CD34': () => link('/f/AB12CD34'), '/t/0123456789AB': () => link('/t/0123456789AB'), '/t': () => link('/t'),
+  ...Object.fromEntries(readdirSync(at('learn')).filter(f => f.endsWith('.html')).map(f => [`/learn/${f === 'index.html' ? '' : f.slice(0, -5)}`, () => readFileSync(at(`learn/${f}`), 'utf8')])),
+};
+
+for (const [path, html] of Object.entries(PAGES)) test(`${path} has a whole link preview`, async () => {
+  const page = await html(), m = meta(page), file = m['og:image']?.match(/^https:\/\/runout\.win\/(.+\.png)$/)?.[1];
+  assert.ok(m['og:title'], 'a title'); assert.ok(m['og:description'], 'a description');
+  assert.equal(m['og:url'], `https://runout.win${path}`); assert.match(m['og:type'], /^(website|article)$/); assert.equal(m['og:site_name'], 'Runout');
+  assert.ok(file, 'a picture'); assert.ok(m['og:image:alt'], 'the picture in words');
+  assert.deepEqual([m['og:image:width'], m['og:image:height']], size(file), 'the size of the picture itself');
+  assert.ok(readFileSync(at(file)).length < 600e3, 'under 600 KB: WhatsApp drops a bigger one');
+  assert.equal(m['twitter:card'], 'summary_large_image'); assert.match(page, /<link rel="apple-touch-icon" href="\/icon\.png">/);
+});

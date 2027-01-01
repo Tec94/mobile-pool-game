@@ -1882,8 +1882,9 @@ const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], 
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
 // run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
-const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Play pool with me online.`, `/play/?f=${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
-const onward = (title, about, to, key, more = '') => new Response(`<!doctype html>
+const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Play pool with me online.`, `/play/?f=${code}`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
+// A chat app builds its preview from these tags alone: it runs no script and follows no refresh.
+const onward = (title, about, to, path, key, more = '') => new Response(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1892,8 +1893,16 @@ const onward = (title, about, to, key, more = '') => new Response(`<!doctype htm
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${about}">
 <meta property="og:image" content="https://runout.win/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Runout page: the words Real pool. Free to play. over a pool table after the break, with a Play free now button and the App Store badge.">
+<meta property="og:url" content="https://runout.win${path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Runout">
+<meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0; url=${to}">
 <link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="doc">
@@ -1906,7 +1915,7 @@ ${more}<p><a href="${to}">${key}</a></p>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
 // runout.win/t/<id>: the link of a table on the Workshop's Shelf; /t alone (new) is the staff's newest, for a reel. As
 // friendPage: no database read, so a table taken off leaves nothing behind in a preview.
-const tablePage = t => onward('A pool table on Runout', 'A table someone built. Can you clear it?', `/play/?t=${t}`, 'Play this table');
+const tablePage = t => onward('A pool table on Runout', 'A table someone built. Can you clear it?', `/play/?t=${t}`, t === 'new' ? '/t' : `/t/${t}`, 'Play this table');
 const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/gift': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'],
   ...Object.fromEntries(['/api/tables', '/api/table', '/api/table/post', '/api/table/report', '/api/table/remove', '/api/table/judge'].map(p => [p, ['POST']])) };
 
