@@ -4,6 +4,7 @@
 // animates or scrolls. Every size comes from the caller and useFrame().
 import { type ReactNode, type Ref, useLayoutEffect, useRef, useState } from 'react';
 import { type HostInstance, StyleSheet, View } from 'react-native';
+import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { chapterStars, heroOf, idOf, loanOf, payable, sheetOf } from '../../career/progress';
 import { foesOf } from '../../career/racks';
@@ -21,7 +22,7 @@ import type { Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
 import { type Action, Cta, useFrame } from '../shell';
 import { room as roomOf } from '../stage'; // roomOf: the local room is the middle's
-import { BossCard, DONE, Drops, dropsSaid, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
+import { BossCard, DONE, Drops, dropsSaid, FoeRow, firstOf, FromTable, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
 import { Chip, Slab, Txt } from '../slab';
 
 
@@ -72,7 +73,8 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // A run's rule line comes first: where it would be cut (about 6.6 pt a letter at 13 pt), its chips give it their row.
   const cpl = (mid.w - (pic >= 70 ? pic + 8 : 0)) / (6.6 * fs), runChips = !!rp && !loan && (def?.line.length ?? 0) <= ruleN * cpl, runN = runChips || loan ? ruleN : Math.max(ruleN + 1, Math.floor(0.56 * pic / (17 * fs))); // as many lines as the table beside it is tall
   const stars = def && lines && <StarLines goals={def.goals} bits={bits} row={18} />;
-  const table = !rp && pic >= 90 && <View style={{ alignItems: 'center' }}><MiniTable width={pic} {...rackOf(mp?.game ?? 8)} /></View>;
+  const from = fromOf(mp?.sheet); // a match's set start (First Rack): its table, as the Career screen shows it
+  const table = !rp && pic >= 90 && <View style={{ alignItems: 'center' }}>{from ? <FromTable t={from} w={pic} /> : <MiniTable width={pic} {...rackOf(mp?.game ?? 8)} />}</View>;
   // Nothing in the middle until its room is measured: a cue on loan's art needs a width (Skia makes no surface of 0 pt).
   const middle = !mid.w ? null : !def ? <Txt style={styles.body}>This stage is not in this build yet.</Txt>
     : rp ? <>
