@@ -38,7 +38,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   const [now, setNow] = useState(() => new Date()), today = dayKey(now);
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []); // the Daily Case's countdown, and the day it runs to
   const p = profile(), s = stash(), you = playerBand(p), level = levelOf(p.xp).level, day = daily(s, today);
-  const [card, setCard] = useState<Card>(() => (day === 'ready' ? 'daily' : 'soft')), [odds, setOdds] = useState(false), [failed, setFailed] = useState(false);
+  const [card, setCard] = useState<Card>(() => (day === 'ready' || p.coins < CASES.soft.price.coins! ? 'daily' : 'soft')), [odds, setOdds] = useState(false), [failed, setFailed] = useState(false);
   const priceOf = (c: Card) => { const pr = CASES[c === 'daily' ? 'soft' : c].price; return pr.coins !== undefined ? { n: pr.coins, unit: 'coins' as const, have: p.coins } : { n: pr.diamonds!, unit: 'diamonds' as const, have: s.diamonds }; };
   const left = untilTomorrow(now), [dayChip, daySaid] = day === 'ready' ? ['Free', 'free'] : day === 'play' ? ['1 match', 'a finished match gives it'] : [left, `the next one in ${left}`]; // the Daily card's chip, and as said
   // The one key: what it does, or why it cannot be pressed (shop.ts offer).
