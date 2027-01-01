@@ -2,11 +2,19 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-220 fixes. 196 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+<<<<<<< HEAD
+221 fixes. 197 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (40): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (141): the code has moved on, so the same rule was broken again by hand.
+- **M** (142): the code has moved on, so the same rule was broken again by hand.
+=======
+221 fixes. 197 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+
+- **R** (40): the whole fix commit taken out.
+- **r** (15): the parts of the fix that still fit today's code taken out.
+- **M** (142): the code has moved on, so the same rule was broken again by hand.
+>>>>>>> origin/dev
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -22,6 +30,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | The newest aim guide shows; a failure never stops the pacer | `shot/pacer` | M a10b884 2ad22bd |
 | A worklet runs from its code alone: no default parameter names something from outside it | `ui/worklets` | R 53fef98 |
 | Sound starts once a burst | `sound/play` | R e6c7999; M 008c64f |
+| An iOS audio interruption (a call, an alarm) cannot freeze the match, and the sound comes back within a minute of its end | `sound/play` | M d037499 |
 | A cue trick acts, and only where it should | `progress/tricks.prop`, `physics/engine` | r 99131f5; M 948cf6b |
 | **Rules of play** | | |
 | Every ruling, in every state | `rules/rules.prop` (every state), `rules/rules` | r 06cf19f; M 49c7b75 b63b39e |
