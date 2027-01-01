@@ -45,6 +45,7 @@ jobs:
             xcrun simctl shutdown "$u"
           done | tee out/proof.txt
           sleep 8; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true; ls out
+          for p in out/*.png; do sips -Z 420 -s format jpeg -s formatOptions 45 "$p" --out small.jpg > /dev/null 2>&1 && echo "PIC $(basename "$p") $(base64 -i small.jpg | tr -d '\n')"; done
           f=$(ls out/*.ips 2>/dev/null | head -1); [ -z "$f" ] || head -c 7000 "$f"
       - uses: actions/upload-artifact@v4
         if: always()
