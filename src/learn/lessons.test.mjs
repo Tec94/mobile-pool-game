@@ -7,12 +7,13 @@ import { cushions } from '../render/table.ts';
 import { guidedLine, LESSONS, lessonTable, litCushions, newLessonRec, noteLesson, readDone, setsSpin, soloTable, verdict } from './lessons.ts';
 import { VARIANTS } from './variants.ts';
 import { nose } from '../rules/rules.ts';
+import { nudge } from '../shot/aim.ts';
 
-const play = (l, ang, power, tip) => {
+const play = (l, ang, power, tip, land) => {
   const { B, ids } = lessonTable(l), r = newLessonRec(), ev = [], sh = { ang, speed: power * CUE.maxSpeed, ...shotTip(tip) };
   strike(B[0], sh);
   for (let i = 0; i < 40000; i++) { ev.length = 0; const mv = step(B, ev); noteLesson(r, ev, B, ids); if (!mv) break; }
-  return verdict(l, r, B[0], sh);
+  return verdict(l, r, B[0], sh, land);
 };
 const at = id => LESSONS.find(l => l.id === id);
 
@@ -81,6 +82,22 @@ assert.match(play(at('safety'), at('safety').ref.ang, 0.02, { x: 0, y: 0, elev: 
   }
   assert(told > 300, `the sweep has misses that say what to change (${told})`);
   assert.deepStrictEqual(wrong, [], `${wrong.length} of ${told} misses point the wrong way`);
+}
+{ // A pocket miss at about the right power says the side and the size, in the words of the fine-aim bar: a turn that
+  // way brings the aim nearer to the reference (the bar's right, or down in landscape, is a smaller angle: aim.ts nudge).
+  let n = 0;
+  for (const l of LESSONS.filter(l => l.goal.pot)) for (const t of [l, ...VARIANTS[l.id].map(v => ({ ...l, ...v }))]) for (const d of [-0.03, -0.012, 0.012, 0.03]) {
+    const say = (p = 0, land = false, turn = 0) => play(t, t.ref.ang + d + turn, t.ref.power + p, t.ref.tip, land).say, s = say();
+    if (!/wide/.test(s)) { assert.doesNotMatch(s, /missed the pocket/, `${l.id} ${d}: ${s}`); continue; } // it hit another ball first, or went in
+    n++;
+    assert.match(s, Math.abs(d) < 0.02 ? /^The \d went just wide\. Slide the fine-aim bar a touch (left|right)\.$/ : /^The \d went well wide\. Slide the fine-aim bar (left|right)\.$/, `${l.id} ${d}`);
+    const side = s.endsWith('right.') ? 1 : -1;
+    assert(Math.abs(nudge(d, side)) < Math.abs(d), `${l.id} ${d}: ${s}`);
+    assert(say(0, true).endsWith(side > 0 ? 'down.' : 'up.'), `${l.id} ${d}: landscape, where the bar stands up`);
+    assert(say(0, false, 2 * Math.PI) === s, 'an aim turned all the way round says the same');
+    assert.doesNotMatch(say(0.3), /wide/, `${l.id} ${d}: the power far off says nothing of the side`);
+  }
+  assert(n > 60, `pocket misses to check (${n})`);
 }
 // A spin lesson struck at centre ball: the card says so before anything else, and where to hit.
 for (const [id, where] of [['follow', 'high'], ['draw', 'low'], ['stun', 'low'], ['side', 'on the right'], ['position', 'low']]) {

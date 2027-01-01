@@ -497,7 +497,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     return () => clearTimeout(id);
   }, [stage, said, paused]);
   ended.current = r => {
-    const v = verdict(at.current!, r, table.current.B[0], last.current ?? undefined), { stage: st, run: k } = les.current;
+    const v = verdict(at.current!, r, table.current.B[0], last.current ?? undefined, view.land), { stage: st, run: k } = les.current;
     if (st !== 'watch') feel(() => Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning));
     let out: Said = { title: v.ok ? 'Nice' : 'Not this time', say: v.say, ok: v.ok };
     if (S) { // a miss is one more try; a clear says its stars, its pay, the level and the star still to get

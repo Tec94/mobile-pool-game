@@ -5,6 +5,7 @@
 import { type Ball, CUE, type Ev, type Shot, step, strike } from '../physics/engine.ts';
 import { ENDS, newRec, type Rec, record } from '../rules/rules.ts';
 import { shotTip, type Tip } from '../render/tip.ts';
+import { wrap } from '../shot/aim.ts';
 import { VARIANTS } from './variants.ts';
 
 export interface Goal {
@@ -122,15 +123,25 @@ export function litCushions(l: Lesson): number[] | null {
 // What to change, read off the reference shot, which passes: toward it is never the wrong way. '' = so close to it that
 // nothing is sure.
 const PW = 0.03; // the power about the reference that every lesson passes at (lessons.test.mjs)
-function fix({ ref: { power, tip } }: Lesson, sh?: Shot) {
+const off = ({ ref: { power, tip } }: Lesson, sh: Shot) => ({ p: sh.speed / CUE.maxSpeed - power, x: sh.a / CUE.tipLimit - tip.x, y: sh.b / CUE.tipLimit - tip.y });
+function fix(l: Lesson, sh?: Shot) {
   if (!sh) return '';
-  const p = sh.speed / CUE.maxSpeed - power, x = sh.a / CUE.tipLimit - tip.x, y = sh.b / CUE.tipLimit - tip.y;
+  const { p, x, y } = off(l, sh);
   const to = [y > 0.1 ? 'lower' : y < -0.1 ? 'higher' : '', x > 0.1 ? 'further left' : x < -0.1 ? 'further right' : '', Math.abs(p) > PW && `${Math.abs(p) < 0.12 ? 'a little ' : ''}${p > 0 ? 'softer' : 'harder'}`].filter(Boolean);
   return to.length ? `Hit ${to.join(' and ')}.` : '';
 }
 
-// Did the shot pass, and if not, what to change. cue = the cue ball at rest; sh = the stroke, where the words matter.
-export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: boolean; say: string } {
+// A pocket miss at about the right power and spin: the side and the size, in the words of the fine-aim bar, which stands
+// up in landscape (its right, or down, is a smaller angle: src/shot/aim.ts). null = the aim is not what was wrong.
+function wide(l: Lesson, sh: Shot, land: boolean) {
+  const { p, x, y } = off(l, sh), d = wrap(sh.ang - l.ref.ang), far = Math.abs(d) > 0.0175; // 1 degree: 15 px of the bar
+  if (Math.abs(p) > 0.1 || Math.abs(x) > 0.15 || Math.abs(y) > 0.15 || Math.abs(d) < 0.001) return null;
+  return [`The ${l.goal.pot} went ${far ? 'well' : 'just'} wide.`, `Slide the fine-aim bar ${far ? '' : 'a touch '}${d > 0 ? (land ? 'down' : 'right') : land ? 'up' : 'left'}.`] as const;
+}
+
+// Did the shot pass, and if not, what to change. cue = the cue ball at rest; sh = the stroke, where the words matter;
+// land = the phone is on its side.
+export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot, land = false): { ok: boolean; say: string } {
   const g = l.goal, want = g.first ?? g.pot ?? -1, no = (say: string) => ({ ok: false, say });
   // a spin lesson struck at centre ball: that comes before any other advice. A scenario is a puzzle, and keeps its spin to itself.
   const t = l.ref.tip, flat = !!sh && !sh.a && !sh.b && setsSpin(l) && !('pack' in l);
@@ -141,7 +152,7 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: bo
   if (r.first !== want) return no(`The cue ball hit the ${r.first} first. ${l.how}`);
   if (g.pot !== undefined) {
     const p = r.pots.find(q => q.id === g.pot);
-    if (!p) return bad(`The ${g.pot} missed the pocket.`, 'Watch where the guide sends it.');
+    if (!p) { const [what, to] = (sh && wide(l, sh, land)) || [`The ${g.pot} missed the pocket.`, 'Watch where the guide sends it.']; return bad(what, to); }
     if (g.pocket !== undefined && p.pocket !== g.pocket) return no(`The ${g.pot} went in the wrong pocket. Aim for the marked one.`);
     const lit = litCushions(l);
     if (lit && !r.cush.some(([id, k]) => id === g.pot && lit.includes(k))) return no('Bank it off a lit cushion.');
@@ -153,7 +164,7 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: bo
     // Squared lengths, no square root: the board replay (src/online/clear.ts) judges with this, and uses only exact maths.
     const [zx, zy, zr] = g.zone, [hx, hy] = r.hit ?? l.cue, ux = zx - hx, uy = zy - hy, dx = cue.x - zx, dy = cue.y - zy;
     const back = (cue.x - hx) * ux + (cue.y - hy) * uy < 0; // on a shot too hard it came back off a cushion
-    const past = r.far >= ux * ux + uy * uy, p = sh ? sh.speed / CUE.maxSpeed - l.ref.power : 0;
+    const past = r.far >= ux * ux + uy * uy, p = sh ? off(l, sh).p : 0;
     if (dx * dx + dy * dy > zr * zr) return back && p <= PW ? bad('The cue ball went the wrong way.', fix(l, sh) || l.how)
       // "short" on a shot too hard, or "past" on one too soft, would say the opposite of what to change
       : bad(`The cue ball ${(past ? p < -PW : p > PW) ? 'missed' : past ? 'ran past' : 'stopped short of'} the ring.`, fix(l, sh));
