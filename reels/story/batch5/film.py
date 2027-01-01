@@ -1,7 +1,7 @@
 """Batch 5's reel builder: no voice. Real app takes, a camera, ball paths, big words, the app's own table sounds and a beat made of them.
 A reel is one file, r/<stem>.py, with a dict R (README.md says what goes in it).
 python -m reels.story.batch5.film <stem> [takes|draft|final|sheet|cover]   takes: film what changed. draft: half size, fast. final: full size + cover + checks."""
-import concurrent.futures as cf, hashlib, importlib, json, os, re, subprocess, sys
+import concurrent.futures as cf, contextlib, fcntl, hashlib, importlib, json, os, re, subprocess, sys, time
 import cv2, numpy as np
 from PIL import Image, ImageDraw
 from reels.kit import sound as snd
@@ -20,6 +20,20 @@ BASE = dict(game=8, hires=True, guide=True, pre=1.0, pull_s=0.5, post=0.6, max=1
 BANNED = r'\bfree\b|\$|£|€|\bprice|download|comment (a|b|c|yes|map)\b'
 
 
+@contextlib.contextmanager
+def slot(kind, n):
+    """one of n places on this machine: several reels are made side by side, the film camera and the renderer are shared"""
+    while True:
+        for i in range(n):
+            f = open(f'/tmp/b5-{kind}-{i}', 'w')
+            try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError: f.close(); continue
+            try: yield
+            finally: f.close()
+            return
+        time.sleep(0.5)
+
+
 # ---------------------------------------------------------------- takes
 def capture(stem, name, spec):
     """films a take unless this very spec is filmed already; then its engine paths"""
@@ -28,7 +42,7 @@ def capture(stem, name, spec):
     if os.path.exists(kp) and open(kp).read() == key and os.path.exists(b + '.mp4'): return name, 'kept'
     json.dump(s, open(b + '.spec.json', 'w'))
     for go in range(2):
-        r = subprocess.run(['node', 'reels/tools/capture.mjs', b + '.spec.json', b], cwd=REPO, capture_output=True, text=True, timeout=560)
+        with slot('cap', 5): r = subprocess.run(['node', 'reels/tools/capture.mjs', b + '.spec.json', b], cwd=REPO, capture_output=True, text=True, timeout=560)
         if r.returncode == 0: break
     if r.returncode or 'MISMATCH' in r.stdout: raise RuntimeError(f'{name}: {r.stdout[-400:]} {r.stderr[-600:]}')
     subprocess.run(['node', 'reels/tools/sweep.mjs', 'paths', b + '.spec.json', '--take', b + '.json', '--json', b + '.paths.json'], cwd=REPO, capture_output=True, check=True)
@@ -241,7 +255,9 @@ def build(R, half=False, line=None):
         while len(pid) >= int(os.environ.get('JOBS', 3)): _wait(pid)
         p = os.fork()
         if not p:
-            try: S[i].render(cl[i], half); os._exit(0)
+            try:
+                with slot('draw', 5): S[i].render(cl[i], half)
+                os._exit(0)
             except BaseException as e: print('shot', i, repr(e), flush=True); import traceback; traceback.print_exc(); os._exit(1)
         pid.append(p)
     while pid: _wait(pid)
