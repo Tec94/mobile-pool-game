@@ -72,7 +72,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 [data-os=ios] .web { display: flex; }
 
 /* The form: one field under the other. A field in use gets a blue bar under it. */
-.join { display: flex; flex-direction: column; gap: 10px; }
+.join { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: calc(100svh - 216px); } /* from #join: the whole form at the foot of the screen, under the table */
 .join label { display: flex; flex-direction: column; gap: 6px; }
 .join label span { display: flex; justify-content: space-between; font: 700 13px/1.1 var(--ui); }
 .join label i { font-style: normal; font-weight: 500; color: #B4C4BF; }
