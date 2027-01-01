@@ -455,7 +455,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   }, keepClock);
   useEffect(() => { if (paused && aimClock.current) keepClock(); }, [paused]);
   // No Skip of the AI's turn in quick match (#316): the wait for the AI to finish is what makes a thrown rack cost time. #323's Skip is Career's only.
-  const { thinking, chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
+  const { chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
   useEffect(() => { if (rules.turn !== 1 || rules.phase === 'over') setSkip(false); }, [rules]);
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };
@@ -589,7 +589,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // it, and the Chat button does nothing under them, so it never opens later on its own.
   const noTalk = card && (paused || !(over || cut));
   useEffect(() => { if (noTalk) setTalk(false); }, [noTalk]);
-  const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : thinking ? `${names[1]} is thinking…` : '') : undefined;
+  const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : `${names[1]} to play`) : undefined;
   // A ranked match that will not count, or a ranked match's rematch (#256): said on the banner until the first shot.
   const tag = net && (net.net.rated === false ? 'Unrated today.' : again ? 'Unrated rematch.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,

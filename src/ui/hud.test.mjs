@@ -71,8 +71,8 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 { // banner
   const foul = judge(play8({ balls: [1, 2, 3, 9, 10, 8] }), rec(1, [], { railAfter: false }));
   eq(banner(foul, false), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'Ball in hand: drag the cue ball.' }, 'a foul is red and ball in hand stays as the hint');
-  eq(banner(foul, false, 'Rookie is thinking…'), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'Rookie is thinking…' }, 'the AI thinks: its wait replaces the hint, the ruling stays');
-  eq(banner({ ...foul, hand: 'any' }, false, '').hint, '', 'the AI\'s turn, not thinking: no hint for the human');
+  eq(banner(foul, false, 'Rookie to play'), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'Rookie to play' }, 'the AI plays: its wait replaces the hint, the ruling stays');
+  eq(banner({ ...foul, hand: 'any' }, false, '').hint, '', 'the player\'s stroke rolls: no hint for the human');
   eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x'), { note: 'Foul: no ball reached a cushion after the hit.', foul: true, hint: 'x' }, 'and shows over a decision the AI makes, the ruling still on (a time out on the break, #328)');
   eq(banner(newGame(8), false).hint, 'Ball in hand behind the line: drag the cue ball.', 'the break: in hand behind the head string');
   eq(banner(newGame(8), false, FIRST_SHOT).hint, 'Drag to aim. Pull the cue down, let go to shoot.', 'a new player\'s first stroke: the shot itself, in place of ball in hand');
@@ -100,7 +100,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner(miss, false, '', false, '', true), { note: 'No pot.', foul: false, hint: '' }, 'their own stroke rolls: the same note, so the banner does not pop it again');
   eq(banner(miss, false, undefined, false, '', false, true).note, 'No pot.', 'a match resumed on their turn');
   eq(banner(miss, false, FIRST_SHOT, false, '', true), { note: 'No pot.', foul: false, hint: FIRST_SHOT, turn: 'Your turn.' }, 'a new player too');
-  eq(banner(judge(play8(), rec(1)), false, 'Rookie is thinking…'), { note: 'No pot: the turn passes.', foul: false, hint: 'Rookie is thinking…' }, 'the player missed: why the turn passed');
+  eq(banner(judge(play8(), rec(1)), false, 'Rookie to play'), { note: 'No pot: the turn passes.', foul: false, hint: 'Rookie to play' }, 'the player missed: why the turn passed');
   eq(banner({ ...miss, choice: [{ label: 'Shoot' }] }, false, undefined, false, '', true), { note: '', foul: false, hint: '' }, 'a decision card says it');
   const potted = judge(play8({ solids: 0 }), rec(1, [[1, 0]])), say = (s, mine = true, cheer = true) => banner(s, false, undefined, false, '', false, mine, [], true, cheer).note;
   eq([say(potted), say(potted, true, false), say(potted, false), say(miss), say(newGame(8)), say(judge({ ...newGame(8), callAll: false }, rec(1, [[1, 0]])))], ['Potted. Shoot again.', '', '', 'No pot.', '', 'Potted. Shoot again.'], 'a new player\'s pot, the break\'s too: theirs only, and never over a ruling or before the break');

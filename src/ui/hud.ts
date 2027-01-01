@@ -80,7 +80,7 @@ export const dayRoom = (m: { tour: boolean; stage: boolean; won: boolean }, widt
 
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
-// other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT or AIM_LINE: it takes the place of the hint, even over
+// other side is doing ("Benji to play", for its whole turn), '' while the player's own shot rolls, or FIRST_SHOT or AIM_LINE: it takes the place of the hint, even over
 // a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
 // does not say that it passed, before, during and after their stroke. names = the players: after a foul the note says that the cue ball is theirs, unless it says more already (at 320 wide a third sentence is cut). cheer = a
