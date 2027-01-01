@@ -1883,7 +1883,7 @@ const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], 
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
 // run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
-const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Play pool with me online.`, `/play/?f=${code}`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
+const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Add me, and we can play pool online.`, `/play/?f=${code}`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
 // A chat app builds its preview from these tags alone: it runs no script and follows no refresh. ref=share counts the visits
 // these links bring, apart from the bio's and the reels'.
 const onward = (title, about, to, path, key, more = '') => new Response(`<!doctype html>
@@ -1914,7 +1914,7 @@ ${more}<p><a href="${to}&amp;ref=share">${key}</a></p>
 </main>
 </body>
 </html>
-`, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
+`, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } }); // noindex: a link is for the one it is sent to, not for a search result
 // runout.win/t/<id>: the link of a table on the Workshop's Shelf; /t alone (new) is the staff's newest, for a reel. As
 // friendPage: no database read, so a table taken off leaves nothing behind in a preview.
 const tablePage = t => onward('A pool table on Runout', 'A table someone built. Can you clear it?', `/play/?t=${t}`, t === 'new' ? '/t' : `/t/${t}`, 'Play this table');
