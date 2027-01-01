@@ -266,7 +266,7 @@ function screen(p) { on(p, () => {
 let frames = []; globalThis.requestAnimationFrame = f => frames.push(f); globalThis.cancelAnimationFrame = () => {};
 test('a match that ends while the app is closed or in the background pays once, and what it pays the player who stays', async () => {
   const seen = { won: 0, lost: 0, rolling: 0, before: 0 };
-  for (const seed of [1, 4]) {
+  for (const seed of [3, 12]) {
     const ps = await world(seed, { think: 1500 }), t0 = Date.now(), last = [0, 0]; for (const p of ps) { newGame(p); mount(p, CODE); } // both stay
     await run(1_200_000, () => { for (const p of ps) if (p.anim && toPlay(p.t.s) === p.k) last[p.k] = Date.now() - t0 + p.anim.after.roll; return ps.every(p => p.game.paid.length); });
     const stayed = ps.map(wallet), paid = ps.map(p => p.game.paid.map(e => e.total)), over = Date.now() - t0, { winner } = (await server()).end; assert(ps.every(p => p.game.paid[0].shots.xp > 0), 'their pots pay too');
