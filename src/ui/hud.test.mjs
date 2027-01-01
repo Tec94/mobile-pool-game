@@ -52,6 +52,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(now.map(p => [p.on, p.text, p.pips.length]), was.map(p => [p.on, p.text, p.pips.length]), 'the last ball of a group does not put its player on the 8 yet');
   eq(now.map(p => p.label), was.map(p => p.label), 'the plate read aloud waits for the ruling: VoiceOver says a label that changes');
   eq(strip(nine, [3]).map(q => [q.gone, q.next]), strip(nine).map(q => [q.gone || q.id === 3, q.next]), '9-ball: the 3 is hollow, and still marked as the ball to hit');
+  eq(strip(nine, [3, 9]).filter(q => q.gone).map(q => q.id), [1, 2, 3, 4, 6, 7, 8], 'the 9 stays full until the ruling: after a foul or a push out it is spotted');
   ok('pips of the shot in play');
 }
 { // 9-ball plates and strip

@@ -31,8 +31,8 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
   });
 }
 
-// 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
-export const strip = (s: State, down: number[] = []) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id) || down.includes(id), next: id === lowest(s) })) : []);
+// 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball. A 9 that fell waits for the ruling: a foul or a push out spots it.
+export const strip = (s: State, down: number[] = []) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id) || (id !== 9 && down.includes(id)), next: id === lowest(s) })) : []);
 
 // A side's name and its verb, as the cards say it: "You win", "Dez wins".
 export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
