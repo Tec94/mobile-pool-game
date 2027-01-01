@@ -12,6 +12,9 @@ Metres: x 0 to 2.2352 runs UP the screen, y 0 to 1.1176 runs from RIGHT to LEFT.
 ## Finding shots
 Write a small node script that imports `reels/tools/sweep.mjs` (`run, noisy, table, shotOf, grid, aimOf`) as `hunt/speed.mjs` and `../batch4/search.mjs` do. Same engine as the app, so a take lands where the search says (capture checks it to 5 mm). Prefer shots that still work with a little aim noise. Keep every search under 60 s; run seeds side by side.
 
+Chained shots (a game in several strokes): start each take from the `final` positions of the one before (`takes/<name>.json` after filming, or the search's own end positions), to 4 decimals, minus the potted balls. `reels/tools/chain.mjs` and `../batch4/runout.mjs` search such runs.
+The machine is shared by several builders (4 cores): at most 2 searches at once each, `CAPS=2`, `JOBS=2`; film.py queues the rest itself. Never start a second run of the same reel.
+
 ## R
 | Key | What |
 |---|---|

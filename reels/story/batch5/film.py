@@ -156,7 +156,7 @@ class Seg:
 
     def render(self, out, half=False):
         d, t = self.d, self.t; rd = Reader(t); k = t.sc; q = 0.5 if half else 1; OW, OH = int(W * q), int(H * q); fol = None; cam = d.get('cam', FULL)
-        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast' if half else 'medium', '-crf', '20' if half else '14', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
+        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if half else '11', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
         gh = []; self.cov = {}
         for g in d.get('ghosts', ()): tk = take(self.R, g[0]); gh.append((points(tk, str(g[1]), (tk.s(g[3]) * FPS if len(g) > 3 else tk.rest)), COL[g[2]]))
         for i in range(self.n):
