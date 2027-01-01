@@ -201,6 +201,7 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
   const opener = "const opener = useRef(!began && Platform.OS !== 'web' && !CLIP && firstRun() && !profileDamaged());", starts = "if (opener.current) { opener.current = false; playStage('garage-1'); }";
   assert.ok(app.includes(opener) && app.indexOf(opener) < app.indexOf('began = true'), 'a fresh phone opens on Career stage 1: once a launch, never on the web, in the App Clip or over a damaged save');
   assert.ok(app.includes(starts) && app.indexOf(starts) < app.indexOf('<StatusBar'), 'the stage opens while Root renders, so no menu is drawn or turns the screen first');
+  assert.ok(readFileSync(new URL('../game/GameScreen.tsx', import.meta.url), 'utf8').includes('useEffect(() => { if (tour && !saved0) snap(); }, []);'), 'the table saves its try as it opens, which ends firstRun (progress.test.mjs): without it every launch opens the stage until the first shot');
   assert.ok(app.includes('Linking.getInitialURL().then(take, () => {})') && app.includes('if (link.code && !playing(route))'), 'a friend link that opened the app waits for that table: the code opens Friends at the next visit to Online');
   assert.ok(app.includes('wall={open} leave={leave}'), 'the menus get the gate itself');
   assert.match(app, /const open = [^]*?if \(!locked\(what, now\)\) return then\(\);\n[^]*?wallUp\('tap'\);/, 'the gate: a locked place opens the paywall instead');

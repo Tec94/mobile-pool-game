@@ -2,7 +2,7 @@
 // Snap), so the table screen loads it on the path that picks a saved match up (GameScreen.tsx snap0). Its cue, stats and
 // seed are placeholders: the match plays the player's own cue, and the AI a seed of its own each try, as any new match does. A table with a bent rule saves its memo
 // here too (an opponent's last pocket); these tables play none. Each must pass fits (from.test.mjs), and the player's
-// balls and the 8 each have a wide aim window from the start (`npm run scenarios -- --from`, scripts/make-scenarios.mjs).
+// balls and the 8 each have an aim window from the start (`npm run scenarios -- --from`, scripts/make-scenarios.mjs).
 import type { Ball } from '../physics/engine.ts';
 import { CUES } from '../progress/cues.ts';
 import { newLedger } from '../progress/pay.ts';
