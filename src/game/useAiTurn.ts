@@ -1,5 +1,5 @@
 // The AI's turn (quick match and a tournament seat, src/ai/turn.ts): it thinks off the JS thread, then plays its move
-// out on the table and the shot controls as a player would. Game (GameScreen.tsx) shows that it is thinking.
+// out on the table and the shot controls as a player would.
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { type Shot, strike } from '../physics/engine';
 import type { View } from '../render/table';
@@ -34,7 +34,7 @@ export interface AiCtx {
 }
 
 export function useAiTurn({ vs, paused, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, memo, wits, struck, tour, skip = false }: AiCtx) {
-  const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
+  const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null);
   // The shot the AI chose (turn.ts kindOf), from its line-up until a ruling, or a pause before the strike: a boss's token lights from it (career/boss.ts token).
   const [chose, setChose] = useState<string | undefined>();
   // The AI's shot: its cue ball in hand, its line-up, its call, then the strike as fire() makes it. The AI strikes with
@@ -97,8 +97,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, facts, aiCall, cal
     if (!t.rec) setChose(undefined); // a strike (its call) keeps the shot chosen; a ruling, or a pause before the strike, drops it
     if (!vs || paused || s.turn !== 1 || s.phase === 'over' || t.rec || moving.current) return;
     let live = true, wait: ReturnType<typeof setTimeout> | undefined;
-    const t0 = Date.now(), then = (f: () => void) => { if (live) wait = setTimeout(() => { setThinking(false); f(); }, Math.max(0, (skip ? 0 : THINK_MS) - (Date.now() - t0))); };
-    setThinking(true);
+    const t0 = Date.now(), then = (f: () => void) => { if (live) wait = setTimeout(f, Math.max(0, (skip ? 0 : THINK_MS) - (Date.now() - t0))); };
     if (s.choice) then(() => apply.current(choose(s, choiceFor(s))));
     else {
       // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
@@ -117,7 +116,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, facts, aiCall, cal
         });
       });
     }
-    return () => { live = false; clearTimeout(wait); setThinking(false); drop.current(); };
+    return () => { live = false; clearTimeout(wait); drop.current(); };
   }, [rules, paused, skip]);
-  return { thinking, chose };
+  return { chose };
 }

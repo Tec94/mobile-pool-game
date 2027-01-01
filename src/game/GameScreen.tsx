@@ -61,7 +61,7 @@ import { SandboxHud } from '../ui/SandboxHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, AimClock, CLOCK_W, FirstShot, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
 import { DropsRow, type TileDrop } from '../ui/loot/DropTile';
-import { briefScore, cause, dayRoom, does, FIRST_SHOT, firstShot, told } from '../ui/hud';
+import { AIM_LINE, briefScore, cause, dayRoom, does, FIRST_SHOT, firstShot, told } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
@@ -234,7 +234,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
   const [fresher] = useState(() => profile().xp === 0), [green, setGreen] = useState(fresher); // a player new to the game: how to shoot (hud.ts firstShot) until their first stroke on a lesson or a linked table, and in a match until the first one they aimed
-  const aimed = useRef(false);
+  const handed = useRef(0); // the cue ball in hand: 1 = the player moved it, 2 = and then aimed or pulled: nothing asks them to drag it any more
+  const aimed = useRef(false), miss = useRef(0); // miss = a new player's first shot with no pot: 1 = made, hud.ts AIM_LINE shows on their next turn; 2 = it did
   const [dead, setDead] = useState(0); // the pulls on a power bar that waits for a pocket
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
@@ -355,8 +356,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       wits.current = tookBack(wits.current, k.rules); paint(); redraw(); snap(); return;
     }
     const ids = newlyOwn(t.rules, s, me >= 0 ? me as Player : s.turn); if (ids.length) given.current = { at: performance.now(), ids }; // pass and play: the balls of the player to shoot
+    handed.current = 0;
     yours.current = s.phase === 'play' && s.turn === me && t.rules.turn !== me;
     if (t.rec && s.phase === 'play' && s.turn === me && !s.note) pots.current++;
+    if (!miss.current && fresher && t.rec && t.rules.turn === me && s.note.startsWith('No pot')) miss.current = 1;
     const hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0, went = t.rules.turn === 0 && s.turn === 1, was = t.rules; // came = the turn passes to the player, went = to the opponent
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1 && !wk) { score.current[s.winner]++; // the weekly table pays nothing
@@ -419,6 +422,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     if (vs || net) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); if (wk || net) sh.ang = wrap(sh.ang); // the server takes an angle of -7 to 7 (protocol.ts), and a long drag swings the aim past it
     snap(sh); sr?.strike(); opened(); last.current = sh; if (L || sb || aimed.current || shot.get().fine) setGreen(false);
+    if (miss.current && (!t.rules.hand || handed.current === 2)) miss.current = 2; // a ball in hand asks for the cue ball in its place
     if (wk) plays.current.push({ shot: sh, ...(t.rules.hand && { at: [t.B[0].x, t.B[0].y] }), ...(t.rules.call >= 0 && { call: t.rules.call }) });
     if (net) { // a live match: the step goes to the server as the table plays it; a ball in hand lies exactly where it is sent
       const r = t.rules, c = t.B[0];
@@ -453,8 +457,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   }, keepClock);
   useEffect(() => { if (paused && aimClock.current) keepClock(); }, [paused]);
   // No Skip of the AI's turn in quick match (#316): the wait for the AI to finish is what makes a thrown rack cost time. #323's Skip is Career's only.
-  const { thinking, chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
+  const { chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
   useEffect(() => { if (rules.turn !== 1 || rules.phase === 'over') setSkip(false); }, [rules]);
+  useEffect(() => { let was = shot.get().aim; return shot.sub(() => { const { aim, power } = shot.get(); if (handed.current === 1 && (aim !== was || power)) { handed.current = 2; redraw(); } was = aim; }); }, []);
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };
   const pan = useRef(PanResponder.create({
@@ -475,7 +480,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     onPanResponderMove: (_, g) => {
       if (g.numberActiveTouches > 1) { touch.current = null; return; } // a second finger moves the centre of the touches: no aim and no ball follows that
       const h = grab.current, t = table.current;
-      if (h) { if (h !== 'call') { const p = toTable(map.current, g.moveX, g.moveY); if (moveCue(t.B, p.x + h.x, p.y + h.y, t.rules.hand)) { paint(); aimMoved.current(); } } return; }
+      if (h) { if (h !== 'call') { const p = toTable(map.current, g.moveX, g.moveY); if (moveCue(t.B, p.x + h.x, p.y + h.y, t.rules.hand)) { handed.current ||= 1; paint(); aimMoved.current(); } } return; }
       const d = touch.current; if (!d || (!d.moved && Math.hypot(g.dx, g.dy) < DRAG)) return; // a drag swings the aim by the turn of the finger about the cue ball
       const f = finger(g.moveX, g.moveY);
       if (d.moved) { aimed.current = true; shot.set({ aim: swing(shot.get().aim, d.ang, f.ang, f.lever) }); } // the turn is counted from where the drag began: a touch on the cue ball itself would turn a slip of 6 px into a whip
@@ -593,12 +598,13 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // it, and the Chat button does nothing under them, so it never opens later on its own.
   const noTalk = card && (paused || !(over || cut));
   useEffect(() => { if (noTalk) setTalk(false); }, [noTalk]);
-  const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : thinking ? `${names[1]} is thinking…` : '') : undefined;
+  const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : `${names[1]} to play`) : undefined;
+  const asks = handed.current === 2 && rules.hand ? { ...rules, hand: false as const } : rules; // for the banner's words
   // A ranked match that will not count, or a ranked match's rematch (#256): said on the banner until the first shot.
   const tag = net && (net.net.rated === false ? 'Unrated today.' : again ? 'Unrated rematch.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,
   // instead of a trick key (shut on the AI's turn), as the row has no width to spare beside the plates' balls. Shown on until the turn passes.
-  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
+  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn tight label={skip ? 'Skip\non' : 'Skip\nturn'} name={skip ? `Skip on: ${names[1]}'s turn plays at once` : `Skip turn: ${names[1]}'s, it plays at once`} on={skip} onPress={() => setSkip(true)} />;
   const taught = green && !!L && !S && stage === 'guided'; // a lesson's first stroke of a new player: how to shoot
   const guest = fresher && !!sb?.shelf?.link, unshot = guest && green && sb!.now.state === 'play'; // a new player on a table a link opened, and before their first stroke there
   const tool = view.land || !skipKey; // a trick key in the tools slot
@@ -647,7 +653,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
       {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} hint={guest ? FIRST_SHOT : undefined} struck={!unshot} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
-      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} down={down} drop={drop} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} seat={wk ? 0 : me} novice={profile().xp === 0} cheer={pots.current <= 3} held={paused} dead={dead} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && profile().xp === 0 ? firstShot(rules, !!last.current, table.current.push, free) : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} down={down} drop={drop} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} seat={wk ? 0 : me} novice={profile().xp === 0} cheer={pots.current <= 3} held={paused} dead={dead} rules={asks} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : (green || miss.current === 1) && profile().xp === 0 ? firstShot(asks, !!last.current, table.current.push, free, miss.current === 1 ? AIM_LINE : undefined) : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : !pushAt && pushKey}
@@ -722,7 +728,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       )}
       {/* The shot controls sit inside the safe area where shotLayout puts them. */}
       <View {...layer}>
-      {(!sb || sb.now.state === 'play') && <><PowerRail store={shot} box={lay.rail} live={aimable} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} onDead={() => setDead(n => n + 1)} {...(sb && { marks: backAt })} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
+      {(!sb || sb.now.state === 'play') && <><PowerRail store={shot} box={lay.rail} live={aimable} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} onDead={() => setDead(n => n + 1)} {...(sb && { marks: backAt })} {...(L && { marks: () => les.current.stage === 'guided' ? [L.ref.power] : [] })} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
       <AimDial store={shot} box={dial} live={aimable} />
       <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} off={!!L && stage === 'watch'} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View></>}
       {maxxed && tool && <View style={[styles.at, lay.tools]}><Btn label={`${pick[0].toUpperCase()}${pick.slice(1)}\n${plain('maxxed') ? '10' : 'maxxing'}`} name={`Statmaxxing: ${pick} is 10. Pick another stat`} off={!canPick()} tight={!!lay.note} onPress={repick} /></View>}

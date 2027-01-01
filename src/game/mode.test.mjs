@@ -77,7 +77,7 @@ test('the table screen calls these rules where the fixes were made', () => {
   const once = (src, line, why) => assert.equal(src.split(line).length - 1, 1, why);
   once(screen, "last.current = sh; if (L || sb || aimed.current || shot.get().fine) setGreen(false);", 'how to shoot stays until a stroke the player aimed: the dial, its keys, the wheel and VoiceOver set fine');
   assert.equal(screen.split('aimed.current = true').length, 3, 'and a drag and a tap on the table aim too');
-  once(screen, "green && profile().xp === 0 ? firstShot(rules, !!last.current, table.current.push, free) : undefined", 'it ends with the first match that pays XP, for a player who never aims');
+  once(screen, "(green || miss.current === 1) && profile().xp === 0 ? firstShot(asks, !!last.current, table.current.push, free, miss.current === 1 ? AIM_LINE : undefined) : undefined", 'it ends with the first match that pays XP, for a player who never aims');
   once(screen, 'const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk, sandbox });', 'every prop that makes a kind reaches modeOf');
   once(screen, 'const { game, race, callAll, bank: bankRule, names, me, vs, breaker: fresh0, exit, leave, lose } = setupOf(mode, { set, live: net?.now(), tour, rating: level.current });', "the hook's match (a Career match has one, no cup) and the frozen rating reach setupOf");
   once(screen, 'const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1)', "the Rival's rating is the one of the game played against the AI");
