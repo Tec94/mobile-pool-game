@@ -406,7 +406,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       },
       power: (pull, s, elev) => (ram && s.turn === 0 ? overdrive(pull, s.phase !== 'break' && elev < 4) : o.brake.armed && s.turn === 0 ? Math.min(0.7, pull) : pull),
       dark(pull, s, elev) { return s.turn === 0 && (free || o.past.blind || (ram && ((o.blind && s.phase !== 'break') || this.power(pull, s, elev) > 1))); },
-      line: (rules, ledger, hard) => (ledger.aura ? auraLine(ledger.aura) : ram && o.blind && rules.phase !== 'break' ? { text: 'Guide off', label: 'Overdrive: this shot has the guide off' } : vs && own === 'whisper' ? softLine(o.soft) : marble ? mogLine(mogLead(rules, o.sunk)) : vs && own === 'maxxed' ? maxLine(o.again) : free && hard ? flukeLine(o.flukes) : vs && own === 'seer' ? omenLine(o.omen) : vs && own === 'hindsight' ? pastLine(o.past) : vs && own === 'airbrake' ? brakeLine(o.brake) : null),
+      line: (rules, ledger, hard) => (ledger.aura ? auraLine(ledger.aura) : ram && o.blind && rules.phase !== 'break' ? { text: 'Guide off', label: 'Overdrive: this shot has the aim guide off' } : vs && own === 'whisper' ? softLine(o.soft) : marble ? mogLine(mogLead(rules, o.sunk)) : vs && own === 'maxxed' ? maxLine(o.again) : free && hard ? flukeLine(o.flukes) : vs && own === 'seer' ? omenLine(o.omen) : vs && own === 'hindsight' ? pastLine(o.past) : vs && own === 'airbrake' ? brakeLine(o.brake) : null),
     };
   };
   for (const own of [undefined, 'house', 'whisper', 'nonchalant', 'marble', 'ram', 'maxxed', 'seer', 'hindsight', 'airbrake', 'ratchet']) {

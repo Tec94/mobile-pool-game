@@ -63,13 +63,17 @@ const whose = (s: State, names: readonly string[], seat: number, novice?: boolea
   return s.solids === seat ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
 };
 
-// The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named. An 8 that fell with balls of that side still up was early, foul or not.
-export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/went down (early|on a foul)\.$/, own => (s.balls.some(id => id !== 8 && (s.solids < 0 || id < 8 === (s.solids !== s.winner))) ? `went down before ${names[1 - s.winner] === 'You' ? 'your' : 'their'} seven.` : own))
+// The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
+// An 8 potted with balls of that side still up says so, foul or not: "early" tells a new player nothing.
+export const lostNote = (s: State, names: readonly string[]) => s.note
+  .replace(/^Lost the rack: the 8 went down (early|on a foul)\.$/, own => { const who = names[1 - s.winner]; return s.balls.some(id => id !== 8 && (s.solids < 0 || id < 8 === (s.solids !== s.winner))) ? `${who} potted the 8 before ${who === 'You' ? 'your' : 'their'} own balls.` : own; })
   .replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
   .replace(/^The ([89]) is down\.$/, (own, ball) => (names[s.winner] === 'You' ? own : `${names[s.winner]} potted the ${ball}.`)); // on a loss "The 8 is down." reads as the win does
 
 // The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card (a first Masters win of a day with a new level, a rank and three notes) is 767 pt at 360 wide, and 830 at text size 1.3 (fs). Every other card keeps what it had.
 export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, width: number, height: number, fs = 1) => !m.long && !m.tour && !m.net && width <= height && height < 768 + 210 * (Math.min(1.3, Math.max(1, fs)) - 1);
+// The day's line (income.ts dayNote) adds a line to the card's slab. A Career stage (its goals and its score) and a cup leave it out where the card would then scroll (in portrait a lost one has room): a stage is 645 pt at 360 wide with it and 680 at text size 1.3, in landscape 408 at 1.3.
+export const dayRoom = (m: { tour: boolean; stage: boolean; won: boolean }, width: number, height: number, fs = 1) => !m.tour || (!m.won && width <= height) || height >= (width > height ? 360 + 160 * (Math.min(1.3, Math.max(1, fs)) - 1) : (m.stage ? 660 : 768) + 210 * (Math.min(1.3, Math.max(1, fs)) - 1));
 
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the

@@ -1,7 +1,7 @@
 // Run: npm test   (income: what play pays beside its pay, src/progress/income.ts)
 import assert from 'node:assert';
 import test from 'node:test';
-import { dailyPay, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
+import { dailyPay, dayNote, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
 import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const cases = drops => drops.filter(d => d.kind === 'case').map(d => [d.case, d.n]);
@@ -24,6 +24,14 @@ test('the first win of the day: 1,000 coins and 3 diamonds once a day by its own
   eq([firstWin(S({ lastDay: '2026-12-14' }), '2026-12-14'), firstWin(S({ lastDay: '2026-12-14', winDays: 6 }), '2026-12-12')], [NONE, NONE], 'the same day, or the device day set back: no first win, no week card');
   eq(cases(firstWin(S({ lastDay: '2026-11-01', winDays: 6 }), '2026-12-14').drops), [['tour', 1]], 'the 7th win-day, weeks after the 6th: the week card\'s Tour Case');
   eq([cases(firstWin(S({ winDays: 13 }), '2026-12-14').drops), cases(firstWin(S({ winDays: 7 }), '2026-12-14').drops)], [[['tour', 1]], []], 'the 14th again, not the 8th');
+});
+
+test('the results card\'s day line: after the first win what a win tomorrow pays, after a day\'s first match lost what a win today still pays, else nothing', () => {
+  const t = '2026-12-14', win = firstWin(S({ lastDay: '2026-12-13' }), t).drops, soft = [{ kind: 'case', case: 'soft', n: 1 }];
+  eq(dayNote(S({ lastDay: t }), t, soft, win), 'Win tomorrow: 1,000 coins, a Daily Case.', 'the first win, with the day\'s case');
+  eq(dayNote(S({ lastDay: t }), t, [], win), 'Win tomorrow: 1,000 coins, a Daily Case.', 'the first win, after a match lost');
+  eq(dayNote(S({ lastDay: '2026-12-13' }), t, soft, []), 'A win today still pays 1,000 coins.', 'the day\'s first match, lost');
+  eq([dayNote(S({ lastDay: '2026-12-13' }), t, [], []), dayNote(S({ lastDay: t }), t, [], []), dayNote(S({ lastDay: '2026-12-20' }), t, soft, [])], ['', '', ''], 'a second loss, a match after the win, and a device day set back: nothing');
 });
 
 test('the Daily Table: today\'s first clear pays 3 diamonds by its own day mark; the run of today-clears pays 15 each time floor(run / 7) passes the best paid', async () => {
@@ -72,12 +80,12 @@ test('the drops row: one drop per kind of thing, a cue then the currencies then 
   const t = '2026-12-14', win = firstWin(S({ winDays: 6 }), t).drops, gold = medalPay(S(), [0, 0, 0, 0], 3, 3).drops, lv = levelCases(S({ casesPaid: 9 }), 9, 10).drops;
   const pieces = [{ kind: 'piece', id: 'house', n: 2, rarity: 0 }, { kind: 'coins', n: 5 }], soft = { kind: 'case', case: 'soft', n: 1 }, feats = featsPay(S({ featsPaid: 0 }), 0, 1).drops;
   const all = [soft, ...win, ...feats, { kind: 'diamonds', n: 5 }, ...lv, ...gold, ...pieces]; // GameScreen's order: the day's case, the first win, the feats, then the award's (a level's diamonds and cases, the medal, the pieces)
-  eq(dropsRow(all, ROW), { tiles: [{ kind: 'diamonds', n: 3 + 15 + 70 + 5 }, { kind: 'coins', n: 1005 }, { kind: 'case', case: 'tour', n: 2 }], rest: '+1 Soft Case, +3 wild Legendary pieces, +2 House Cue pieces' },
+  eq(dropsRow(all, ROW), { tiles: [{ kind: 'diamonds', n: 3 + 15 + 70 + 5 }, { kind: 'coins', n: 1005 }, { kind: 'case', case: 'tour', n: 2 }], rest: '+1 Daily Case, +3 wild Legendary pieces, +2 House Cue pieces' },
     'a cup final\'s worst case (the week card, the day\'s case, a feat, Legends gold, level 10, play pieces): the diamonds one tile, the coins one, the two Tour Cases one, and the rest past the row\'s tiles in words');
-  eq(dropsRow(all, ROW - 1).rest, '+2 Tour Cases, +1 Soft Case, +3 wild Legendary pieces, +2 House Cue pieces', 'beside a level-up\'s tile, room for two: the big figures keep theirs');
+  eq(dropsRow(all, ROW - 1).rest, '+2 Tour Cases, +1 Daily Case, +3 wild Legendary pieces, +2 House Cue pieces', 'beside a level-up\'s tile, room for two: the big figures keep theirs');
   eq(dropsRow([{ kind: 'case', case: 'soft', n: 1 }, { kind: 'diamonds', n: 3 }, { kind: 'cue', id: 'marble', n: 1, rarity: 2 }], 2).tiles.map(d => d.kind), ['cue', 'diamonds'], 'a new cue first');
   eq(dropsRow([{ kind: 'coins', n: 1000 }, { kind: 'diamonds', n: 3 }], ROW), { tiles: [{ kind: 'diamonds', n: 3 }, { kind: 'coins', n: 1000 }], rest: '' }, 'room for all: no words');
-  eq(dropsRow([soft, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], 1), { tiles: [{ kind: 'case', case: 'tour', n: 1 }], rest: '+1 Hard Case, +1 Soft Case' }, 'cases by tier, whatever their order: the Tour Case takes the tile');
+  eq(dropsRow([soft, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], 1), { tiles: [{ kind: 'case', case: 'tour', n: 1 }], rest: '+1 Hard Case, +1 Daily Case' }, 'cases by tier, whatever their order: the Tour Case takes the tile');
   eq(dropsRow([{ kind: 'wild', rarity: 0, n: 2 }, { kind: 'wild', rarity: 3, n: 1 }, { kind: 'piece', id: 'house', n: 2, rarity: 0 }, { kind: 'piece', id: 'banker', n: 1, rarity: 1 }], 4).tiles.map(d => d.rarity), [3, 0, 1, 0], 'wild and pieces: the highest rarity first');
   eq(dropsRow([{ kind: 'cue', id: 'aura', n: 1, rarity: 2 }, { kind: 'cue', id: 'aura', n: 1, rarity: 2 }], ROW).tiles, [{ kind: 'cue', id: 'aura', n: 1, rarity: 2 }], 'a cue two pays name: one cue');
   eq([dropsRow([], ROW), dropsRow([{ kind: 'piece', id: 'house', n: 1, rarity: 0 }, { kind: 'piece', id: 'banker', n: 15, rarity: 1 }], ROW).tiles.length], [{ tiles: [], rest: '' }, 2], 'nothing: no row; two cues\' pieces: a tile each');

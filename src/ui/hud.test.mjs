@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { newGame, newRec, judge, setCall, timeUp } from '../rules/rules.ts';
-import { banner, briefScore, cause, clockText, does, FIRST_SHOT, firstShot, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, dayRoom, does, FIRST_SHOT, firstShot, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -162,9 +162,10 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 { // the result card names the side that lost the rack: the shooter, whoever reads it
   const you = ['You', 'Rookie'], eight = (turn, r, more) => judge(play8({ solids: 0, balls: [8], call: 0, turn, ...(turn && { solids: 1 }), ...more }), r), in8 = (pocket, ...pots) => rec(8, [[8, pocket], ...pots]);
   const early = turn => judge(play8({ solids: 0, turn }), rec(turn ? 9 : 1, [[8, 0]])), off = r => ({ ...r, off: [8] });
-  eq([early(0), early(1)].map(s => lostNote(s, you)), ['You lost the rack: the 8 went down before your seven.', 'Rookie lost the rack: the 8 went down before their seven.'], 'the 8 early, by the player and by the computer');
-  eq(lostNote(early(1), ['Ann', 'Bo $&']), 'Bo $& lost the rack: the 8 went down before their seven.', 'pass and play and online: by name, as it is written');
-  eq(lostNote(judge(play8({ solids: 0 }), rec(8, [[8, 0]])), you), 'You lost the rack: the 8 went down before your seven.', 'the 8 hit first and potted: early, not only a foul');
+  eq([early(0), early(1)].map(s => lostNote(s, you)), ['You potted the 8 before your own balls.', 'Rookie potted the 8 before their own balls.'], 'the 8 early, by the player and by the computer: what happened, for a player who does not know the rule');
+  eq(lostNote(early(1), ['Ann', 'Bo $&']), 'Bo $& potted the 8 before their own balls.', 'pass and play and online: by name, as it is written');
+  const open8 = judge(play8(), rec(1, [[8, 1]])), foul8 = judge(play8({ solids: 0 }), rec(1, [[0, 2], [8, 1]])), both8 = judge(play8({ solids: 0, balls: [3, 8] }), rec(3, [[3, 1], [8, 2]]));
+  eq([open8, foul8, both8].map(s => lostNote(s, you)), ['You potted the 8 before your own balls.', 'You potted the 8 before your own balls.', 'You lost the rack: the 8 went down early.'], 'on an open table and on a foul too; with the last ball, none is left to name');
   eq(lostNote(judge(play8({ balls: [8] }), rec(8, [[8, 0]])), you), 'You lost the rack: the 8 went down on a foul.', 'the 8 alone on an open table: nothing was left to pot first');
   for (const [r, more, why] of [[off(rec(8)), {}, 'the 8 left the table'], [in8(0, [0, 1]), {}, 'the 8 went down on a foul'], [in8(3), {}, 'the 8 went in a pocket that was not called'], [in8(0), { lit: [2, 3], bank: 1 }, 'the 8 went in without a bank']])
     eq([0, 1].map(p => lostNote(eight(p, r, more), you)), [`You lost the rack: ${why}.`, `Rookie lost the rack: ${why}.`], why);
@@ -209,6 +210,16 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
     ['a race', { long: true }, P, false], ['a tournament, a Career stage (useCareerMatch gives it a tour)', { tour: true }, P, false], ['an online match, a friend cup', { net: true }, P, false],
   ]) eq(briefScore({ ...one, ...m }, ...window), brief, name);
   ok('the short score');
+}
+{ // the day's line (income.ts dayNote) on a won Career stage or cup, the two cards that fill a small window
+  const stage = { tour: true, stage: true, won: true };
+  for (const [name, m, window, room] of [
+    ['a stage at 375x667', {}, [375, 667], true], ['at 360x640', {}, [360, 640], false], ['at 375x667, text 1.3', {}, [375, 667, 1.3], false], ['at 393x852, text 1.3', {}, [393, 852, 1.3], true],
+    ['at 852x393', {}, [852, 393], true], ['at 667x375', {}, [667, 375], true], ['at 852x393, text 1.3', {}, [852, 393, 1.3], false], ['at 568x320', {}, [568, 320], false],
+    ['a cup at 375x667', { stage: false }, [375, 667], false], ['a cup at 393x852', { stage: false }, [393, 852], true],
+    ['a stage lost at 360x640', { won: false }, [360, 640], true], ['lost at 852x393, text 1.3', { won: false }, [852, 393, 1.3], false], ['a quick match at 320x568', { tour: false, stage: false }, [320, 568], true],
+  ]) eq(dayRoom({ ...stage, ...m }, ...window), room, name);
+  ok('the day line\'s room');
 }
 { // the clock chip
   const at = s => { const c = clockText(s); return [c.text, c.red]; };
