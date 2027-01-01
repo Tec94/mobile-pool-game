@@ -86,7 +86,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner(play8({ callAll: true, hand: 'any' }), false).hint, 'Ball in hand: drag the cue ball. Tap the pocket for this shot.', 'in hand: place the ball, then call');
   eq(banner(play8({ callAll: true, lit: [1, 2] }), false).hint, 'Tap the pocket for this shot.', 'bank shots: the lit cushions say it, the banner would hide one');
   eq(banner(play8({ lit: [1, 2] }), false, '').hint, '', 'not on the AI turn');
-  eq(banner({ ...newGame(9), phase: 'play', hand: false, push: true }, true).hint, 'Push out: no ball or rail needed.', 'push out on');
+  eq(banner({ ...newGame(9), phase: 'play', hand: false, push: true }, true).hint, 'Push out: no ball or cushion needed.', 'push out on');
   eq(banner({ ...play8(), phase: 'over', note: 'The 8 is down.' }, false), { note: '', foul: false, hint: '' }, 'the results card says it, not the banner');
   eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false).note, '', 'a decision card says it, not the banner');
   const nine = { ...newGame(9), phase: 'play', hand: 'any', turn: 1, note: 'Foul: scratch.' };
