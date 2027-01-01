@@ -83,3 +83,5 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - A choice question holds a still table 1.2 to 1.5 s before the stroke; "hooked" names the ball ("Hooked on the 2"); the payoff word stays up 1 s or more and the app never lines up the next shot under the end card.
 
 `spins` in a shot: `[(ball, [(s after strike, roll), ...], (back colour, forward colour))]` draws the spin as a curved arrow beside a ball; roll -1 back, 0 slide, 1 rolling, taken from the engine.
+
+Closing line on another machine: copy `/mnt/project-files/reels/batch-5/takes/<stem>/` to `reels/work/<stem>/takes/`, then `film <stem> line "..."`; no web build is needed, the takes are filmed already.
