@@ -76,3 +76,5 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - Put the penalty in the hook, not the choice: "One of these sinks the 8 early" and "3 in the corner. Scratch?" beat "Side pocket or long corner?".
 - Nothing fires before about 0.7 s: the cue is seen loading first. The right answer's cue ball clears every pocket by two balls, or it looks lucky.
 - "No angle" means too straight, "too thin" means too much cut. Show the miss of a wrong try close.
+- Name the rule set in the same words as every ruling ("League rules: ball in hand."). One card, one ruling, and the picture plays that ruling out.
+- A near miss is a clear gap (half a ball or more) seen slow and close, or it reads as a hit. A dot is not enough to show spin: draw it.
