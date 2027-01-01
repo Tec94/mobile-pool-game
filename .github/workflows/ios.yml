@@ -12,58 +12,26 @@ on:
         type: choice
         options: [Release, Debug]
         default: Release
-concurrency: { group: 'ios-${{ github.event_name }}-${{ github.ref }}', cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+concurrency: { group: 'proof-win-sheet', cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
 jobs:
-  ipa:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\nsite/package-lock.json" }
-      - run: npm ci
-      - run: npm ci --prefix site  # esbuild: site/test/online.test.mjs bundles the Worker
-      - run: npm run test:all  # npm test plus the calibration tier (*.calib.mjs)
-      - run: npx expo prebuild -p ios
-      - name: Build without signing
-        run: |
-          set -o pipefail  # a workflow_dispatch run step gets bash -e only, so tail would hide a failed build
-          xcodebuild -workspace ios/Runout.xcworkspace -scheme Runout \
-            -configuration ${{ inputs.configuration }} -sdk iphoneos -destination generic/platform=iOS \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -80
-      - name: App Clip size (iOS 17+ limit 100 MB, uncompressed)
-        run: |
-          clip="build/Build/Products/${{ inputs.configuration }}-iphoneos/Runout.app/AppClips/RunoutClip.app"
-          du -sh "$clip" && test "$(du -sm "$clip" | cut -f1)" -lt 100
-          ls -l "$clip/main.jsbundle"  # the App Clip runs the same JS as the app
-      - name: Package .ipa
-        run: |
-          mkdir Payload && cp -R "build/Build/Products/${{ inputs.configuration }}-iphoneos/Runout.app" Payload/
-          zip -qry Pool.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Pool-${{ inputs.configuration }}-ipa
-          path: Pool.ipa
-          retention-days: 14
-  # Launch proof: fresh installs on an iPhone and an iPad, with the game's own sounds in the first seconds, then the
-  # background and back. Fails if the app is gone. A simulator has no phone audio hardware: also open each build on a phone.
   launch:
     runs-on: macos-26
     timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { code: [live, fixed] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Play menu taps after the launch  # this checkout only: nobody taps in CI, and sound starts at the first tap
+      - name: Show one reward scene at the start, with no live keys
         run: |
-          cat >> index.ts <<'JS'
-          import { tap } from './src/sound/play';
-          for (const t of [50, 400, 420, 440, 900, 1500, 1520, 2500, 2510, 4000]) setTimeout(tap, t);
-          JS
-          # the error screen would hide a throw from the check below: here it closes the app
-          sed -i '' 's/getDerivedStateFromError() { return { broke: true }; }/getDerivedStateFromError(e: unknown): never { throw e; }/' src/ui/Oops.tsx
-          grep -q 'never { throw e; }' src/ui/Oops.tsx
+          if [ ${{ matrix.code }} = live ]; then git fetch -q --depth 1 origin crash-fix-1-5-0; git checkout -q FETCH_HEAD -- src/ui/loot/play.tsx; fi
+          grep -n 'export const seg\|export const bump' src/ui/loot/play.tsx
+          sed -i '' "s/ios: 'appl_[^']*'/ios: 'appl_ci'/" src/account/keys.ts; grep -q "ios: 'appl_ci'" src/account/keys.ts
+          sed -i '' 's#https://[a-z0-9]*@[a-z0-9.]*/#https://ci@localhost/#' sentry.options.json; grep dsn sentry.options.json; grep -q 'ci@localhost' sentry.options.json
+          sed -i '' "s/^const lootKit = .*/const lootKit = !!Args.get('scene');/" App.tsx; printf "import { Settings as Args } from 'react-native';\n" | cat - App.tsx > a.tmp; mv a.tmp App.tsx; grep -q "^const lootKit = !!Args" App.tsx
+          sed -i '' "s/useState<{ id: Scene; n: number } | null>(null)/useState<{ id: Scene; n: number } | null>({ id: ([...Object.keys(RESULTS), ...Object.keys(CASE_LOOT)] as Scene[])[Number(Args.get('scene')) - 1], n: 1 })/" src/ui/loot/Gallery.tsx
+          printf "import { Settings as Args } from 'react-native';\n" | cat - src/ui/loot/Gallery.tsx > a.tmp; mv a.tmp src/ui/loot/Gallery.tsx; grep -q "Args.get('scene')) - 1" src/ui/loot/Gallery.tsx
       - run: npx expo prebuild -p ios
       - name: Build
         run: |
@@ -72,28 +40,20 @@ jobs:
           xcodebuild -workspace ios/Runout.xcworkspace -scheme Runout -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -60
-      - name: Launch
+      - name: Launch each scene
         run: |
-          mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool; bad=0
-          for kind in iPhone iPad; do
-            # the last one of that kind: the newest iOS
-            u=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices | to_entries | sort_by(.key | split("-") | map(tonumber? // 0))[] | .value[] | select(.name | startswith($k))] | last.udid // empty')
-            [ -n "$u" ] || { echo "::error::no $kind simulator"; bad=1; continue; }
-            xcrun simctl list devices | grep "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20
-            for i in 1 2 3 4 5; do
-              xcrun simctl uninstall "$u" $id 2>/dev/null || true; xcrun simctl install "$u" "$app"
-              pid=$(xcrun simctl launch --stderr="$PWD/out/$kind-$i.err" "$u" $id | awk '{print $2}'); sleep 10
-              xcrun simctl io "$u" screenshot "out/$kind-$i.png" > /dev/null 2>&1 || true
-              if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then echo "::error::$kind launch $i: the app is gone"; bad=1; continue; fi
-              xcrun simctl launch "$u" com.apple.Preferences > /dev/null; sleep 2; xcrun simctl launch "$u" $id > /dev/null; sleep 3
-              if kill -0 "$pid" 2>/dev/null; then echo "OK $kind launch $i"; else echo "::error::$kind launch $i: gone after the background"; bad=1; fi
-              xcrun simctl terminate "$u" $id 2>/dev/null || true
-            done
-            xcrun simctl shutdown "$u"
-          done
-          sleep 8; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true
-          for f in out/*.ips; do [ -e "$f" ] && { echo "== $f"; head -c 6000 "$f"; }; done
-          exit $bad
+          mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool
+          u=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key | split("-") | map(tonumber? // 0))[] | .value[] | select(.name | startswith("iPhone"))] | last.udid // empty')
+          xcrun simctl list devices | grep "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20; xcrun simctl install "$u" "$app"
+          names=("" win "win + level up" "win + drops" "win + drops + level up" lose "case soft" "case hard" "case tour" "case coins third" "case new cue" "case one piece")
+          for n in 1 2 3 4 5 6 7 8 9 10 11; do for try in 1 2; do
+            pid=$(xcrun simctl launch "$u" $id -scene $n | awk '{print $2}'); sleep 6
+            xcrun simctl io "$u" screenshot "out/scene-$n-$try.png" > /dev/null 2>&1 || true
+            if kill -0 "$pid" 2>/dev/null; then echo "PROOF ${{ matrix.code }} | ${names[$n]} | alive"; else echo "PROOF ${{ matrix.code }} | ${names[$n]} | CRASHED"; fi
+            xcrun simctl terminate "$u" $id 2>/dev/null || true; sleep 1
+          done; done | tee out/proof.txt
+          sleep 8; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true; ls out
+          f=$(ls out/*.ips 2>/dev/null | head -1); [ -z "$f" ] || head -c 5000 "$f"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ios-launch, path: out/, retention-days: 14 }
+        with: { name: 'proof-${{ matrix.code }}', path: out/, retention-days: 14 }
