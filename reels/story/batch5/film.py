@@ -177,7 +177,7 @@ class Seg:
                 p = np.clip(t.ball_at(str(cam['ball']), tf), b[:2], b[2:]); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
             elif isinstance(cam, tuple): cx, cy, z = cam
             else: cx, cy, z = keyed([(self.o(r[0]), *(r[1] if len(r) == 2 else r[1:])) for r in cam], s)
-            hud = d.get('hud', True) and min(1.0, max(0.0, 1 - (z - (1.08 if d.get('loose') else 1)) / 0.1))               # the app's own controls fade as the camera leaves them
+            hud = 1.0 if d.get('hud') == 'keep' else d.get('hud', True) and min(1.0, max(0.0, 1 - (z - (1.08 if d.get('loose') else 1)) / 0.1))               # the app's own controls fade as the camera leaves them
             if z > 1.001 and not d.get('loose'): cx, cy = hold(cx, 0, 862, W / z), hold(cy, 150, 1700, H / z)   # the view stays on the table
             if hud < 1:
                 im = im.copy(); x0, y0, x1, y1 = (round(v * k) for v in APP)
@@ -273,7 +273,7 @@ def mix(R, S, dur, vid, out):
 
 
 # ---------------------------------------------------------------- the run
-PIC = hashlib.md5(open(__file__).read().split('# ---------------------------------------------------------------- sound')[0].encode()).hexdigest()
+PIC = '882304ed1e7e83a3f5c56331bf926610'        # the drawing code's version: change it when an edit changes the picture of a reel that exists
 
 
 def shot_key(R, g, half):

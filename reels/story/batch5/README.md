@@ -28,7 +28,7 @@ The machine is shared by several builders (4 cores): at most 2 searches at once 
 `loose: True` with `cam [(0, 540, 960, 1.0), (2.6, 510, 900, 1.07)]` = a slow push on the whole screen, its controls kept: use it whenever balls stand still (a frozen quiz moment, the end).
 
 A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper pair is faster; moments are seconds or `strike`, `rest`, `end`, `pot3`, `hit3` (ball 3's first touch), `rail3`, with `#2` for the second and `+0.4`/`-1`. Two keys at the same s out = a jump cut. In `say`, `chips`, `labels`, `cam`, times may be `'@pot3'` (when the picture shows it) or `'@pot3~+0.2'`.
-`cam`: `(cx, cy, zoom)`, keys `[(s, cx, cy, zoom), ...]`, or `dict(ball=8, z=2.2, box=(x0, y0, x1, y1))` to follow. `FULL` = the whole app screen, `TABLE` = the table edge to edge. The app's controls fade out past zoom 1.0. In take px a table point is `x = 780-ish - ...`: read it off a sheet, or `take.m2w(x, y)`.
+`hud: 'keep'` + `loose` keeps the app's controls in a close look at them (spin dot: `cam=(984, 1785, 3.4)`). `cam`: `(cx, cy, zoom)`, keys `[(s, cx, cy, zoom), ...]`, or `dict(ball=8, z=2.2, box=(x0, y0, x1, y1))` to follow. `FULL` = the whole app screen, `TABLE` = the table edge to edge. The app's controls fade out past zoom 1.0. In take px a table point is `x = 780-ish - ...`: read it off a sheet, or `take.m2w(x, y)`.
 `say [(from, until, text, style, {at, size}), ...]`: `*word*` is yellow. Styles: `hook` (dark slab), `mid`, `big` (numbers), `line`, `end`, `small`. `count {at, name, keys [(s, '3'), ...]}`, `chips [(letter, pocket or point, [(lit from, until)], (dx, dy))]`, `labels`, `rings`, `marks` (ghost ball), `dashes`, `trails [(ball, colour)]`, `ghosts [(other take, ball, colour, until)]`, `taps`, `dim`, `jolt`, `sfx`.
 `beat`: `tick` (a clock: thinking time), `low`, `full` (payoff, close), `hold` (a held breath before the stroke), `none`.
 
@@ -59,3 +59,17 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - One failure, one fix. Another shot only if it proves the claim again.
 - The drop that wins the rack has words on it. One trail at a time, in the ball's own colour.
 - `hitN`, `potN`, `railN` are the frame the picture shows it, at every film speed (fixed 1 Jan: slow takes were 2 to 8 frames early). `potN` = the ball reaches the hole; words about it come at `'@potN~+0.2'`.
+- Where the cue ball stops on the right answer is part of the claim: not at a pocket's lip, not against the words.
+- Both tries speak the same way: an aim, both trails, a word for the outcome. The win gets a beat as big as the loss ("8 ball. *Game.*") before the last question.
+- If the right answer costs something (a thinner cut, a longer shot), say it.
+- The power meter shows the true value only in the frame at `strike` (half-pulled before it). Open a shot at `'strike'`, not `'strike-0.1'`; where power is the lesson, hold `(0, 'strike-0.07'), (0.5, 'strike')` and put the number in big words.
+- In a two-try reel, the one thing that changed (power, spin dot, pocket) is shown large, all else the same.
+- The words name the shooter the header lights up; say the name whenever it is not "you".
+- Slow motion and the close camera go to the payoff, never to the setup.
+- A fancy shot must be the only shot: league players look for the easy one first.
+- "No open pocket", "no shot", "only a bank": draw a line for every pocket the words claim, and none of the blockers is a ball you would play first.
+- Never explain over a frozen table. End on a number or a line a player can repeat at the bar.
+- Nobody sends a coin flip: a break or a lucky shot needs a near miss, a bet or a person in it.
+- No story beat plays at full-table size: whatever the words name is seen close at the hit. Counters run to the end (4, 3, 2, 1, 0).
+- The outcome is visible before the last 2 s; the last words never sit over a ball still deciding.
+- A rattle is a plain jaw rattle: a ball that runs a whole rail and comes back to the same jaw reads as a bug.
