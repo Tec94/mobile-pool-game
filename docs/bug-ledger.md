@@ -24,14 +24,14 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A cue trick acts, and only where it should | `progress/tricks.prop`, `physics/engine` | r 99131f5; M 948cf6b |
 | **Rules of play** | | |
 | Every ruling, in every state | `rules/rules.prop` (every state), `rules/rules` | r 06cf19f; M 49c7b75 b63b39e |
-| The 8 alone on an open table can be called and won, offline | `game/mode` | M (see blame of this row) |
+| The 8 alone on an open table can be called and won, offline | `game/mode` | M 7452a8a |
 | Lit cushions belong to the table, not to its id | `learn/lessons` | M 4dc71ce |
 | A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
 | **AI** | | |
-| It calls the pocket its ball drops in | `ai/turn` | M (see blame of this row) |
-| Its aim always hits its ball, however close the cue ball lies | `ai/aim`, `ai/tricks` | M (see blame of this row) |
+| It calls the pocket its ball drops in | `ai/turn` | M cde829c |
+| Its aim sends its ball no further off its line than the ghost aim, however close the cue ball lies | `ai/aim`, `ai/tricks` | M fede821 95f79e1 |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
-| It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 (an open table with one group gone: see blame of this row) |
+| It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 75d7641 |
 | A safety stays a safety; a fancy pot only when as good | `ai/tricks` | R 3885e73 d5d3475; M c13e342 f2aab07 |
 | A think that fails still plays a legal shot | `ai/turn` | M 7bfa7d4 |
 | One think for a table; a move that stops leaves no called pocket shown | `game/phase` | M bc06214 3714cbd |
@@ -150,3 +150,4 @@ For two balls a tighter bound holds: q came in with p·w ≤ 0, so |q|² ≤ 4R�
 - Two file calls that fail in one save are not covered: the tests break one at a time.
 - A whole save bundle wins by XP, so the other phone's session since the last sync is lost.
 - Live match pay goes by the result this screen saw, not by the server's.
+- The computer player calls the pocket of the ball it shoots at, not of another ball that drops in its place (six balls a side, seed 352, Pro and Legend: called for the 14, the 12 went down, and the turn passed).
