@@ -557,6 +557,18 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([live.saved, a.stash().pieces, a.stash().meter, live.drops.filter(d => d.kind === 'piece')], [true, { ironwood: 1 }, { ironwood: 50 }, [{ kind: 'piece', id: 'ironwood', n: 1, rarity: CUES.ironwood.rarity }]], 'the held cue gets the piece, a drop for the card');
   ok('a live match\'s play pieces go to the held cue');
 }
+{ // what a strike saves, as the next launch reads it
+  const disk = globalThis.__disk; disk.clear();
+  let fresh = 0; const app = () => import(`../progress.ts?left${++fresh}`);
+  const won = a => [featCount(a.profile(), 'unbeaten'), a.profile().open];
+  let a = await app(); a.featsDone({}, true); a.featsDone({}, true); a.matchLeft();
+  eq(won(a), [2, undefined], 'two wins, and a launch with no match open takes nothing');
+  a.matchOpen(); a = await app(); eq(won(a), [2, true], 'the app closed after a strike: the match is still open in the save');
+  a.matchLeft(); eq(won(await app()), [0, undefined], 'the launch after it scores that match as left: the streak is over, once');
+  a.ramOwed(true); a = await app(); eq(a.profile().ram, true, 'the Ram\'s shot with no guide is still owed after a relaunch');
+  a.ramOwed(false); eq((await app()).profile().ram, undefined, 'and paid off stays paid off');
+  ok('a match left by closing the app is a loss, and the Ram\'s debt outlives the app');
+}
 { // the player's cue in a match against the AI: its own level when owned; a loaned cue (not owned) plays at level 1, stats and dials
   const disk = globalThis.__disk; disk.clear();
   const at = async (owned, n) => { disk.set('profile.json', JSON.stringify({ ...NEW, owned, maxxed: 'aim' })); disk.set('stash.json', JSON.stringify({ ...readStash(null), levels: { maxxed: 10 } })); const a = await import(`../progress.ts?level${n}`); return [a.ownLevel('maxxed'), a.ownStats('maxxed', true).power]; };
