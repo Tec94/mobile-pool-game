@@ -557,6 +557,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
+  // A miss in portrait: the card goes to the half of the table with no ball at rest, when there is one. Where the balls stopped is what the player learns from.
+  const rested = !view.land && said && !said.ok ? table.current.B.filter(b => b.on) : [], half = P.L / 2 * view.s;
+  const halfAt = rested.length > 0 && (rested.every(b => b.x < P.L / 2) ? { top: view.oy, height: half } : rested.every(b => b.x > P.L / 2) && { top: view.oy + half, height: half });
   const wideSaid = view.land && !!said && (!!said.drops?.length || (!!S && said.ok)); // a cleared scenario, or any drops, in landscape: low, its three keys in one row, clear of the strip above the table
   // The pay's chips under the card's title, or beside it on the wide card: a 320 pt tall window has no room for a line more.
   const chips = !!said?.pay?.length && <Rewards drops={said.pay} />;
@@ -634,7 +637,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
           the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
-        <View style={[styles.sheet, cardAt, wideSaid && styles.low]} pointerEvents="box-none">
+        <View style={[styles.sheet, cardAt, halfAt, wideSaid && styles.low]} pointerEvents="box-none">
           <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, wideSaid && styles.rowCard, calm ? FADE : POP]} accessibilityViewIsModal>
             <View style={styles.cardHead}>
               {said.stars === undefined ? <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
