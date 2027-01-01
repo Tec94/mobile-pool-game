@@ -18,7 +18,7 @@ import { shotLayout } from '../render/cue';
 import { drawTable, onTable, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip, tipOf } from '../render/tip';
 import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
-import { choose, handCue, hooked, legalFirst, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
+import { type Player, choose, handCue, hooked, judge, legalFirst, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
 import { type Move, type Safeties } from '../ai/turn';
 import { hustler, matchFeats, newLedger, newRack, noteHook, online, type Pay, rackOver, settle, type Settled, timedOut, type Vs } from '../progress/pay';
 import { fits, type Snap } from '../tournament/snap';
@@ -37,7 +37,7 @@ import { payDrops, resultsRow, ROW } from '../progress/income';
 import type { Drop } from '../progress/loot';
 import { CUES, lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { cueStats } from '../progress/levels';
-import { brakeAt, mog, mogLead, pasts, spendBrake } from '../progress/tricks';
+import { brakeAt, mog, mogLead, pasts, spendBrake, whatever } from '../progress/tricks';
 import { RIVAL, type Settings } from '../settings/settings';
 import { C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
@@ -86,6 +86,8 @@ import { foePts } from '../online/match';
 import { ratedLine } from '../online/rating';
 import { cueAt, placeCue, rackAt, stateHash } from '../online/replay';
 import { STICK } from './stick';
+import { newlyOwn } from './tone';
+import { OWN } from '../render/marks';
 
 const GRAB = 36; // px: a touch this near the cue ball in hand drags it. The ball is smaller than a fingertip, so the
 // ball keeps its distance from the finger and stays in view.
@@ -253,6 +255,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [demo, setDemo] = useState(0);
   const tip = useRef(tipStore()).current, [sheet, setSheet] = useState(false), [tools, setTools] = useState(false), [talk, setTalk] = useState(false); // talk = the live chat card is open
   const moving = useRef(false), grab = useRef<{ x: number; y: number } | 'call' | null>(null), called = useRef(0); // called = when the player called a pocket: its ring settles from then
+  const given = useRef({ at: -OWN, ids: [] as number[] }); // the balls the last ruling made the player's, and when: the table rings them for a moment (marks.ts)
+  const drop = useRef(() => {}), down = () => { const t = table.current, n = stay.current?.balls; return n ? t.rules.balls.filter(id => !n.includes(id)) : t.rec?.pots.map(p => p.id) ?? []; }; // the HUD's pips of the shot in play (MatchHud.tsx)
   const yours = useRef(false); // the last ruling gave the player the turn: the banner says so
   const pots = useRef(0); // the player's pots that kept the turn: the banner says so to a new player, three times
   const apply = useRef<(s: State, lay?: Table) => void>(() => {}); // a ruling goes on the table (apply.current, below); lay = a new rack's own table (a set start)
@@ -302,8 +306,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const touch = useRef<{ t: number; moved: boolean; ang: number; lever: number } | null>(null);
   const ended = useRef((r: LessonRec) => {});
   const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, pieces, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
-    table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S: solo, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop ?? sb?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), cut: () => guideCap(ruleSheet, table.current.rules), fast, coil: () => !!now.current?.boss?.dial?.curve,
+    table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, given, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, drop, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, peek: (s, r, push) => { const sheet = now.current?.sheet, by = free && s.turn === 0 ? whatever : judge; return sheet ? ruled(sheet, memo.current, s, r, push, by).s : by(s, r, push); }, own, lv, S: solo, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop ?? sb?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), cut: () => guideCap(ruleSheet, table.current.rules), fast, coil: () => !!now.current?.boss?.dial?.curve,
   });
   const showGuide = (on: boolean) => { setGuideOff(!on); les.current.guideOff = !on; dirty(); };
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
@@ -347,6 +351,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       memo.current = k.memo; // the sheet's memo has already counted the ruling she takes back
       wits.current = tookBack(wits.current, k.rules); paint(); redraw(); snap(); return;
     }
+    const ids = newlyOwn(t.rules, s, me >= 0 ? me as Player : s.turn); if (ids.length) given.current = { at: performance.now(), ids }; // pass and play: the balls of the player to shoot
     yours.current = s.phase === 'play' && s.turn === me && t.rules.turn !== me;
     if (t.rec && s.phase === 'play' && s.turn === me && !s.note) pots.current++;
     const hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0, went = t.rules.turn === 0 && s.turn === 1, was = t.rules; // came = the turn passes to the player, went = to the opponent
@@ -628,7 +633,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
       {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} hint={guest ? unshot ? FIRST_SHOT : '\u00a0' : undefined} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
-      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} cheer={profile().xp === 0 && pots.current <= 3} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} down={down} drop={drop} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} novice={profile().xp === 0} cheer={pots.current <= 3} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : !pushAt && pushKey}

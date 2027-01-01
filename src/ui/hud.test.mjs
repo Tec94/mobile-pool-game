@@ -37,6 +37,22 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');
   ok('three-fouls counter');
 }
+{ // the ruling that sets the groups names the player whose they are
+  const say = (note, solids, turn, names, novice) => banner(play8({ note, solids, turn }), false, 'x', false, '', false, false, names, novice).note, you = ['You', 'Rookie'];
+  eq([say('Solids.', 0, 0, you), say('Stripes.', 1, 0, you)], ['Solids are yours.', 'Stripes are yours.'], 'the player potted');
+  eq([say('Solids.', 1, 1, you), say('Stripes.', 0, 1, you)], ['Stripes are yours.', 'Solids are yours.'], 'the computer potted: still from the player\'s side');
+  eq([say('Solids.', 0, 0, you, true), say('Stripes.', 1, 0, you, true)], ['Solids are yours: the full-colour balls.', 'Stripes are yours: the banded balls.'], 'a player with no XP is told which balls those are');
+  eq([say('Solids.', 0, 0, ['Ann', 'Bob'], true), say('Stripes.', 0, 1, ['Ann', 'Bob'])], ['Ann has solids.', 'Bob has stripes.'], 'nobody is You: the player who potted is named');
+  eq(say('No pot: the turn passes.', 0, 1, you), 'No pot: the turn passes.', 'any other ruling as it is');
+  ok('whose balls');
+}
+{ // a ball that fell in the shot in play: its pip goes hollow at once, and nothing else moves before the ruling
+  const s = play8({ solids: 0, balls: [3, 8, 9, 10], turn: 0 }), now = plates(s, undefined, undefined, [3, 9]), was = plates(s), nine = { ...newGame(9), phase: 'play', balls: [3, 5, 9] };
+  eq(now.map(p => p.pips.filter(q => !q.gone).map(q => q.id)), [[], [10]], 'the 3 and the 9 are hollow');
+  eq(now.map(p => [p.on, p.text, p.pips.length]), was.map(p => [p.on, p.text, p.pips.length]), 'the last ball of a group does not put its player on the 8 yet');
+  eq(strip(nine, [3]).map(q => [q.gone, q.next]), strip(nine).map(q => [q.gone || q.id === 3, q.next]), '9-ball: the 3 is hollow, and still marked as the ball to hit');
+  ok('pips of the shot in play');
+}
 { // 9-ball plates and strip
   const s = { ...newGame(9), phase: 'play', balls: [2, 4, 5, 6, 7, 8, 9], fouls: [0, 2], turn: 1 };
   const [a, b] = plates(s);
@@ -83,7 +99,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner(miss, false, FIRST_SHOT, false, '', true), { note: 'No pot.', foul: false, hint: FIRST_SHOT, turn: 'Your turn.' }, 'a new player too');
   eq(banner(judge(play8(), rec(1)), false, 'Rookie is thinking…'), { note: 'No pot: the turn passes.', foul: false, hint: 'Rookie is thinking…' }, 'the player missed: why the turn passed');
   eq(banner({ ...miss, choice: [{ label: 'Shoot' }] }, false, undefined, false, '', true), { note: '', foul: false, hint: '' }, 'a decision card says it');
-  const potted = judge(play8({ solids: 0 }), rec(1, [[1, 0]])), say = (s, mine = true, cheer = true) => banner(s, false, undefined, false, '', false, mine, '', cheer).note;
+  const potted = judge(play8({ solids: 0 }), rec(1, [[1, 0]])), say = (s, mine = true, cheer = true) => banner(s, false, undefined, false, '', false, mine, [], true, cheer).note;
   eq([say(potted), say(potted, true, false), say(potted, false), say(miss), say(newGame(8)), say(judge({ ...newGame(8), callAll: false }, rec(1, [[1, 0]])))], ['Potted. Shoot again.', '', '', 'No pot.', '', 'Potted. Shoot again.'], 'a new player\'s pot, the break\'s too: theirs only, and never over a ruling or before the break');
   eq([say(eight), say(play8({ callAll: true }))], ['', ''], 'a shot that needs a pocket: the line that asks for it shows at once');
   ok('banner');
@@ -106,7 +122,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   ];
   for (const [why, s, words] of TABLE) {
     eq([s.note, told(s)], [`Foul: ${why}.`, words], why);
-    const { note } = banner(s, false, '', false, '', false, false, 'Benji');
+    const { note } = banner(s, false, '', false, '', false, false, ['You', 'Benji']);
     eq(note, `${words} Ball in hand: Benji.`, `${why}: and who has the cue ball`);
     assert.ok(note.length <= 60, `${note.length} letters, and over 60 the banner draws it smaller: ${note}`);
   }
@@ -117,8 +133,8 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(told({ ...judge(on(), rec(9)), note: 'Foul: wrong ball first. Next foul loses the rack.' }), 'Foul: wrong ball first, not a solid. Next foul loses the rack.', 'the three-fouls warning of a Career sheet');
   eq(['No pot: the turn passes.', 'Solids.', ''].map(note => told(play8({ note }))), ['No pot: the turn passes.', 'Solids.', ''], 'any other note as it is');
   const mine = judge(on({ turn: 1, solids: 1 }), rec(1, [[0, 2]]));
-  eq(banner(mine, false, undefined, false, '', true, true, 'You'), { note: 'Foul: scratch, the cue ball dropped.', foul: true, hint: 'Ball in hand: drag the cue ball.', turn: 'Your turn.' }, 'the opponent fouled: the hint says the rest');
-  eq(banner(mine, false, undefined, false, '', false, false, 'Ann'), { note: 'Foul: scratch, the cue ball dropped. Ball in hand: Ann.', foul: true, hint: 'Drag the cue ball.' }, 'pass and play: the next player by name');
+  eq(banner(mine, false, undefined, false, '', true, true, ['You', 'Rookie']), { note: 'Foul: scratch, the cue ball dropped.', foul: true, hint: 'Ball in hand: drag the cue ball.', turn: 'Your turn.' }, 'the opponent fouled: the hint says the rest');
+  eq(banner(mine, false, undefined, false, '', false, false, ['Ann', 'Bo']), { note: 'Foul: scratch, the cue ball dropped. Ball in hand: Ann.', foul: true, hint: 'Drag the cue ball.' }, 'pass and play: the next player by name');
   ok('fouls in plain words');
 }
 { // the reason alone, where no turn passes to anyone (the weekly table's visit)

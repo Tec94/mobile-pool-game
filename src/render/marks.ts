@@ -2,23 +2,26 @@
 // Drawn under the balls. The app and scripts/ball-frames.mjs both use it.
 import type { Skia, SkCanvas, SkFont } from '@shopify/react-native-skia';
 import type { Mark } from '../career/run.ts';
-import { HOLES, P } from '../physics/engine.ts';
+import { type Ball, HOLES, P } from '../physics/engine.ts';
 import { C } from '../theme.ts';
 import { toScreen, type View } from './table.ts';
 
 // hand = the cue ball at (x, y) may be dragged ('kitchen' = only above the head string); call = the called pocket,
 // -1 none; ask = a pocket must be called before the shot; ms = a clock for the pulse and the settle; at = when on that clock the
 // player called the pocket (none = long ago); zone = a lesson's ring [x, y, r] in metres, where the cue ball must stop;
+// own = the balls that just became the player's, [x, y] each, and since = when on that clock: a chalk ring round each for OWN ms.
+// pay = what the last shot paid, by its pocket: the pot's kind in chalk, the sum in gold, clear of the balls in B.
 // pulse = draw the ring that grows out of the cue ball in hand (false: the app draws it on the UI thread).
 // stage = a solo run's marks (src/career/run.ts): a pocket mark is drawn (lit: the called pocket's ring in gold, at rest;
 // closed: a chalk cross over the hole; label: its text by the pocket, with font; side: a ring at the hole's edge in that
 // side's colour, outside the call rings, the player's wider than the opponent's so both show in one pocket), a gate (two
 // gold posts and a line) and a ring (Hot Felt's zones: the lesson ring in gold or red). A rect is not drawn yet; a hazard
 // ball is (balls.ts drawBalls).
-// mine = the balls the player may hit first once the groups are set, each with an arc: a stripe can roll to look white or solid;
-// balls = every ball on the table, which an arc keeps clear of (sides).
-export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null; mine?: { x: number; y: number }[]; balls?: { x: number; y: number }[] }
+// mine = the balls the player may hit first once the groups are set, each with an arc: a stripe can roll to look white or solid.
+// B = every ball, which an arc and the pay keep clear of (sides, payBox).
+export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; own?: number[][]; pay?: { pocket: number; kind: string; sum: string }; B?: Ball[]; mine?: { x: number; y: number }[]; since?: number; pulse?: boolean; stage?: Mark[]; font?: SkFont | null }
 const SIDE = [C.accent, C.gold]; // the player's colour (the blue of its cue ball in hand), the opponent's (gold: clear on the hole, apart from the chalk and red call rings)
+export const OWN = 1000; // ms the rings round the player's new balls last, the last 300 of them fading
 export const SETTLE = 240; // ms the called pocket takes to close its ring: the frame loop redraws the marks that long
 // Where the arc of a ball at c starts, in degrees on the screen: below it, or when a ball lies there above it, then left, then right; with no free side below and above, so what shows of them still marks it. on = the balls, r = their radius, all in screen units.
 export const sides = (c: { x: number; y: number }, on: { x: number; y: number }[], r: number) => {
@@ -26,6 +29,16 @@ export const sides = (c: { x: number; y: number }, on: { x: number; y: number }[
   const at = [50, 230, 140, 320].find(free);
   return at === undefined ? [50, 230] : [at];
 };
+// The box, w x h px, for words by pocket k: on the cloth on the pocket's inner side, then up or down the table in steps
+// until no ball lies over it.
+export function payBox(v: View, k: number, w: number, h: number, B: Pick<Ball, 'x' | 'y' | 'on'>[]) {
+  const [hx, hy, rad] = HOLES[k], c = toScreen(v, hx, hy), p = toScreen(v, 0, 0), q = toScreen(v, P.L, P.W), R = rad * v.s, r = P.R * v.s, d = 1.25 * R;
+  const side = (at: number, mid: number, size: number) => (Math.abs(at - mid) < R ? at - size / 2 : at < mid ? at + d : at - d - size);
+  const x = side(c.x, (p.x + q.x) / 2, w), y0 = side(c.y, (p.y + q.y) / 2, h), lo = Math.min(p.y, q.y), hi = Math.max(p.y, q.y) - h;
+  const free = (y: number) => y >= lo && y <= hi && B.every(b => { const o = toScreen(v, b.x, b.y); return !b.on || o.x <= x - r || o.x >= x + w + r || o.y <= y - r || o.y >= y + h + r; });
+  for (let i = 0; i < 20; i++) for (const y of [y0 + i * h, y0 - i * h]) if (free(y)) return { x, y };
+  return { x, y: y0 };
+}
 export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks) {
   const r = P.R * v.s, p = api.Paint(); p.setAntiAlias(true);
   const ring = (x: number, y: number, rad: number, hex: string, a: number, w: number) => { p.setStyle(1); p.setColor(api.Color(hex)); p.setAlphaf(a); p.setStrokeWidth(w); canvas.drawCircle(x, y, rad, p); }; // 1 = PaintStyle.Stroke
@@ -33,7 +46,7 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
   const zone = ([x, y, rad]: number[], hex: string) => { const c = toScreen(v, x, y); p.setStyle(0); p.setColor(api.Color(hex)); p.setAlphaf(0.1); canvas.drawCircle(c.x, c.y, rad * v.s, p); ring(c.x, c.y, rad * v.s, hex, 0.8, 2); };
   if (m.zone) zone(m.zone, C.chalk);
   for (const k of m.stage ?? []) if (k.t === 'ring') zone(k.at, k.tone === 'gold' ? C.gold : C.warn);
-  const on = m.mine?.length ? (m.balls ?? []).map(b => toScreen(v, b.x, b.y)) : [];
+  const on = m.mine?.length ? (m.B ?? []).filter(b => b.on).map(b => toScreen(v, b.x, b.y)) : [];
   for (const b of m.mine ?? []) { // an arc, not a ring: a ring is a ghost ball, a landing or the ball in hand
     const c = toScreen(v, b.x, b.y), R = 1.5 * r; p.setStyle(1); p.setStrokeCap(1); p.setColor(api.Color(C.chalk)); p.setAlphaf(0.8); p.setStrokeWidth(Math.max(1, 0.2 * r));
     for (const from of sides(c, on, r)) canvas.drawArc(api.XYWHRect(c.x - R, c.y - R, 2 * R, 2 * R), from, 80, false, p);
@@ -49,6 +62,13 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
     ring(c.x, c.y, 1.7 * r, C.accent, 0.95, Math.max(1.5, 0.22 * r));
     if (!v.calm && m.pulse !== false) ring(c.x, c.y, (1.7 + 1.6 * e) * r, C.accent, 0.7 * (1 - t), Math.max(1, 0.16 * r));
   }
+  if (m.pay && m.font) {
+    const { ascent, descent } = m.font.getMetrics(), words = `${m.pay.kind} `, w = m.font.getTextWidth(words), b = payBox(v, m.pay.pocket, w + m.font.getTextWidth(m.pay.sum), descent - ascent, m.B ?? []);
+    p.setStyle(0); p.setAlphaf(1); p.setColor(api.Color(C.chalk)); canvas.drawText(words, b.x, b.y - ascent, p, m.font);
+    p.setColor(api.Color(C.gold)); canvas.drawText(m.pay.sum, b.x + w, b.y - ascent, p, m.font);
+  }
+  const gone = OWN - (m.ms - (m.since ?? -OWN));
+  if (gone > 0) for (const [x, y] of m.own ?? []) { const c = toScreen(v, x, y); ring(c.x, c.y, 1.45 * r, C.chalk, 0.8 * Math.min(1, gone / 300) ** 3, Math.max(1.5, 0.12 * r)); }
   // The called pocket's light and ring (below), in hex, e of the way through its settle.
   const lit = (k: number, hex: string, e: number) => {
     const [x, y, rad] = HOLES[k], c = toScreen(v, x, y), R = rad * v.s, r = (0.86 - 0.22 * e) * R;

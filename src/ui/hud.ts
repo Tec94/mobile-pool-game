@@ -12,9 +12,9 @@ export interface Plate { name: string; on: boolean; text: string; warn: boolean;
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 // fouls = the fouls in a row on each side under the three-fouls rule of an 8-ball sheet (career/sheet.ts memo): the rack
-// goes on the third, so the label warns at two.
-export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[]): Plate[] {
-  const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) });
+// goes on the third, so the label warns at two. down = the balls that fell in the shot in play: only their pips know of it before the ruling.
+export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[], down: number[] = []): Plate[] {
+  const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) || down.includes(id) });
   return [0, 1].map(p => {
     const name = names[p], on = s.turn === p, n = fouls?.[p] ?? 0, warn = s.game === 9 && s.fouls[p] === 2;
     let text = '', pips: Pip[] = [];
@@ -23,7 +23,7 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
     else if (s.solids < 0) text = 'Open table';
     else {
       pips = (s.solids === p ? range(1, 7) : range(9, 15)).map(pip);
-      if (pips.every(q => q.gone)) { pips = [pip(8)]; text = 'On the 8'; }
+      if (!pips.some(q => s.balls.includes(q.id))) { pips = [pip(8)]; text = 'On the 8'; }
     }
     const left = pips.length ? `${s.solids === p ? 'solids' : 'stripes'}, ${pips.filter(q => !q.gone).length} left` : '';
     const row = n && `${n} ${n > 1 ? 'fouls' : 'foul'} in a row${n >= 2 ? ', the next loses the rack' : ''}`;
@@ -32,7 +32,7 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
 }
 
 // 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
-export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id), next: id === lowest(s) })) : []);
+export const strip = (s: State, down: number[] = []) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id) || down.includes(id), next: id === lowest(s) })) : []);
 
 // A side's name and its verb, as the cards say it: "You win", "Dez wins".
 export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
@@ -55,6 +55,14 @@ export function told(s: State) {
   const not = s.game === 9 ? 'not the lowest' : s.solids < 0 ? 'the 8 is last' : !own.length ? 'the 8 is next' : s.solids === by ? 'not a solid' : 'not a stripe';
   return s.note.replace(/^(Foul|Illegal break): ([^.]+)/, (_, head, why) => `${head}: ${why === 'wrong ball first' ? `${why}, ${not}` : PLAIN[why] ?? why}`);
 }
+// The ruling that sets the groups says only the shooter's ("Solids."): here whose they are, from the side of "You" when one
+// of the names is. novice = no XP yet: the words "solids" and "stripes" may be new to them too.
+const whose = (s: State, names: readonly string[], novice?: boolean) => {
+  if (!names.length || (s.note !== 'Solids.' && s.note !== 'Stripes.')) return told(s);
+  const you = names.indexOf('You');
+  if (you < 0) return `${names[s.turn]} has ${s.note.toLowerCase()}`;
+  return s.solids === you ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
+};
 
 // The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
 export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`)
@@ -68,12 +76,12 @@ export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, wi
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
 // a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
-// does not say that it passed, before, during and after their stroke. next = who has the turn: after a foul the note says that the cue ball is theirs. cheer = a
+// does not say that it passed, before, during and after their stroke. names = the players: after a foul the note says that the cue ball is theirs. cheer = a
 // new player's first pots: the rules write no note on a pot that keeps the turn, so this says it. came = this ruling gave it to them: `turn` says so
 // after the note, for as long as the note shows, until they strike.
-export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, next = '', cheer = false) {
+export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, names: readonly string[] = [], novice = false, cheer = false) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  const line = told(s) || (cheer && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && next ? `${line} Ball in hand: ${next}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  const line = whose(s, names, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
   if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
