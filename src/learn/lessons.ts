@@ -42,7 +42,7 @@ export const LESSONS: Lesson[] = [
   { id: 'stun', title: 'Stun: stop the cue ball', say: 'Pot the 1 and stop the cue ball dead in the ring.', how: 'Hit a little below centre, firm. The cue ball slides into the 1 with no spin and stops.', watch: 'Dot low: the cue ball stops dead.',
     cue: [1.444, 0.558], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.799, 0.841, 0.1] }, ref: { ang: 0.63, power: 0.5, tip: { x: 0, y: -0.5, elev: 0 } } },
   { id: 'side', title: 'Side spin', say: 'Pot the 1 and bring the cue ball off the cushion into the ring.', how: 'Side spin changes the angle the cue ball takes off a cushion. Hit on the side the guide marks.', watch: 'Dot right: watch the cushion.',
-    cue: [1.4, 0.5], balls: [[1, 1.85, 0.85]], goal: { pot: 1, pocket: 3, zone: [1.904, 0.711, 0.16] }, ref: { ang: 0.6558, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } } },
+    cue: [1.574, 0.722], balls: [[1, 1.819, 0.904]], goal: { pot: 1, pocket: 3, zone: [2.1, 0.741, 0.16] }, ref: { ang: 0.67191, power: 0.5, tip: { x: 0.5, y: 0, elev: 0 } } },
   // Banks off the y = W rail, so the cue lies away from the lesson strip in landscape.
   { id: 'bank', title: 'One-cushion banks', say: 'Bank the 1 off a lit cushion into the marked side pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.', watch: 'Watch the 1 meet the cushion.',
     cue: [0.7, 0.5176], balls: [[1, 0.76, 0.8176]], goal: { pot: 1, pocket: 4 }, ref: { ang: 1.3848, power: 0.45, tip: { x: 0, y: 0, elev: 0 } } },

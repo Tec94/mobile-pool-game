@@ -5,8 +5,8 @@
 // with the lesson's own spin and power: the middle of the aim window that passes is its reference aim, and a ring
 // lesson's ring moves to where that shot leaves the cue ball. A variant is kept only if it passes what every lesson
 // must (lessons.test.mjs: a tenth of a degree and 3% of power either side), and still needs the lesson's skill: a
-// level centre-ball hit passes it at no more aims than it passes the lesson (spin lessons; for Follow none, at any power:
-// a ball with no spin soon rolls forward too), and the 2 still blocks the straight line to the 1 (kick, jump, massé).
+// level centre-ball hit passes it at no more aims than it passes the lesson (spin lessons; for Follow and Side spin none,
+// at any power), and the 2 still blocks the straight line to the 1 (kick, jump, massé).
 import { writeFileSync } from 'node:fs';
 import { CUE, HOLES, P, step, strike } from '../src/physics/engine.ts';
 import { rng } from '../src/ai/shot-ai.ts';
@@ -42,7 +42,7 @@ function blocked(l) {
 
 // Aims within 0.03 rad of the shot at which a level centre-ball hit passes: a spin lesson's variant may not be easier.
 const POWERS = Array.from({ length: 19 }, (_, i) => 0.1 + i * 0.05);
-function level(l) { let n = 0; for (const p of l.id === 'follow' ? POWERS : [l.ref.power]) for (let k = -60; k <= 60; k += l.id === 'follow' ? 4 : 1) if (play(l, l.ref.ang + k * 0.0005, p, LEVEL).ok) n++; return n; }
+function level(l) { let n = 0; const any = ['follow', 'side'].includes(l.id); for (const p of any ? POWERS : [l.ref.power]) for (let k = -60; k <= 60; k += any ? 4 : 1) if (play(l, l.ref.ang + k * 0.0005, p, LEVEL).ok) n++; return n; }
 
 function variant(l, base) {
   const mx = rnd() < 0.5, my = rnd() < 0.5, fx = x => mx ? P.L - x : x, fy = y => my ? P.W - y : y, pk = hole(fx, fy);
