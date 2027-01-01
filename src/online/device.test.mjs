@@ -120,6 +120,12 @@ test('a socket let go that opens late is closed, and does not put the next one o
     leave(a); if (b.live) leave(b);
   }
 });
+test('with no connection the waiting screens say so, until the server answers', async () => {
+  for (const [Server, hook] of [[Match, () => device.useNet(CODE)], [Queue, () => device.useQueue()]]) for (const net of ['off', 'mute']) {
+    const [a] = await world(5, { Server }), words = () => a.slots[1].say; a.net = net; open(a, hook); await run(11_000); // slot 1: the state the screen draws
+    assert.equal(words(), 'No connection. Trying again…', `${Server.name} ${net}`); a.net = 'ok'; await run(14_000); assert.equal(words(), '', `${Server.name} ${net}`); leave(a);
+  }
+});
 test('a player who left while the socket still opened is not in the queue, nor in the match', async () => {
   for (const Server of [Queue, Match]) {
     const [a] = await world(4, { Server }); if (Server === Queue) open(a, () => device.useQueue()); else mount(a, CODE);

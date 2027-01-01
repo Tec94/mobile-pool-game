@@ -53,6 +53,7 @@ export type In = { t: 'mine'; step: Step } | { t: 'aiming'; shot: Shot; at?: [nu
 // STALE_MS), or the socket is lost: dead with no close, as on a network change, and a close can take minutes. fresh = the
 // app back in front: a ping out when it was suspended had no time to be answered, so it pings again rather than give up.
 export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
+export const DOWN = 'No connection. Trying again…'; // said where the player waits with no table yet: here, and in the queue
 export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 export const start = (hello: Hello): Net =>
@@ -104,7 +105,7 @@ export function step(n: Net, m: In): Out {
     return sent.length ? keep({ ...now, steps: [...m.log, ...sent] }, sent) : keep(lay({ ...now, local: [] }));
   }
   if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
-  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
+  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null, say: n.say || (n.seat < 0 ? DOWN : '') }); // a step now would not reach the server; the clocks come again with the sync. The table has its own words for it (Reconnecting)
   if (m.t === 'pong') return keep({ ...n, pinged: 0 });
   if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
   if (m.t === 'error') {
