@@ -67,6 +67,8 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A match left pays the shots played, at the score it had | `tournament/match` | M a0167db 099ff64 |
 | The Daily: 4 am, one step a day, Chalk 0 to 7 | `daily/daily.prop`, `daily/daily` | R 058dcb0 cde088d |
 | A try of the Career | `career/career.prop`, `career/run` | M 35b30f4 47d45a5 bb79a13 |
+| **The start of the app** | | |
+| The App Clip connects a scene delegate: iOS 27 stops it as it opens without one | `clip`, the `launch` job of `.github/workflows/ios.yml` | M (this commit) |
 | **Site waitlist** | | |
 | A signup is stored or says it was not; a second one only fills gaps | `site/test/worker`, `site/test/join`, `site/test/events` | R 9bc74a4 2ee6775; r fe37118; M 3ab6189 46caffc f6034e5 505dafb 74bcfd5 71e49ef |
 | The first source of a visit counts | `site/test/join` | R 46c8150; M 4be995d ea9cb00 |
