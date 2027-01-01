@@ -62,7 +62,7 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - Where the cue ball stops on the right answer is part of the claim: not at a pocket's lip, not against the words.
 - Both tries speak the same way: an aim, both trails, a word for the outcome. The win gets a beat as big as the loss ("8 ball. *Game.*") before the last question.
 - If the right answer costs something (a thinner cut, a longer shot), say it.
-- The power meter shows the true value only in the frame at `strike` (half-pulled before it). Open a shot at `'strike'`, not `'strike-0.1'`; where power is the lesson, hold `(0, 'strike-0.07'), (0.5, 'strike')` and put the number in big words.
+- `'strike'` is the last frame with the cue, the aim line and the full power on the meter; one frame later all three are gone. An opening shot needs them: `(0, 'strike-0.1'), (0.3, 'strike')` and go on from there, so the meter climbs to the true number and the ball leaves. Where power is the lesson, hold `(0.3, 'strike'), (0.7, 'strike')` and put the number in big words.
 - In a two-try reel, the one thing that changed (power, spin dot, pocket) is shown large, all else the same.
 - The words name the shooter the header lights up; say the name whenever it is not "you".
 - Slow motion and the close camera go to the payoff, never to the setup.

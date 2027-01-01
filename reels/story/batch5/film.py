@@ -68,7 +68,7 @@ class T(Take):
         k, b, n, d = m.groups(); n = int(n or 1) - 1; d = float(d or 0)
         if k == 'rest': return self.rest / FPS + d
         if k == 'end': return (self.n - 1) / FPS + d
-        if k == 'strike': return self.ev('strike')['f'] / FPS + d
+        if k == 'strike': return (self.ev('strike')['f'] - (not d)) / FPS + d      # bare strike: the last frame with the cue, the aim line and the full meter; the next one has none
         return self.ev({'pot': 'pocket', 'hit': 'bb', 'rail': 'rail'}[k], int(b) if b else None, n)['f'] / FPS + d
 
 
@@ -280,7 +280,7 @@ def shot_key(R, g, half):
     """what a shot's picture depends on: a shot that did not change is not drawn again (sound and beat do not count)"""
     tk = {n: open(os.path.join(WORK, R['stem'], 'takes', n + '.key')).read() for n in R['takes']}; no = ('beat', 'sfx', 'snd')
     late = (g.t0, R['line'], R['_line'], R.get('_line_s')) if R.get('_line') and g.t0 + g.n / FPS > R['line'][0] else None
-    return hashlib.md5(json.dumps([PIC, half, g.i == 0, {k: v for k, v in g.d.items() if k not in no}, tk, late], sort_keys=True, default=str).encode()).hexdigest()
+    return hashlib.md5(json.dumps([PIC, half, g.i == 0, {k: v for k, v in g.d.items() if k not in no}, tk, late, *(['cue'] if "'strike'" in str(g.d) else [])], sort_keys=True, default=str).encode()).hexdigest()
 
 
 def build(R, half=False, line=None):
