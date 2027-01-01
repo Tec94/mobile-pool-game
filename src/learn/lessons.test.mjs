@@ -106,6 +106,11 @@ for (const [id, where] of [['follow', 'high'], ['draw', 'low'], ['stun', 'low'],
   for (const { say } of says) assert(say.startsWith('No spin on that one. The ') && say.endsWith(`. Open the spin ball and hit ${where}.`), `${id}: ${say}`);
 }
 assert.doesNotMatch(play(at('power'), at('power').ref.ang, 0.9, { x: 0, y: 0, elev: 0 }).say, /spin/, 'power: no spin to ask for');
+{ // Follow needs its top spin: a centre-ball hit passes none of its tables, at any power.
+  const l = at('follow'), easy = [];
+  for (const t of [l, ...VARIANTS.follow.map(v => ({ ...l, ...v }))]) for (let p = 0.1; p < 1.01; p += 0.05) for (let d = -0.006; d < 0.007; d += 0.002) if (play(t, t.ref.ang + d, p, { x: 0, y: 0, elev: 0 }).ok) easy.push(`${t.cue} at ${p.toFixed(2)}`);
+  assert.deepStrictEqual(easy, [], 'follow: passed with no top spin');
+}
 { // Guided: a spin lesson has the player set the dot, and the line says where. The dot and the power the line names pass
   // with room for a thumb: the dot within 0.1 of the limit either way, on the reference aim.
   assert.deepStrictEqual(['aim', 'power', 'follow', 'draw', 'stun', 'side', 'jump', 'masse'].map(id => guidedLine(at(id))), ['Aim the 1\'s line at the pocket. Power 40%.', 'No spin. Power 30%.', 'Spin ball: dot halfway up. Power 45%.', 'Spin ball: dot well down. Power 60%.',
