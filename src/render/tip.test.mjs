@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { forAll } from '../forall.mjs';
 import { CUE, P, predict } from '../physics/engine.ts';
 import { roundShot } from '../workshop/format.ts';
-import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, shotTip, tipOf, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
+import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, sheetSpot, shotTip, tipOf, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -82,4 +82,13 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert(moveSpin(LEVEL, 0, 0.9, 0.5).tip.y === 0.9 && moveSpin(LEVEL, 0, -0.9).tip.y === -0.9, 'above centre and on any other cue the pad is whole');
   assert(tapSpin(LEVEL, 0.02, -0.4, 0.5).tip.y === -0.35, 'the lower mark sits inside the cut');
   ok('a pad with a low limit');
+}
+{ // The sheet in landscape: left first, off the balls and the ring, off the cue ball where nothing is free.
+  const at = (...clear) => sheetSpot(270, 170, [60, 90, 690, 385], clear), L = 60, R = 420;
+  assert.deepStrictEqual(at([500, 200, 12], [450, 230, 12]), { x: L, y: 152.5 }, 'left, in the middle');
+  assert.deepStrictEqual(at([200, 170, 12]), { x: L, y: 215 }, 'a ball at the top left: the left foot');
+  assert.deepStrictEqual(at([200, 235, 12]).x, R, 'a ball in the left middle: the right');
+  assert.deepStrictEqual(at([500, 235, 12], [200, 235, 12]).x, L, 'both sides taken: off the cue ball');
+  assert.deepStrictEqual(at([200, 235, 12], [500, 235, 12]).x, R, 'the same from the other side (a break)');
+  ok('the spin sheet opens clear of the balls');
 }

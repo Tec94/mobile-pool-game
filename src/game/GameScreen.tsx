@@ -576,6 +576,12 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // The pay's chips under the card's title, or beside it on the wide card: a 320 pt tall window has no room for a line more.
   const chips = !!said?.pay?.length && <Rewards drops={said.pay} />;
   const aimable = () => !shut() && !paused && !sheet && !talk; // for the web's keys and wheel (ShotControls.tsx): what lies over the table stops a touch, not a key. Every other card over it is shut()
+  // What the spin sheet must not cover: the cue ball, the first ball on its line, a lesson's ring.
+  const inAim = (): [number, number, number][] => {
+    const [c, ...B] = table.current.B, a = shot.get().aim, far = (b: Ball) => (b.x - c.x) * Math.cos(a) + (b.y - c.y) * Math.sin(a), zone = L?.goal.zone;
+    const hit = B.filter(b => b.on && far(b) > 0 && Math.abs((b.y - c.y) * Math.cos(a) - (b.x - c.x) * Math.sin(a)) < 2 * P.R).sort((p, q) => far(p) - far(q)).slice(0, 1);
+    return [[c.x, c.y, 2 * P.R], ...hit.map(b => [b.x, b.y, 2 * P.R]), ...(zone ? [zone] : [])].map(([x, y, r]) => { const p = toScreen(view, x, y); return [p.x, p.y, r * view.s]; });
+  };
   const card = !!(L && said) || !!sr?.over || (!!sb && sb.now.end !== 'on') || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
   const choosing = !!rules.choice && !(vs && rules.turn === 1) && !(net && bot()) && !wk; // a decision card is up: on the AI's choice there is none, and the banner has the ruling
@@ -742,7 +748,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       )}
       </View>
       {/* The tip and cue angle sheet, at the centre of the window. A touch outside it closes it and does nothing else; the rail still shoots. */}
-      {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} onDone={() => setSheet(false)} />}
+      {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} area={[Math.max(pad.left, 8), view.oy, lay.rail.left - 8, height - 8]} clear={inAim} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && !claim && (
         <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? `${stg.kind} · ${stg.name}` : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={tour && done && !stg ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${does(names[win as 0 | 1], 'win')}${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}

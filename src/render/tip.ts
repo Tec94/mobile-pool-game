@@ -11,6 +11,14 @@ export const LEVEL: Tip = { x: 0, y: 0, elev: 0 };
 export const MAX_ELEV = 80, NOTCHES = [15, 44, 60];
 export const SIDE = { w: 104, h: 84 }; // size of the side picture
 
+// Where the spin sheet (w x h) opens in landscape: the first place, left side first, that covers none of clear (circles: the
+// cue ball first, the ball it is aimed at, a lesson's ring), else the one that covers the fewest, the cue ball as two. area = the room: left, top, right, bottom.
+export function sheetSpot(w: number, h: number, [l, t, r, b]: readonly number[], clear: readonly (readonly [number, number, number])[]) {
+  const xs = [l, r - w], ys = [Math.max(t, (t + b - h) / 2), b - h, t], spots = xs.flatMap(x => ys.map(y => ({ x, y })));
+  const hits = (p: { x: number; y: number }) => clear.reduce((n, [x, y, c], i) => n + (Math.hypot(x - Math.max(p.x, Math.min(x, p.x + w)), y - Math.max(p.y, Math.min(y, p.y + h))) < c ? (i ? 1 : 2) : 0), 0);
+  return spots.reduce((a, p) => (hits(p) < hits(a) ? p : a));
+}
+
 export const shotTip = (t: Tip, cue = CUE) => ({ a: t.x * cue.tipLimit, b: t.y * cue.tipLimit, elev: t.elev * Math.PI / 180 });
 export const tipOf = (s: Shot, cue: Cue): Tip => ({ x: s.a / cue.tipLimit, y: s.b / cue.tipLimit, elev: Math.round((s.elev ?? 0) * 180 / Math.PI) }); // the way back, for a stroke taken back
 export const zone = (e: number) => (e >= 60 ? 'Massé' : e >= 44 ? 'Hop fades' : e >= 15 ? 'Jump' : 'Level');
