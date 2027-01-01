@@ -29,6 +29,7 @@ def bed(parts, n, opt, seed):
             continue
         for s in range(int(np.ceil(d / st - 1e-6))):
             t = t0 + s * st; b, bar = s % 16, s // 16; room = t0 + d - t
+            if b == 0: put(t, pad([f(0, 1), f(2, 1)], min(st * 16 + 0.2, max(0.55, room))), 0.07)   # never silent between the hits
             if lev == 'tick':
                 if b % 4 == 0: put(t, tick, 1, -0.2 if b % 8 else 0.2)
                 if b in (0, 8) and room > 0.2: put(t, K, 0.5); put(t, bass(f(prog[bar % 4] if b == 0 else 0), min(st * 5, room)), 0.16)

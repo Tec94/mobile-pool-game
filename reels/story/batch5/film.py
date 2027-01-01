@@ -150,11 +150,14 @@ class Seg:
         """[(s out, name, gain)] of the app's own sounds, where the picture shows them"""
         out = []; cap = self.d.get('snd', 0)
         for e in self.t.events:
-            if e['t'] != 'snd' or e['k'] not in ('cue', 'clack', 'cluster', 'pocket'): continue
+            rail = e['t'] == 'rail' and e.get('v', 0) >= 0.3                    # the app has no cushion sound: the kit's own, as loud as the ball is fast
+            if not rail and (e['t'] != 'snd' or e['k'] not in ('cue', 'clack', 'cluster', 'pocket')): continue
             s = e['f'] / FPS
             for (a, ta), (b, tb) in zip(self.K, self.K[1:]):
                 if b > a and ta <= s < tb:
-                    slow = (tb - ta) / (b - a); out.append((a + (b - a) * (s - ta) / (tb - ta), f"{e['k']}-{min(snd.TAKES[e['k']], (e['take'] or 0) + 1)}", e['gain'] * 10 ** (cap / 20), e['k'], slow)); break
+                    slow = (tb - ta) / (b - a)
+                    if rail: out.append((a + (b - a) * (s - ta) / (tb - ta), 'rail', min(1, 0.45 + 0.2 * e['v']) * 10 ** (cap / 20), 'rail', slow)); break
+                    out.append((a + (b - a) * (s - ta) / (tb - ta), f"{e['k']}-{min(snd.TAKES[e['k']], (e['take'] or 0) + 1)}", e['gain'] * 10 ** (cap / 20), e['k'], slow)); break
         return out
 
     def render(self, out, half=False):
@@ -227,7 +230,6 @@ class Seg:
                     o = np.asarray(lay.crop(bb)).astype(np.uint16); al = o[..., 3:]; img = img.copy() if not img.flags.writeable or img is clear else img; x0, y0, x1, y1 = bb; img[y0:y1, x0:x1] = ((o[..., :3] * al + img[y0:y1, x0:x1] * (255 - al) + 127) // 255).astype(np.uint8)
             enc.stdin.write(img.tobytes())
         enc.stdin.close(); rd.close(); assert enc.wait() == 0, out
-        for (x, b), (a, e) in self.cov.items(): print(f'  ! covers: shot {self.i} {x!r} on ball {b}, {self.t0 + a:.1f} to {self.t0 + e:.1f} s', flush=True)
 
 
 SND = {f[:-4] for f in os.listdir(os.path.join(REPO, 'assets', 'sfx')) if f.endswith('.wav')}
@@ -248,7 +250,9 @@ def mix(R, S, dur, vid, out):
         for s, name, gain, kind, slow in sorted(g.sounds()):
             t = g.t0 + s
             if t - last.get(kind, -9) < (0.03 if kind != 'pocket' else 0.05): continue
-            last[kind] = t; x = snd.app(name) * snd.BUS[kind] * gain
+            last[kind] = t; x = snd.rail(gain) if kind == 'rail' else snd.app(name) * snd.BUS[kind] * gain
+            if kind == 'rail': x = x * (0.34 * gain / np.abs(x).max())
+            if kind == 'clack': x = x * max(1, 0.34 / np.abs(x).max())
             if kind == 'pocket': x = x * max(1, 0.5 / np.abs(x).max()); loud.append(t)
             if kind == 'cue': x = x * max(1, 0.3 / np.abs(x).max())
             if slow < 0.7: x = np.interp(np.arange(0, len(x), 0.72), np.arange(len(x)), x)     # slow motion: the same hit, lower
@@ -264,6 +268,16 @@ def mix(R, S, dur, vid, out):
 
 
 # ---------------------------------------------------------------- the run
+PIC = hashlib.md5(open(__file__).read().split('# ---------------------------------------------------------------- sound')[0].encode()).hexdigest()
+
+
+def shot_key(R, g, half):
+    """what a shot's picture depends on: a shot that did not change is not drawn again (sound and beat do not count)"""
+    tk = {n: open(os.path.join(WORK, R['stem'], 'takes', n + '.key')).read() for n in R['takes']}; no = ('beat', 'sfx', 'snd')
+    late = (g.t0, R['line'], R['_line'], R.get('_line_s')) if R.get('_line') and g.t0 + g.n / FPS > R['line'][0] else None
+    return hashlib.md5(json.dumps([PIC, half, g.i == 0, {k: v for k, v in g.d.items() if k not in no}, tk, late], sort_keys=True, default=str).encode()).hexdigest()
+
+
 def build(R, half=False, line=None):
     S, dur = segs(R); d = os.path.join(WORK, R['stem'], 'draft' if half else 'final'); os.makedirs(d, exist_ok=True); cl = [os.path.join(d, f's{i:02d}.mp4') for i in range(len(S))]
     pid = []
@@ -272,7 +286,12 @@ def build(R, half=False, line=None):
         p = os.fork()
         if not p:
             try:
-                with slot('draw', 3): S[i].render(cl[i], half)
+                g = S[i]; kp = cl[i] + '.key'; key = shot_key(R, g, half); old = json.load(open(kp)) if os.path.exists(kp) and os.path.exists(cl[i]) else {}
+                if old.get('key') != key:
+                    if os.path.exists(kp): os.remove(kp)
+                    with slot('draw', 3): g.render(cl[i], half)
+                    old = dict(key=key, cov=[[x, str(b), a, e] for (x, b), (a, e) in g.cov.items()]); json.dump(old, open(kp, 'w'))
+                for x, b, a, e in old['cov']: print(f'  ! covers: shot {i} {x!r} on ball {b}, {g.t0 + a:.1f} to {g.t0 + e:.1f} s', flush=True)
                 os._exit(0)
             except BaseException as e: print('shot', i, repr(e), flush=True); import traceback; traceback.print_exc(); os._exit(1)
         pid.append(p)

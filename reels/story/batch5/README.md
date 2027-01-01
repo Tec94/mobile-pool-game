@@ -52,3 +52,9 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - Words never cover a ball that matters, the aim line's end, a pocket in play, or each other. Empty felt first; then move the camera.
 - A chip for a side pocket sits under or over the pocket, never on the ball beside it.
 - Keep words inside x 40 to 1000 and y 250 to 1450 (Instagram's own buttons and caption cover the rest; the right edge below y 1000 is theirs too).
+- A choice question (A or B) holds 1.0 to 1.2 s before the stroke: rings pulse, the power is pulled, the camera creeps. An outcome question (in or out, scratch?) fires at once.
+- The wrong option is the shot most league players would take. If nobody would shoot it, nobody argues.
+- Words land on the frame the thing happens, never before. The ball that proves the claim is followed to rest with no cut.
+- Every number, and every word like "full" or "half", matches the meter or counter in the same picture. Count each drop.
+- One failure, one fix. Another shot only if it proves the claim again.
+- The drop that wins the rack has words on it. One trail at a time, in the ball's own colour.
