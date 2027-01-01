@@ -9,7 +9,7 @@ import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
 import type { Box } from '../render/cue';
 import { RAIL, type View as TableView } from '../render/table';
-import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint, SECOND } from '../theme';
+import { BALLS, C, CREAM, DARK, FONT, FOUL, MODE, type Paint, SECOND } from '../theme';
 import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
@@ -27,7 +27,6 @@ import { GOLD } from './loot/marks';
 import { bump, Dust, eo, EZ, jump, keys, mix, Num, pressY, seg, useBeats, useClock, useReached } from './loot/play';
 import { results, SKIP_GUARD } from './loot/timeline';
 
-const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)
 const LINE = C.chalk + '66'; // chalk hairline at 40%: 3:1 on the ground
 export const CLOCK_W = 44; // the clock against the AI's slot: a 40 pt chip and a gap
 const TOP = 4, PLATE = 44, STRIP = 24, STRIP_PIP = 18, LIP = 3, FRAME = 30, KEY = 56, NAME = 144; // KEY = the width of the pause button (Btn minWidth); NAME = the widest plate in landscape: a 14 letter name and its padding
@@ -106,7 +105,7 @@ export function ShotClock({ clock, async }: { clock: { left: number } | null; as
   return (
     <View style={{ flexDirection: 'row' }}>
       <Slab paint={DARK} lip={LIP} radius={3} face={styles.frames}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={c.label} style={[styles.framesText, c.red && { color: RED }]}>{c.text}</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={c.label} style={[styles.framesText, c.red && { color: FOUL.dark }]}>{c.text}</Txt>
       </Slab>
     </View>
   );
@@ -129,7 +128,7 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
       <Slab paint={CREAM} lip={LIP} radius={3} style={{ height: PLATE }} face={styles.clock} onPress={add ? onExtend : undefined} hitSlop={add ? SLOP : undefined} accessibilityRole={add ? 'button' : 'text'} accessibilityLabel={label}>
         <Txt aria-hidden style={[styles.raceText, styles.you]}>You</Txt>
         <Animated.View key={beat ? s : 'still'} style={[styles.clockIn, beat && (calm ? BEAT_CALM : BEAT)]}>
-          <Txt numberOfLines={1} style={[styles.framesText, styles.clockText, { color: s <= 10 ? RED : C.ink }]}>{s >= 60 ? `${Math.floor(s / 60)}:${`${s % 60}`.padStart(2, '0')}` : `${s}`}</Txt>
+          <Txt numberOfLines={1} style={[styles.framesText, styles.clockText, { color: s <= 10 ? FOUL.cream : C.ink }]}>{s >= 60 ? `${Math.floor(s / 60)}:${`${s % 60}`.padStart(2, '0')}` : `${s}`}</Txt>
         </Animated.View>
         {of > 0 && <Txt aria-hidden numberOfLines={1} style={[styles.raceText, styles.you, !c.ext && { opacity: 0.3 }]}>{`+${(def as { shot: number }).shot}${of > 1 ? ` ×${c.ext}` : ''}`}</Txt>}
       </Slab>
@@ -140,15 +139,15 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open table / To break / On the 8, or the 9-ball foul warning.
 // The player to shoot is a cream slab with ink text, the other a dark one.
 function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?: StyleId; trick?: Trick | null }) {
-  const ink = p.on ? C.ink : C.chalk, edge = p.on ? C.ink + '66' : LINE;
+  const ink = p.on ? C.ink : C.chalk, red = p.on ? FOUL.cream : FOUL.dark, edge = p.on ? C.ink + '66' : LINE;
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={[styles.plateFace, !p.pips.length && (!p.text || p.warn) && { paddingBottom: 5 }]}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
-        {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={styles.foul}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
+        {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={[styles.foul, { color: red }]}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
         {(p.pips.length > 0 || !!p.text) && <View style={[styles.l2, p.warn && styles.warn]}>{/* 9-ball has no line 2: the name sits near the centre, and the foul warning goes under it, out of the flow, so the name does not rise */}
           {p.pips.map(q => <Pip key={q.id} id={q.id} gone={q.gone} size={10} edge={edge} />)}
-          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && styles.warnText]}>{p.text}</Text>}
+          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && [styles.warnText, { color: red }]]}>{p.text}</Text>}
         </View>}
       </Slab>
     </View>
@@ -198,7 +197,7 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
       {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
           <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={gone ? say : undefined} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}<Text aria-hidden={gone} style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
+            {!!say && <Text style={foul && { color: FOUL.dark }}>{say}</Text>}<Text aria-hidden={gone} style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
@@ -379,10 +378,10 @@ const styles = StyleSheet.create({
   l1: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   l2: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }, // fixed height: the plate never grows
   warn: { position: 'absolute', left: 12, right: 12, bottom: 1, height: 12 },
-  warnText: { color: RED, fontSize: 10, lineHeight: 12 },
+  warnText: { fontSize: 10, lineHeight: 12 },
   l2Text: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'] },
   fouls: { position: 'absolute', top: 0, bottom: 0, right: 1, width: 11, alignItems: 'center', justifyContent: 'center' }, // inside the face's 12 pt padding: no line's text reaches it
-  foul: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: RED },
+  foul: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16 },
   frames: { width: FRAME, alignItems: 'center', justifyContent: 'center' },
   clock: { width: CLOCK_W - 4, alignItems: 'center', justifyContent: 'center' }, // the clock against the AI: four characters (1:30), and a key
   clockIn: { alignItems: 'center' },
