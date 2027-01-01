@@ -99,14 +99,15 @@ function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; 
   </>;
 }
 
-// pop = over the foot rail, where it covers cloth: it comes in as the match's banner does and goes after 3 seconds. small = between the keys of the strip.
-export function Note({ say, box, pop, small }: { say: string; box?: object; pop?: typeof POP | typeof FADE; small?: boolean }) {
+// pop = over the foot rail, where it covers cloth: it comes in as the match's banner does and goes after 3 seconds. small = between the keys of the strip. more = a second line; a no-break space keeps its room.
+export function Note({ say, box, pop, small, more }: { say: string; box?: object; pop?: typeof POP | typeof FADE; small?: boolean; more?: string }) {
   const [gone, setGone] = useState(false);
   useEffect(() => { if (!pop) return; const id = setTimeout(() => setGone(true), 3000); return () => clearTimeout(id); }, []);
   if (!say || gone) return null;
   return (
     <Animated.View pointerEvents="none" style={[styles.note, box ? styles.on : styles.in, box, pop]}>
-      <Slab paint={DARK} lip={3} radius={3} style={styles.fits} face={[styles.noteFace, small && styles.smallFace]}><Txt role="status" accessibilityLiveRegion="polite" numberOfLines={small ? 3 : 1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.noteText, small && styles.smallText]}>{say}</Txt></Slab>
+      <Slab paint={DARK} lip={3} radius={3} style={styles.fits} face={[styles.noteFace, small && styles.smallFace, !!more && styles.moreFace]}><Txt role="status" accessibilityLiveRegion="polite" numberOfLines={small ? 3 : 1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.noteText, small && styles.smallText]}>{say}</Txt>
+        {!!more && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.noteText, styles.smallText]}>{more}</Txt>}</Slab>
     </Animated.View>
   );
 }
@@ -137,5 +138,6 @@ const styles = StyleSheet.create({
   noteFace: { paddingVertical: 6, paddingHorizontal: 12, justifyContent: 'center' },
   noteText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
   smallFace: { paddingVertical: 1, paddingHorizontal: 6 },
+  moreFace: { paddingVertical: 4 },
   smallText: { fontSize: 11, lineHeight: 13 },
 });
