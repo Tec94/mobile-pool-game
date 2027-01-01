@@ -85,7 +85,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // values, so a frame of play or of aiming never re-renders React.
   // The marks (src/render/marks.ts) are a picture of their own: the pulse of the ring round the cue ball in hand
   // redraws them alone, not the 16 balls (4 canvas calls a frame in place of about 190, scripts/draw-bench.mjs).
-  const paid = useRef<{ balls: number[]; pocket: number; kind: string; sum: string } | null>(null); // the pay written on the table, and the ruling's balls: another ruling, a rack or a take-back ends it
+  const paid = useRef<{ balls: number[]; pocket: number; kind: string; sum: string; aim?: number } | null>(null); // the pay written on the table, the ruling's balls and the first aim after it: another ruling, a rack, a take-back or a new aim ends it
   const picture = useSharedValue(EMPTY), guide = useSharedValue(EMPTY), marks = useSharedValue(EMPTY), pieces = useSharedValue(EMPTY);
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
@@ -97,7 +97,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const rec = Skia.PictureRecorder(), { B, ids, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, own: shot ? undefined : B.filter((b, i) => b.on && given.current.ids.includes(ids[i])).map(b => [b.x, b.y]), since: given.current.at, pay: !shot && paid.current?.balls === s.balls ? paid.current : undefined, B, mine: shut() ? [] : marked(B, ids, s), pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, own: shot ? undefined : B.filter((b, i) => b.on && given.current.ids.includes(ids[i])).map(b => [b.x, b.y]), since: given.current.at, pay: !shot && paid.current?.balls === s.balls && paid.current.aim !== undefined ? paid.current : undefined, B, mine: shut() ? [] : marked(B, ids, s), pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   const under = useRef((): SkPicture | undefined => undefined);
@@ -171,6 +171,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
       }
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
         const rec = Skia.PictureRecorder(), c = rec.beginRecording(), { aim, power } = shot.get(), lim = cut?.(), g = line.current && lim !== undefined ? cutGuide(line.current, lim) : line.current; // a sheet's guide limit cuts what every cue and trick drew
+        const pay = paid.current; if (pay?.balls === s.balls && pay.aim !== aim) { if (pay.aim === undefined) pay.aim = aim; else paid.current = null; scheduleOnUI(setMarks, mark.current()); } // it is written beside the stick, and goes as the stick moves
         if (!shut() || watching() || lining.current) {
           const bad = !!g && !L && !run && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first (a Career run has no first-ball rule: its table's 8-ball state would refuse the 8)
           const coiled = (vs && s.turn === 0 && own === 'coil' || !!lining.current && !!coil?.()) && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball
