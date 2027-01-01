@@ -196,7 +196,7 @@ function Banner({ rules, shooter, told, push, calm, wait, tag, free, rule, came,
     const first = born.current; born.current = false;
     if (!fresh(last.current, key, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
     last.current = { note: key, balls: rules.balls };
-    setShown(s => ({ n: s.n + 1, old: false, ms: first || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600 })); // the line a match or a rack opens on is read, not glanced at
+    setShown(s => ({ n: s.n + 1, old: false, ms: (first && !novice) || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600 })); // the line a match or a rack opens on is read, not glanced at; a new player needs the one behind it, how to shoot
   }, [key, foul, rules.balls, rules.phase]);
   useEffect(() => { // live regions are Android and the web only: on iOS the banner says the ruling and the turn itself. Not at the end of a rack: the results say it
     if (Platform.OS !== 'ios' || rules.phase === 'over') return;

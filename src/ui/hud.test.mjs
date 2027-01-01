@@ -107,6 +107,11 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq([say(eight), say(play8({ callAll: true }))], ['', ''], 'a shot that needs a pocket: the line that asks for it shows at once');
   ok('banner');
 }
+{ // how long the banner holds a line (MatchHud.tsx, read as source)
+  const src = readFileSync(new URL('./MatchHud.tsx', import.meta.url), 'utf8');
+  assert.ok(src.includes("ms: (first && !novice) || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600 }"), 'an opening line stays 5 s, but 2.6 s for a new player: how to shoot comes after it');
+  ok('how long a line stays');
+}
 { // a new player who has not aimed yet: how to shoot, until a stroke they aimed (GameScreen.tsx)
   const foul = judge(play8({ balls: [1, 2, 3, 9, 10, 8] }), rec(1, [], { railAfter: false })), eight = play8({ solids: 0, balls: [8, 9] }), say = (s, struck, push = false, free = false) => firstShot(s, struck, push, free);
   eq([say(newGame(8), false), say(play8({ hand: 'any' }), false)], [FIRST_SHOT, FIRST_SHOT], 'before the first stroke it takes the place of ball in hand');
