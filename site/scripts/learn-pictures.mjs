@@ -26,7 +26,7 @@ function after(s, speed, b, len) {
   return runs[runs.length >> 1];
 }
 const PAGES = {
-  '8-ball-rules': { view: [P.L / 2, P.W / 2, P.W + 2 * RAIL], make() { const r = rack(8); return { B: [ball(P.L / 4 - 0.12, P.W / 2), ...r.map(q => ball(q[1], q[2]))], ids: [0, ...r.map(q => q[0])] }; } },
+  '8-ball-rules': { view: [1.795, P.W / 2, 0.42], make() { const r = rack(8); return { B: r.map(q => ball(q[1], q[2])), ids: r.map(q => q[0]) }; } },
   'ghost-ball-aiming': { view: [1.85, 0.95, 0.62], make(line, g) {
     const s = cutShot([1.86, 0.88], 32, 0.42);
     line([hole, s.ghost], C.gold); line([s.cue, s.ghost]);
@@ -45,7 +45,7 @@ const PAGES = {
 };
 const top = document.getElementById('top'), felt = document.getElementById('felt'), rig = felt.parentElement;
 window.show = async id => {
-  const { view: [cx, cy, tall], make } = PAGES[id], px = innerHeight / tall, TW = P.L + 2 * RAIL, TH = P.W + 2 * RAIL, hold = (mid, room, full) => (full < room ? (room - full) / 2 : Math.min(0, Math.max(room - full, room / 2 - mid)));
+  const { view: [cx, cy, tall], make } = PAGES[id], px = innerHeight / tall, TW = P.L + 2 * RAIL, TH = P.W + 2 * RAIL, hold = (mid, room, full) => Math.min(0, Math.max(room - full, room / 2 - mid));
   Object.assign(rig.style, { width: TW * px + 'px', height: TH * px + 'px', left: hold((RAIL + cx) * px, innerWidth, TW * px) + 'px', top: hold((TH - RAIL - cy) * px, innerHeight, TH * px) + 'px' });
   const table = makeTable(top, felt), g = felt.getContext('2d'); g.lineCap = g.lineJoin = 'round';
   const line = (pts, col = C.chalk, head) => {
