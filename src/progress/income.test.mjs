@@ -1,7 +1,7 @@
 // Run: npm test   (income: what play pays beside its pay, src/progress/income.ts)
 import assert from 'node:assert';
 import test from 'node:test';
-import { dailyPay, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
+import { dailyPay, dayNote, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
 import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const cases = drops => drops.filter(d => d.kind === 'case').map(d => [d.case, d.n]);
@@ -24,6 +24,14 @@ test('the first win of the day: 1,000 coins and 3 diamonds once a day by its own
   eq([firstWin(S({ lastDay: '2026-12-14' }), '2026-12-14'), firstWin(S({ lastDay: '2026-12-14', winDays: 6 }), '2026-12-12')], [NONE, NONE], 'the same day, or the device day set back: no first win, no week card');
   eq(cases(firstWin(S({ lastDay: '2026-11-01', winDays: 6 }), '2026-12-14').drops), [['tour', 1]], 'the 7th win-day, weeks after the 6th: the week card\'s Tour Case');
   eq([cases(firstWin(S({ winDays: 13 }), '2026-12-14').drops), cases(firstWin(S({ winDays: 7 }), '2026-12-14').drops)], [[['tour', 1]], []], 'the 14th again, not the 8th');
+});
+
+test('the results card\'s day line: after the first win what a win tomorrow pays, after a day\'s first match lost what a win today still pays, else nothing', () => {
+  const t = '2026-12-14', win = firstWin(S({ lastDay: '2026-12-13' }), t).drops, soft = [{ kind: 'case', case: 'soft', n: 1 }];
+  eq(dayNote(S({ lastDay: t }), t, soft, win), 'Win tomorrow: 1,000 coins, a Daily Case.', 'the first win, with the day\'s case');
+  eq(dayNote(S({ lastDay: t }), t, [], win), 'Win tomorrow: 1,000 coins, a Daily Case.', 'the first win, after a match lost');
+  eq(dayNote(S({ lastDay: '2026-12-13' }), t, soft, []), 'A win today still pays 1,000 coins.', 'the day\'s first match, lost');
+  eq([dayNote(S({ lastDay: '2026-12-13' }), t, [], []), dayNote(S({ lastDay: t }), t, [], []), dayNote(S({ lastDay: '2026-12-20' }), t, soft, [])], ['', '', ''], 'a second loss, a match after the win, and a device day set back: nothing');
 });
 
 test('the Daily Table: today\'s first clear pays 3 diamonds by its own day mark; the run of today-clears pays 15 each time floor(run / 7) passes the best paid', async () => {

@@ -70,6 +70,8 @@ export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/
 
 // The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card (a first Masters win of a day with a new level, a rank and three notes) is 767 pt at 360 wide, and 830 at text size 1.3 (fs). Every other card keeps what it had.
 export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, width: number, height: number, fs = 1) => !m.long && !m.tour && !m.net && width <= height && height < 768 + 210 * (Math.min(1.3, Math.max(1, fs)) - 1);
+// The day's line (income.ts dayNote) adds a line to the card's slab. A Career stage (its goals and its score) and a cup leave it out where the card would then scroll (in portrait a lost one has room): a stage is 645 pt at 360 wide with it and 680 at text size 1.3, in landscape 408 at 1.3.
+export const dayRoom = (m: { tour: boolean; stage: boolean; won: boolean }, width: number, height: number, fs = 1) => !m.tour || (!m.won && width <= height) || height >= (width > height ? 360 + 160 * (Math.min(1.3, Math.max(1, fs)) - 1) : (m.stage ? 660 : 768) + 210 * (Math.min(1.3, Math.max(1, fs)) - 1));
 
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the

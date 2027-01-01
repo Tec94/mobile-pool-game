@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { newGame, newRec, judge, setCall, timeUp } from '../rules/rules.ts';
-import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, dayRoom, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -189,6 +189,16 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
     ['a race', { long: true }, P, false], ['a tournament, a Career stage (useCareerMatch gives it a tour)', { tour: true }, P, false], ['an online match, a friend cup', { net: true }, P, false],
   ]) eq(briefScore({ ...one, ...m }, ...window), brief, name);
   ok('the short score');
+}
+{ // the day's line (income.ts dayNote) on a won Career stage or cup, the two cards that fill a small window
+  const stage = { tour: true, stage: true, won: true };
+  for (const [name, m, window, room] of [
+    ['a stage at 375x667', {}, [375, 667], true], ['at 360x640', {}, [360, 640], false], ['at 375x667, text 1.3', {}, [375, 667, 1.3], false], ['at 393x852, text 1.3', {}, [393, 852, 1.3], true],
+    ['at 852x393', {}, [852, 393], true], ['at 667x375', {}, [667, 375], true], ['at 852x393, text 1.3', {}, [852, 393, 1.3], false], ['at 568x320', {}, [568, 320], false],
+    ['a cup at 375x667', { stage: false }, [375, 667], false], ['a cup at 393x852', { stage: false }, [393, 852], true],
+    ['a stage lost at 360x640', { won: false }, [360, 640], true], ['lost at 852x393, text 1.3', { won: false }, [852, 393, 1.3], false], ['a quick match at 320x568', { tour: false, stage: false }, [320, 568], true],
+  ]) eq(dayRoom({ ...stage, ...m }, ...window), room, name);
+  ok('the day line\'s room');
 }
 { // the clock chip
   const at = s => { const c = clockText(s); return [c.text, c.red]; };

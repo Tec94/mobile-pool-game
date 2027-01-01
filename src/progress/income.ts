@@ -42,6 +42,12 @@ export function firstWin(s: Stash, today: string): Income {
   const winDays = s.winDays + 1;
   return { drops: [{ kind: 'coins', n: FAUCETS.firstWin.coins }, ...diamonds(FAUCETS.firstWin.diamonds), ...(winDays % FAUCETS.weekCard.days ? [] : held(FAUCETS.weekCard.cases))], mark: { lastDay: today, winDays } };
 }
+// The results card's line on the first win, at most once a day each: won = what a win tomorrow pays, and the day's first match
+// lost = what a win today still pays. c, w = what the match paid (progress.ts dayCase, dayWin), s = the stash after it.
+export function dayNote(s: Stash, today: string, c: Drop[], w: Drop[]) {
+  const pays = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins });
+  return w.length ? `Win tomorrow: ${pays}, a Daily Case.` : c.length && due(s.lastDay, today) ? `A win today still pays ${pays}.` : '';
+}
 // A Daily Table clear of `day`: diamonds for today's table only, its first clear, on its own day mark (dailyDay). The
 // streak is the run of those clears (dailyRun: one more when the last was yesterday, else 1), so past days filled in
 // later never count; it pays each time floor(run / every) passes the best run paid (bestStreak). best = the star map's
