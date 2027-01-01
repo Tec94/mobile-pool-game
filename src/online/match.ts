@@ -100,7 +100,7 @@ export function step(n: Net, m: In): Out {
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated };
+    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated, offers: [false, false] };
     const sent = n.up ? [] : unheard(n, m, official);
     return sent.length ? keep({ ...now, steps: [...m.log, ...sent] }, sent) : keep(lay({ ...now, local: [] }));
   }

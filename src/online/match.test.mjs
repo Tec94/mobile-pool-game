@@ -247,6 +247,8 @@ test('a rematch is asked once the match is over; the friend\'s ask is shown, and
   const down = feed(asked.net, { t: 'error', error: 'down', message: 'x' }).net;
   assert.deepStrictEqual([down.offers, feed(down, { t: 'rematch' }).send], [[false, false], [{ t: 'rematch' }]], 'D1 could not make it: the button asks again');
   assert.deepStrictEqual(feed(over, { t: 'closed', code: 1006 }, { t: 'rematch' }).send, [], 'not while the socket is down: it would be lost');
+  const back = feed(asked.net, { t: 'closed', code: 1006 }, { t: 'open' }, sync(LIVE, 1)).net; // the server sends the asks it has after the sync
+  assert.deepStrictEqual([back.offers, feed(back, { t: 'end', winner: 0, why: 'concede' }, { t: 'rematch', seat: 1 }).net.offers], [[false, false], [false, true]], 'an ask on a socket already dead was lost: the button asks again');
   assert.deepStrictEqual([start(hello).offers, start(hello).next], [[false, false], '']);
 });
 
