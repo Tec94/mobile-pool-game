@@ -5,20 +5,19 @@ import { lessonTable, newLessonRec, noteLesson, verdict } from '../../src/learn/
 import { advance, newLook } from '../../src/render/balls.ts';
 import { shotTip } from '../../src/render/tip.ts';
 import { aimGuide, dialTurn, DRAG, nudge, swing, tapAim } from '../../src/shot/aim.ts';
-import { CUES } from '../../src/progress/cues.ts';
 import { firstRef, pageRef, sharer, tracker } from './join.mjs';
 import { calm, makeTable, scene, stroke } from './table.js';
-import { made, sent, SHOTS, why } from './shots.mjs';
+import { AIM, made, sent, SHOTS, why } from './shots.mjs';
 
 const $ = id => document.getElementById(id), l = SHOTS.find(s => s.id === document.body.dataset.shot), DEG = Math.PI / 180;
-const table = makeTable($('table'), $('felt'), 12, 0.3), say = $('say'), dial = $('dial'); // the heading, and the fine dial
+const table = makeTable($('table'), $('felt'), 12, 0.3), say = $('say'), dial = $('dial'), beat = +document.body.dataset.beat; // the heading, the fine dial, and the tries to beat
 const v = { B: [], ids: [], look: null, ring: l.goal.pocket, gold: l.balls.findIndex(b => b[0] === l.goal.pot) + 1 }, tip = shotTip(l.ref.tip);
-let ang = l.ref.ang + l.start * DEG, tries = 0, fine = false, state, swingAt, rec, t, acc, ran, pace, hit, sc;
+let ang = l.ref.ang + l.start * DEG, tries = 0, fine = false, state, swingAt, rec, t, acc, ran, pace, hit, skip, sc;
 
 const shot = () => ({ ang, speed: l.ref.power * CUE.maxSpeed, ...tip });
 function aim(to = ang) {
   ang = to; const c = v.B[0], deg = ((-ang / DEG % 360) + 360) % 360;
-  v.guide = aimGuide(v.B, shot(), CUES.house.aim, undefined, undefined, false, 1, l.guide);
+  v.guide = aimGuide(v.B, shot(), l.aim ?? AIM, undefined, undefined, false, 1, l.guide);
   v.cue = { x: c.x, y: c.y, ang, elev: tip.elev, back: l.ref.power * 0.22, a: 1 };
   dial.style.setProperty('--turn', `${-ang / 0.0012}px`); dial.setAttribute('aria-valuenow', Math.round(deg * 10) / 10); dial.setAttribute('aria-valuetext', `${deg.toFixed(1)} degrees`);
   if (sc) sc.dirty = true;
@@ -26,11 +25,12 @@ function aim(to = ang) {
 function rackUp() { Object.assign(v, lessonTable(l), { puff: null }); v.look = newLook(v.B); state = 'aim'; aim(); }
 
 // The aim: a drag turns the cue about the cue ball, a tap points it. The dial under the table turns it finely, and a tap on
-// its left or right half by a tenth of a degree. While a miss is on show, a touch sets the balls up again at once.
+// its left or right half by a tenth of a degree. While a miss is on show, a touch sets the balls up
+// again at once; that touch can drag, but its tap does not aim: the last aim may be a hair off.
 const pull = (el, move, tap) => {
-  let from = null, far = 0;
-  el.addEventListener('pointerdown', e => { if (state === 'rest') rackUp(); if (state !== 'aim' || from) return; el.setPointerCapture(e.pointerId); from = e; far = 0; });
-  el.addEventListener('pointermove', e => { if (!from || e.pointerId !== from.pointerId || state !== 'aim') return; far = Math.max(far, Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY)); move(from, e); from = e; });
+  let from = null, x0, y0, far = 0; // far = from where the finger came down: a slow drag moves a pixel at a time
+  el.addEventListener('pointerdown', e => { const again = state === 'rest'; if (again) rackUp(); if (state === 'run') skip = true; if (state !== 'aim' || from || e.button) return; el.setPointerCapture(e.pointerId); from = e; x0 = e.clientX; y0 = e.clientY; far = again ? DRAG : 0; });
+  el.addEventListener('pointermove', e => { if (!from || e.pointerId !== from.pointerId || state !== 'aim') return; far = Math.max(far, Math.hypot(e.clientX - x0, e.clientY - y0)); move(from, e); from = e; });
   for (const end of ['pointerup', 'pointercancel']) el.addEventListener(end, e => { if (from?.pointerId !== e.pointerId) return; if (end === 'pointerup' && far < DRAG && state === 'aim') tap?.(e); from = null; });
 };
 const about = e => { const [x, y] = table.toTable(e), c = v.B[0]; return [Math.atan2(y - c.y, x - c.x), Math.hypot(y - c.y, x - c.x) * table.felt.clientWidth / 2.5]; };
@@ -39,23 +39,26 @@ pull(dial, (a, b) => { fine = true; aim(dialTurn(ang, b.clientX - a.clientX).aim
 dial.addEventListener('keydown', e => { if (e.key === 'Enter') return $('controls').requestSubmit(); const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d || state !== 'aim') return; e.preventDefault(); aim(nudge(ang, d * (e.shiftKey ? 10 : 1))); });
 
 $('controls').onsubmit = e => {
-  e.preventDefault(); if (state === 'rest') return rackUp(); if (state !== 'aim') return;
-  const s = shot(); state = 'swing'; say.textContent = ''; v.guide = null; rec = newLessonRec(); acc = ran = 0; pace = 1; hit = false; tries++; track.add('demo', 'shoot');
-  swingAt = stroke(v, table, s, l.ref.power, () => { strike(v.B[0], s); state = 'run'; });
+  e.preventDefault(); if (state === 'rest') return rackUp(); if (state === 'run') skip = true; if (state !== 'aim') return;
+  const s = shot(); state = 'swing'; say.textContent = ''; v.guide = null; rec = newLessonRec(); acc = ran = 0; pace = 1; hit = skip = false; v.trail = null; tries++; track.add('demo', 'shoot');
+  swingAt = stroke(v, table, s, l.ref.power, () => { strike(v.B[0], s); state = 'run'; const g = v.B[v.gold]; v.trail = [[g.x, g.y]]; });
 };
 function judge() {
   const { ok, say: because } = verdict(l, rec, v.B[0]);
-  if (!ok) { say.textContent = why(because); state = 'rest'; t = 0; return; }
-  state = 'made'; say.textContent = made(tries);
+  if (!ok) { say.textContent = why(l, because, rec, hit); state = 'rest'; t = 0; return; }
+  state = 'made'; say.textContent = made(tries, beat);
   $('controls').hidden = true; $('end').hidden = false; $('end').querySelector('button, a').focus({ preventScroll: true });
 }
 sc = scene(table, (ms, me) => {
   if (state === 'aim') { if (me.dirty) { table.draw(v); me.dirty = false; } return; }
+  if (state === 'made' && !(v.cue.a > 0) && !v.look.fx.length && !me.dirty) return; // all at rest
+  me.dirty = false;
   if (v.cue.a > 0) swingAt(ms);
   if (state === 'run') {
-    // A hop runs slow, so the eye can follow it, as on the home page. Once the ball to pot is down or at rest, or the cue ball has run 3 s and not met it, the rest runs fast: only the last rolls are left.
+    // A hop runs slow, so the eye can follow it, as on the home page. Once the ball to pot is down or at rest, or the cue ball has run 3 s and not met it, the rest runs fast: only the last rolls are left. A touch or Shoot during the roll does the same.
     const g = v.B[v.gold], rolls = g.on && Math.hypot(g.vx, g.vy) > 0.005; hit ||= rolls;
-    const want = !calm && v.B.some(b => b.on && (b.z || 0) > 0.002) ? 0.33 : !v.B[0].on || !g.on || (!rolls && (hit || ran > 3000)) ? 4 : 1; pace += (want - pace) * Math.min(1, ms / 60);
+    if (rolls) v.trail.push([g.x, g.y]);
+    const want = skip ? 8 : !calm && v.B.some(b => b.on && (b.z || 0) > 0.002) ? 0.33 : !v.B[0].on || !g.on || (!rolls && (hit || ran > 3000)) ? 4 : 1; pace += (want - pace) * Math.min(1, ms / 60);
     acc += ms * pace; const n = Math.floor(acc); acc -= n; ran += n;
     if (!advance(v.B, v.look, n, true, ev => noteLesson(rec, ev, v.B, v.ids))) judge();
   } else { advance(v.B, v.look, ms, false); if (state === 'rest' && (t += ms) > 1100) rackUp(); }

@@ -34,19 +34,19 @@ export function shotPage(shot, query, ref, ios) { // ios: /get opens the App Sto
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body class="shot" data-shot="${shot.id}">
-<header class="bar"><a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36"> Runout</a><button type="button" class="slab send" hidden><b>Send</b></button></header>
+<body class="shot" data-shot="${shot.id}"${n ? ` data-beat="${n}"` : ''}>
+<header class="bar"><a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36"> Runout</a><button type="button" class="slab send" hidden><b aria-live="polite">Send</b></button></header>
 <main class="wrap">
 <h1><span>${shot.name}</span> <span id="say" role="status">${shot.open}${n ? ` <i>Beat ${n === 1 ? 'one try' : `${n} tries`}.</i>` : ''}</span></h1>
 <div class="rig"><canvas id="felt" aria-hidden="true"></canvas><canvas id="table" role="img" aria-label="${shot.say}"></canvas><noscript><img src="/shot/${shot.id}.jpg" alt=""></noscript></div>
 <noscript><p>The table runs on JavaScript: turn it on to play the shot.</p></noscript>
 <div class="desk">
 <form class="console slab" id="controls" hidden>
-<label class="cell"><span>Aim</span><div class="dial" id="dial" role="slider" tabindex="0" aria-label="Aim" aria-valuemin="0" aria-valuemax="360"></div></label>
+<div class="cell"><span aria-hidden="true">Fine aim</span><div class="dial" id="dial" role="slider" tabindex="0" aria-label="Fine aim" aria-valuemin="0" aria-valuemax="360"></div></div>
 <button class="slab gold go"><b>Shoot</b></button>
 </form>
 <div class="end" id="end" hidden>
-<button type="button" class="slab gold go send"><b>Send this shot</b></button>
+<button type="button" class="slab gold go send"><b aria-live="polite">Send this shot</b></button>
 <a class="slab cream go" href="/shot/${next.id}${keep}"><b>Next shot</b></a>
 <a class="slab go" id="full" href="/get${keep}"><b>${ios ? 'Get Runout' : 'Play a match'}</b></a>
 </div>
@@ -55,5 +55,5 @@ export function shotPage(shot, query, ref, ios) { // ios: /get opens the App Sto
 <script type="module" src="/shot.js"></script>
 </body>
 </html>
-`, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'strict-transport-security': 'max-age=31536000' } });
+`, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()', 'referrer-policy': 'strict-origin-when-cross-origin', 'strict-transport-security': 'max-age=31536000' } });
 }

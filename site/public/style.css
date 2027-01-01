@@ -116,7 +116,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 #table-felt { cursor: crosshair; }
 .console { position: relative; z-index: 3; margin-top: 18px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1.7fr) auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px 22px; align-items: center; }
 .console .go { grid-column: 1 / -1; }
-.console label span { display: flex; justify-content: space-between; font: 700 13px/1 var(--ui); margin-bottom: 6px; }
+.console .cell > span, .tilt label span { display: flex; justify-content: space-between; font: 700 13px/1 var(--ui); margin-bottom: 6px; }
 .console label span b { font: 700 13px var(--ui); color: var(--gold); letter-spacing: 0; }
 .tilt { display: flex; gap: 14px; align-items: center; } .tilt label { flex: 1; min-width: 0; }
 #side { width: 104px; height: 75px; flex: none; }
@@ -262,7 +262,7 @@ footer { width: min(var(--spine), 100%); margin-inline: auto; padding: 36px var(
    desk holds the controls, then the ways on. */
 .shot { --tw: min(100%, (100svh - 322px) * 1.8); } .shot .wrap { overflow-x: clip; } /* the cue leaves the table: it must not widen the page */
 .shot .bar { padding-block: 12px clamp(10px, 2svh, 28px); } .shot .brand { color: inherit; text-decoration: none; }
-.bar .send { min-height: 44px; min-width: 132px; padding: 0 14px; } .bar .send b { font-size: 20px; } /* as wide as "Link copied", so the key does not grow */
+.bar .send { min-height: 44px; min-width: min(132px, 45vw); padding: 0 14px; } .bar .send b { font-size: 20px; } /* as wide as "Link copied", so the key does not grow */
 .shot h1 { font-size: clamp(34px, min(11vw, 6.4svh), 72px); margin-bottom: 14px; }
 .shot h1 span + span { color: var(--maple); min-height: 1.74em; } .shot h1 i { font-style: normal; white-space: nowrap; }
 .shot .rig canvas { touch-action: none; } .shot #felt { cursor: crosshair; } .shot .rig noscript img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }

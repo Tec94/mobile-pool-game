@@ -2,6 +2,7 @@
 // pocket, no words: what the link opens on. Run it after a change to a shot or to the table: node scripts/shot-pictures.mjs <url of
 // the running site>. The window is a third of the picture, as the table draws its balls larger in a small one. It needs Playwright, which is not a dependency of the site.
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { HOLES } from '../../src/physics/engine.ts';
 import { RAIL } from '../../src/render/table.ts';
 import { SHOTS } from '../src/shots.mjs';
@@ -15,6 +16,6 @@ for (const s of SHOTS) {
   await page.goto(`${at}/shot/${s.id}`, { waitUntil: 'networkidle' });
   await page.addStyleTag({ content: `body > *, .wrap > :not(.rig) { display: none !important; } main.wrap { display: block !important; position: fixed; inset: 0; width: auto; padding: 0 !important; overflow: hidden; background: #0E1B19; } .shot .rig { position: absolute; width: ${TW * px}px; left: ${left}px; top: ${top}px; }` });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: new URL(`../public/shot/${s.id}.jpg`, import.meta.url).pathname, type: 'jpeg', quality: 88 });
+  await page.screenshot({ path: fileURLToPath(new URL(`../public/shot/${s.id}.jpg`, import.meta.url)), type: 'jpeg', quality: 88 });
 }
 await browser.close();
