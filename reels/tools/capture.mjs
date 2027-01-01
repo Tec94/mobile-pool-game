@@ -41,7 +41,8 @@ if (scen) { // a custom Scenarios table (build-web.sh: Root plays globalThis.__R
   const press = async (n) => { await p.getByRole('button', { name: n }).first().click(); await p.waitForTimeout(1200); }, tap = async (n) => { await p.getByText(n, { exact: true }).first().click(); await p.waitForTimeout(1200); };
   if (spec.mode === 'quick') { // the QA unlock is read only once a locked tile is tapped, and a locked tier falls back to Rookie: open one, then set the tier
     await tap('Daily Table'); await tap('Play'); await press(/^Back/); await press(/^Change match setup/); await tap(spec.tier); }
-  await p.getByText(spec.mode === 'pass' ? 'Pass and play' : 'Play', { exact: true }).first().click(); await p.waitForTimeout(2500);
+  if (spec.mode === 'pass') { await tap('Daily Table'); await tap('Play'); await press(/^Back/); await tap('Pass and play'); } // Pass and play is a locked tile too, and opens its own card
+  await p.getByText('Play', { exact: true }).first().click(); await p.waitForTimeout(2500);
 }
 // mode 'career': Play opens the Career's next stage (set it with spec.files['stash.json'].career). A set-shot stage (Gates, a drill)
 // lays set shot k after k shots, so spec.lead = the k shots before it ([{aim, power}], played unfilmed in real time); spec.balls
@@ -98,7 +99,7 @@ await p.evaluate((frameMs) => {
   if (frameMs < 16) globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), frameMs - (Math.round(performance.now()) % frameMs));
   globalThis.__snd = (h) => { for (const x of Array.isArray(h) ? h : [h]) if (x) L.push({ t: 'snd', at: performance.now(), k: x.k, take: x.take, gain: x.gain }); return h; };
 }, spec.frameMs ?? 16);
-const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', VF, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
+const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', VF, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
 const times = [], ui = [], poss = [], movs = []; let lastText = '', lastRules = '';
 let clk = 0, ran = 0; // app ms: frame k ends at floor(k * DT), so a 1000/30 step runs 33, 33, 34 (the fake clock takes whole ms)
 const frame = async () => {

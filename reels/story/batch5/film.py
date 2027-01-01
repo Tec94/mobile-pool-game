@@ -29,9 +29,9 @@ def slot(kind, n):
             try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError: f.close(); continue
             try: yield
-            finally: f.close()
+            finally: f.close(); time.sleep(1.5)                      # whoever waits looks every 0.3 s: let them in first
             return
-        time.sleep(0.5)
+        time.sleep(0.3)
 
 
 # ---------------------------------------------------------------- takes
@@ -42,7 +42,7 @@ def capture(stem, name, spec):
     if os.path.exists(kp) and open(kp).read() == key and os.path.exists(b + '.mp4'): return name, 'kept'
     json.dump(s, open(b + '.spec.json', 'w'))
     for go in range(2):
-        with slot('cap', 5): r = subprocess.run(['node', 'reels/tools/capture.mjs', b + '.spec.json', b], cwd=REPO, capture_output=True, text=True, timeout=560)
+        with slot('cap', 3): r = subprocess.run(['node', 'reels/tools/capture.mjs', b + '.spec.json', b], cwd=REPO, capture_output=True, text=True, timeout=900)
         if r.returncode == 0: break
     if r.returncode or 'MISMATCH' in r.stdout: raise RuntimeError(f'{name}: {r.stdout[-400:]} {r.stderr[-600:]}')
     subprocess.run(['node', 'reels/tools/sweep.mjs', 'paths', b + '.spec.json', '--take', b + '.json', '--json', b + '.paths.json'], cwd=REPO, capture_output=True, check=True)
@@ -115,6 +115,9 @@ def chip(d, xy, k, on, u=1, r=None):
     x, y = xy; r = (r or (60 if on else 48)) * (1 + 0.3 * max(0, 1 - u / 0.15)); d.ellipse((x - r, y - r, x + r, y + r), fill=(YEL if on else (238, 242, 234)) + (255,), outline=GROUND + (255,), width=6); d.text((x, y), k, font=font('display', round(r * 1.25)), fill=GROUND + (255,), anchor='mm')
 
 
+HOLE = [(798, 1614), (798, 234), (90, 1614), (90, 234), (819, 924), (69, 924)]      # the pockets as the app draws them, screen px
+
+
 # ---------------------------------------------------------------- one shot of the film
 class Seg:
     """d: t take, T [(s out, moment), ...], cam, trails, ghosts, dashes, marks, chips, lit, say, labels, tag, taps, dim, hud, zoom; see README.md"""
@@ -183,15 +186,18 @@ class Seg:
             for b, c in d.get('trails', ()):
                 p = points(t, str(b), tf); img = line(img, sc(p) if len(p) else [], COL[c], w); any_ = True
             if any_ and t.paths:                                           # every ball stays on top of the lines
-                m = np.zeros((OH, OW), np.uint8)
-                for b, p in t.balls_at(tf).items(): cv2.circle(m, tuple(int(v * 16) for v in sc(p)), int(t.ball_r * z * q * 1.06 * 16), 255, -1, cv2.LINE_AA, 4)
-                m = m[..., None] / 255.0; img = (clear * m + img * (1 - m)).astype(np.uint8)
+                img = img.copy() if img is clear else img
+                for b, p in t.balls_at(tf).items():                        # only the small square round each ball is worked on: 5x faster than the whole frame
+                    u, v = sc(p); r = t.ball_r * z * q * 1.06; n = int(r) + 3; x0, y0 = int(u) - n, int(v) - n; X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(OW, x0 + 2 * n), min(OH, y0 + 2 * n)
+                    if X1 <= X0 or Y1 <= Y0: continue
+                    m = np.zeros((2 * n, 2 * n), np.uint8); cv2.circle(m, (int((u - x0) * 16), int((v - y0) * 16)), int(r * 16), 255, -1, cv2.LINE_AA, 4); m = m[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0, None] / 255.0
+                    img[Y0:Y1, X0:X1] = (clear[Y0:Y1, X0:X1] * m + img[Y0:Y1, X0:X1] * (1 - m)).astype(np.uint8)
             dm = d.get('dim', 1.0); dm = float(keyed([(self.o(r[0]), r[1]) for r in dm], s)[0]) if isinstance(dm, list) else dm
             if dm < 1: img = (img * dm + np.array(GROUND) * (1 - dm)).astype(np.uint8)
             for p, t0 in d.get('taps', ()): img = touch(img, sc(t.m2w(*p)), s - self.o(t0))
             for x in d.get('rings', ()):                                   # (point or ball, colour, from, until): a ring that lands on it
                 a, b = self.o(x[2]), self.dur if x[3] is None else self.o(x[3])
-                if a <= s < b: p = sc(t.ball_at(str(x[0]), tf) if not isinstance(x[0], tuple) else t.m2w(*x[0])); r = (t.ball_r * (2.1 + 2.5 * max(0, 1 - (s - a) / 0.2)) if not isinstance(x[0], tuple) else 46 + 60 * max(0, 1 - (s - a) / 0.2)) * z * q; img = img.copy(); cv2.circle(img, tuple(int(v * 16) for v in p), int(r * 16), COL[x[1]], max(2, int(7 * q)), cv2.LINE_AA, 4)
+                if a <= s < b: pk = isinstance(x[0], str) and x[0][0] == 'P'; p = sc(HOLE[int(x[0][1])] if pk else t.ball_at(str(x[0]), tf) if not isinstance(x[0], tuple) else t.m2w(*x[0])); r = (t.ball_r * (2.1 + 0.3 * np.sin(9 * (s - a)) + 2.5 * max(0, 1 - (s - a) / 0.2 if a > 0 or self.i else 0)) if not isinstance(x[0], tuple) and not pk else 46 + 5 * np.sin(9 * (s - a)) + 60 * max(0, 1 - (s - a) / 0.2 if a > 0 or self.i else 0)) * z * q; img = img.copy(); cv2.circle(img, tuple(int(v * 16) for v in p), int(r * 16), COL[x[1]], max(2, int(7 * q)), cv2.LINE_AA, 4)
             if d.get('say') or d.get('chips') or d.get('labels') or d.get('count') or self.over:
                 lay = Image.new('RGBA', (W, H)); dr = ImageDraw.Draw(lay)
                 for c in d.get('chips', ()):                               # (letter, pocket or table point, (lit from, until) ..., dx, dy)
@@ -216,7 +222,9 @@ class Seg:
                             if x0 - r < u < x1 + r and y0 - r < v < y1 + r: self.cov.setdefault((x, b), [s, s])[1] = s
                 for f in self.over: f(lay, self.t0 + s)
                 if half: lay = lay.resize((OW, OH), Image.BILINEAR)
-                pi = Image.fromarray(img).convert('RGBA'); pi.alpha_composite(lay); img = np.array(pi.convert('RGB'))
+                bb = lay.getbbox()                                         # blend the words' own box, not the frame
+                if bb:
+                    o = np.asarray(lay.crop(bb)).astype(np.uint16); al = o[..., 3:]; img = img.copy() if not img.flags.writeable or img is clear else img; x0, y0, x1, y1 = bb; img[y0:y1, x0:x1] = ((o[..., :3] * al + img[y0:y1, x0:x1] * (255 - al) + 127) // 255).astype(np.uint8)
             enc.stdin.write(img.tobytes())
         enc.stdin.close(); rd.close(); assert enc.wait() == 0, out
         for (x, b), (a, e) in self.cov.items(): print(f'  ! covers: shot {self.i} {x!r} on ball {b}, {self.t0 + a:.1f} to {self.t0 + e:.1f} s', flush=True)
@@ -264,7 +272,7 @@ def build(R, half=False, line=None):
         p = os.fork()
         if not p:
             try:
-                with slot('draw', 5): S[i].render(cl[i], half)
+                with slot('draw', 3): S[i].render(cl[i], half)
                 os._exit(0)
             except BaseException as e: print('shot', i, repr(e), flush=True); import traceback; traceback.print_exc(); os._exit(1)
         pid.append(p)

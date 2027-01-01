@@ -33,7 +33,16 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 `beat`: `tick` (a clock: thinking time), `low`, `full` (payoff, close), `hold` (a held breath before the stroke), `none`.
 
 ## Learned
-- A ball moves by 1.5 s, and the first frame is still the whole game screen with one big question. Best opening for a quiz: the stroke lands in the first half second, the picture freezes just before the outcome, the question stays. (Review 1: 2.7 s, 9 s and 10 s of waiting all lost points.)
+- A ball moves by 1.5 s, and the first frame is still the whole game screen with one big question. Best opening for a quiz: the stroke lands in the first half second, the picture slows right down just before the outcome, the question stays. (Review 1: 2.7 s, 9 s and 10 s of waiting all lost points.)
+- No freeze over 1 s, and never silent: the slow-down creeps (`T` from `hit3-0.12` to `hit3-0.02` over 1 s), the beat plays from 0 s.
+- The ball the question is about is a dot on the full screen: put a pulsing `rings` on it from 0 s (the 8 always), and get close by 2.5 s.
+- The last picture agrees with the last words: never cut back to an earlier outcome after the answer. Show the fail and its consequence first, the good shot last, end on its result.
+- The table must be able to happen in a real rack: groups assigned (`rules {'solids': 0}` = you are solids), your balls and theirs still up in a believable number, the 8 on the table. Three balls on an "Open table" is laughed at, and so is "On the 8" with your ball still up.
+- "This scratches" holds for one speed and one spin: say them ("no spin", "medium speed"), or every league player answers "draw it".
+- "Same table, second try" needs a rewind you can see: a shot of the failed take run backwards, `dict(t='hard', T=[(0, 'rest'), (0.45, 'strike-0.05')], beat='hold', say=[(0, None, '<<', 'big', dict(at=(444, 700), size=150))])`. Cut before the other player starts to aim.
+- US words in US reels: cue ball (not the white), make / miss / drop (not pot), scratch, the 3 (not the red), rail (not cushion), english (not side). UK reels: white, pot, foul, cushion, the black. Never mixed.
+- A ball made on a scratch stays down (8-ball): say "turn over", not "doesn't count".
+- A called or asked-about pocket carries a ring from 0 s: `rings=[('P1', 'yellow', 0, 1.5)]` (P0 to P5 = the pockets). First contact by 1.5 s.
 - Every option offered is on screen at 0 s and is answered. Two options beat three.
 - 12 to 18 s. One idea. No 3, 2, 1 longer than 1.5 s.
 - One table per reel: the same balls in every cut, none hidden under words in one shot and back in the next.

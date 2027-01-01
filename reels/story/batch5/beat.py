@@ -31,7 +31,8 @@ def bed(parts, n, opt, seed):
             t = t0 + s * st; b, bar = s % 16, s // 16; room = t0 + d - t
             if lev == 'tick':
                 if b % 4 == 0: put(t, tick, 1, -0.2 if b % 8 else 0.2)
-                if b == 0 and room > 0.3: put(t, K, 0.45)
+                if b in (0, 8) and room > 0.2: put(t, K, 0.5); put(t, bass(f(prog[bar % 4] if b == 0 else 0), min(st * 5, room)), 0.16)
+                if b in motif[:2]: put(t, pluck(f(notes[motif.index(b)], 2)), 0.07, 0.3)
                 continue
             if b in (0, 10) or (lev == 'full' and b in (0, 8)): put(t, K, 0.8 if lev == 'full' else 0.55)
             if b % 4 == 2: put(t, hat, 1, 0.3)
