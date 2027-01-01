@@ -1272,7 +1272,7 @@ async function queue(req, env) {
 // one alarm is set to the first of them (arm()).
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
-// shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
+// shortcut: a match's DO storage is never deleted (but one both players left, abandon) and its matches row never expires, a few KB each; add a cost-guard
 // cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
@@ -1706,8 +1706,8 @@ export class Match {
   async abandon(st) {
     try { await run(this.env.DB.prepare('UPDATE matches SET ended = ? WHERE code = ? AND ended IS NULL').bind(Date.now(), st.code)); }
     catch { return this.ctx.storage.setAlarm(Date.now() + 10_000); }
-    for (const w of this.seated()) this.over(w); // back while D1 answered
-    await this.ctx.storage.delete(KEYS);
+    for (const w of this.ctx.getWebSockets()) this.over(w); // back while D1 answered, seated yet or not
+    await this.ctx.storage.delete(KEYS); await this.ctx.storage.deleteAlarm();
   }
   // Told, and closed for good: the match was ended with nobody here. gone: the code every app takes as the end of the wait.
   over(w) { send(w, { t: 'error', error: 'gone', message: ERR.over }); w.close(4400, 'gone'); }

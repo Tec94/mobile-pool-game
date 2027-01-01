@@ -759,3 +759,21 @@ test('a player away when the other\'s account is deleted hears of the win when t
   await post(s.env, '/api/forget', { id: B });
   assert.deepEqual(take(await back(s, A)).map(m => [m.t, m.winner ?? m.names]), [['sync', ['Alice', '']], ['end', 0]]);
 });
+
+test('a player back in the moment an abandoned match ends is told it is over, and nothing of it is left running', async t => {
+  for (const slow of ['UPDATE matches SET ended', 'SELECT pid FROM players']) { // the end waits on D1 and the hello does not, and the other way round
+    await t.test(slow, async t => {
+      const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+      await a.drop(); await b.drop();
+      const held = [], hold = sql => sql.startsWith('UPDATE matches SET ended') || sql.startsWith(slow);
+      s.DB.prepare = sql => { const q = prepare(sql); return hold(sql) ? { bind: (...v) => { const wait = f => async (...x) => { await new Promise(r => held.push([sql, r])); return q.bind(...v)[f](...x); }; return { run: wait('run'), first: wait('first') }; } } : q; };
+      const go = async start => { for (let k = 0; k < 20; k++) await new Promise(r => setImmediate(r)); const i = held.findIndex(x => x[0].startsWith(start)); assert.ok(i >= 0, start); held.splice(i, 1)[0][1](); for (let k = 0; k < 20; k++) await new Promise(r => setImmediate(r)); };
+      await s.h.storage.put('gone', 1); // the hour is up
+      const ending = s.h.obj.alarm(), w = await s.connect(), hi = s.h.obj.webSocketMessage(w.peer, JSON.stringify(hello(A)));
+      await go('UPDATE matches SET ended');
+      if (slow !== 'UPDATE matches SET ended') await go(slow);
+      await ending; await hi;
+      assert.deepEqual([got(w).at(-1), w.closeCode, await s.h.storage.getAlarm()], [{ t: 'error', error: 'gone', message: 'This match is over.' }, 4400, null]);
+    });
+  }
+});
