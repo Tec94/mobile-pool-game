@@ -108,6 +108,10 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .keys button[aria-pressed=true] { background: var(--cream); color: var(--ink); box-shadow: 0 4px 0 var(--cream-lip); }
 .keys button:focus-visible { box-shadow: 0 4px 0 var(--dark-lip), inset 0 -4px 0 0 currentColor; }
 .keys button[aria-pressed=true]:focus-visible { box-shadow: 0 4px 0 var(--cream-lip), inset 0 -4px 0 0 currentColor; }
+.dare { font: 800 clamp(28px, 6vw, 48px)/1 var(--display); letter-spacing: -.028em; margin: clamp(32px, 5vw, 56px) 0 16px; } .dares { margin-bottom: 0; }
+.dares a { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 18px; border-radius: 4px; background: var(--cream); color: var(--ink); font: 700 17px var(--ui); text-decoration: none; box-shadow: 0 4px 0 var(--cream-lip); }
+.dares a:focus-visible { box-shadow: 0 4px 0 var(--cream-lip), inset 0 -4px 0 0 currentColor; } .dares a:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--cream-lip); }
+@media (max-width: 720px) { .dares { display: grid; grid-template-columns: 1fr 1fr; } .dares a { padding: 0 8px; } .dares a:last-child { grid-column: 1 / -1; } }
 .keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dark-lip); }
 #table-felt { cursor: crosshair; }
 .console { position: relative; z-index: 3; margin-top: 18px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1.7fr) auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px 22px; align-items: center; }
