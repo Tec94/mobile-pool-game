@@ -1,7 +1,7 @@
 // Run: npm test   (checks the rules against the WPA Rules of Play, 2026-10-21; rule numbers are that edition's)
 import assert from 'node:assert';
 import { P, rack, step, strike } from '../physics/engine.ts';
-import { canCall, choose, cushionAt, handCue, hooked, judge, jumped, legalFirst, legalSpot, lowest, marked, massed, moveCue, newGame, newRec, nose, onEight, potKind, ranOut, record, setCall, spotBall } from './rules.ts';
+import { canCall, choose, cushionAt, handCue, hooked, judge, jumped, legalFirst, legalSpot, lowest, massed, moveCue, newGame, newRec, nose, onEight, potKind, ranOut, record, setCall, spotBall } from './rules.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
@@ -211,9 +211,6 @@ const solids1 = () => judge(open8(), rec(3, [[3]]));
   eq([1, 8, 15].map(id => legalFirst(solids1(), id)), [true, false, false], 'solids: only a solid');
   const nine = { ...newGame(9), phase: 'play', balls: [2, 5, 9] };
   eq([2, 5, 9].map(id => legalFirst(nine, id)), [true, false, false], '9-ball: only the lowest ball');
-  const ids = [0, 1, 2, 8, 15], B = ids.map(id => ({ id, on: id !== 2 })), of = s => marked(B, ids, s).map(b => b.id); // the 2 is down
-  eq([of(solids1()), of({ ...solids1(), solids: 1 - solids1().solids }), of({ ...solids1(), balls: [8, 15] })], [[1], [15], [8]], "the table marks the shooter's balls that are up, then the 8");
-  eq([of(newGame(8)), of(open8()), of(nine)], [[], [], []], 'and none before the groups are set or in 9-ball');
   ok('legalFirst follows 3.3 and the 9-ball rule');
 }
 { // the ruling as flags, so pay and the screen never read the note's words

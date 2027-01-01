@@ -115,8 +115,6 @@ export function legalFirst(s: State, id: number) {
   const mine = own(s, s.turn);
   return s.phase === 'break' || (s.solids < 0 ? id !== 8 : mine.length ? mine.includes(id) : id === 8);
 }
-// 8-ball with the groups set: the balls the table marks as the shooter's own, or the 8 once they are down.
-export const marked = (B: Ball[], ids: number[], s: State) => (s.solids < 0 ? [] : B.filter((b, i) => i && b.on && legalFirst(s, ids[i])));
 // The shooter has no straight line from the cue ball to any part of a ball that may be hit first (Escape Artist):
 // every line across every such ball meets another ball first.
 export function hooked(B: Ball[], ids: number[], s: State) {

@@ -1,8 +1,8 @@
-// Run: npm test   (where the arc of a ball and the pay of a shot go: marks.ts sides, payBox)
+// Run: npm test   (where the pay of a shot is written by its pocket: marks.ts payBox)
 import assert from 'node:assert';
 import { test } from 'node:test';
 import { HOLES, P } from '../physics/engine.ts';
-import { payBox, sides } from './marks.ts';
+import { payBox } from './marks.ts';
 import { toScreen, toTable } from './table.ts';
 
 const W = 90, H = 13, VIEWS = [{ s: 250, ox: 30, oy: 120, land: false }, { s: 250, ox: 130, oy: 60, land: true }];
@@ -27,13 +27,4 @@ test('balls where it would go: it moves until no ball is under it, and stays on 
     }
     assert.deepStrictEqual(payBox(v, k, W, H, B.map(b => ({ ...b, on: false }))), payBox(v, k, W, H, []), 'a ball that is down is in no way');
   });
-});
-
-test('the arc of a marked ball goes where no ball covers it', () => {
-  const c = { x: 50, y: 50 }, at = (...on) => sides(c, [c, ...on.map(([x, y]) => ({ x: 50 + 10 * x, y: 50 + 10 * y }))], 10); // places in ball radii from the ball
-  assert.deepEqual(at(), [50], 'below');
-  assert.deepEqual([at([0, 2]), at([1.4, 1.43])], [[230], [230]], 'a ball that touches it from below, straight or aslant: above');
-  assert.deepEqual([at([2, 0]), at([0, -2])], [[50], [50]], 'one at its side or above it: below');
-  assert.deepEqual([at([0, 2], [0, -2]), at([0, 2], [0, -2], [-2, 0])], [[140], [320]], 'between two: left, then right');
-  assert.deepEqual(at([0, 2], [0, -2], [-2, 0], [2, 0]), [50, 230], 'no free side: below and above');
 });
