@@ -80,3 +80,4 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - A near miss is a clear gap (half a ball or more) seen slow and close, or it reads as a hit. A dot is not enough to show spin: draw it.
 - The aim line must show the error: a guide that stays on the pocket and then a wide miss reads as broken physics. A dump or a choke is a visible swing before the stroke.
 - Every contact that turns the ball we follow gets a word or a flash; the ring stays on that ball to the drop. Every bank, kick or combo gets its pocket ringed before the stroke.
+- A choice question holds a still table 1.2 to 1.5 s before the stroke; "hooked" names the ball ("Hooked on the 2"); the payoff word stays up 1 s or more and the app never lines up the next shot under the end card.

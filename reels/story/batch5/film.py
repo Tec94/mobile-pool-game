@@ -123,6 +123,13 @@ def chip(d, xy, k, on, u=1, r=None):
 HOLE = [(798, 1614), (798, 234), (90, 1614), (90, 234), (819, 924), (69, 924)]      # the pockets as the app draws them, screen px
 
 
+def spin(img, p, r, side, e, col, w):
+    """an arc at the side of a ball at p, its arrow along the travel (e > 0) or against it; longer = more spin"""
+    h = np.radians(75) * min(1, abs(e)) * (1 if e > 0 else -1); a = side + np.linspace(h, -h, 40); P = np.stack([p[0] + r * np.cos(a), p[1] + r * np.sin(a)], 1)
+    t = np.array([np.sin(a[-1]), -np.cos(a[-1])]) * (1 if e > 0 else -1); n = np.array([-t[1], t[0]]); k = r * 0.3; H = np.array([P[-1] + t * k * 1.5, P[-1] + n * k, P[-1] - n * k])
+    for c, m in ((GROUND, w * 2), (col, w)): cv2.polylines(img, [(P * 16).astype(np.int32)], False, tuple(map(int, c)), m, cv2.LINE_AA, 4); cv2.fillPoly(img, [(H * 16).astype(np.int32)], tuple(map(int, c)), cv2.LINE_AA, 4); cv2.polylines(img, [(H * 16).astype(np.int32)], True, tuple(map(int, c)), max(1, m - w), cv2.LINE_AA, 4) if m > w else None
+
+
 # ---------------------------------------------------------------- one shot of the film
 class Seg:
     """d: t take, T [(s out, moment), ...], cam, trails, ghosts, dashes, marks, chips, lit, say, labels, tag, taps, dim, hud, zoom; see README.md"""
@@ -200,6 +207,9 @@ class Seg:
                     if X1 <= X0 or Y1 <= Y0: continue
                     m = np.zeros((2 * n, 2 * n), np.uint8); cv2.circle(m, (int((u - x0) * 16), int((v - y0) * 16)), int(r * 16), 255, -1, cv2.LINE_AA, 4); m = m[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0, None] / 255.0
                     img[Y0:Y1, X0:X1] = (clear[Y0:Y1, X0:X1] * m + img[Y0:Y1, X0:X1] * (1 - m)).astype(np.uint8)
+            for b, keys, c in d.get('spins', ()):                          # (ball, [(s of play after the strike, roll), ...], (colour back, colour forward)): a curved arrow beside the ball; roll -1 spins back, 0 slides, 1 rolls
+                e = float(np.interp((tf - t.strike0 - t.lag['strike']) / t.fpt, *zip(*keys))); u, v = np.subtract(t.ball_at(str(b), tf + 1), t.ball_at(str(b), tf - 1))
+                if abs(e) > 0.12 and (u or v): img = img.copy() if img is clear else img; spin(img, sc(t.ball_at(str(b), tf)), t.ball_r * z * q * 1.6, np.arctan2(v, u) + np.pi / 2, e, COL[c[e > 0]], w)
             dm = d.get('dim', 1.0); dm = float(keyed([(self.o(r[0]), r[1]) for r in dm], s)[0]) if isinstance(dm, list) else dm
             if dm < 1: img = (img * dm + np.array(GROUND) * (1 - dm)).astype(np.uint8)
             for p, t0 in d.get('taps', ()): img = touch(img, sc(t.m2w(*p)), s - self.o(t0))
