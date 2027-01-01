@@ -839,15 +839,18 @@ async function invites(path, body, env, ip, say, ctx) {
     return say({ match: code });
   }
   if (act === 'accept') {
-    const { host, async } = await DB.prepare(`SELECT host, async FROM matches WHERE code = ? AND guest = ? AND accepted IS NULL AND ${OPENED}`).bind(them, me.pid, ...opened(now)).first() ?? {};
+    // An accept sent twice (a double tap, or again after an answer lost on the way) answers the same: a match this guest
+    // has taken, while it is on.
+    const { host, async, on } = await DB.prepare(`SELECT host, async, accepted IS NOT NULL AS "on" FROM matches WHERE code = ? AND guest = ? AND ended IS NULL AND (accepted IS NOT NULL OR ${OPENED})`).bind(them, me.pid, ...opened(now)).first() ?? {};
     if (!host || await blocked(DB, me.pid, host)) return say({ error: 'none' }, 404);
-    // accepted IS NULL in the same statement: an accept from another device between the two finds no row. Turn by turn
-    // (#254) the host's break clock starts now, in D1 (the match server starts its own at the first hello), and the host
-    // is pushed: nobody waits on the match.
+    if (on) return say({ match: them });
+    // accepted IS NULL in the same statement: taken on another device between the two, it is looked up again; taken back, it
+    // is gone. Turn by turn (#254) the host's break clock starts now, in D1 (the match server starts its own at the first
+    // hello), and the host is pushed: nobody waits on the match.
     // shortcut: a taken game nobody ever opens is not forfeit (no match server runs till a hello: it alone has a clock);
     // games() just stops listing it 5 min past its due. Arm the match server's alarm from here if such games pile up.
     const took = await run(DB.prepare('UPDATE matches SET accepted = ?1, turn = CASE async WHEN 1 THEN 0 END, due = CASE async WHEN 1 THEN ?1 + ?2 END WHERE code = ?3 AND accepted IS NULL').bind(now, TURN_MS, them));
-    if (!took.meta.changes) return say({ error: 'none' }, 404);
+    if (!took.meta.changes) return await DB.prepare('SELECT 1 AS k FROM matches WHERE code = ? AND guest = ? AND ended IS NULL').bind(them, me.pid).first('k') ? say({ match: them }) : say({ error: 'none' }, 404);
     if (async) await later(ctx, notify(env, host, me.pid, `${shown(me)} took your turn-by-turn invite. Your break.`, them));
     return say({ match: them });
   }

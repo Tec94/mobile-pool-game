@@ -33,7 +33,6 @@ test('a host invites a friend, the friend sees the invite with its rules and acc
   assert.deepEqual(await list(env, a), [200, { invites: [] }], 'the host is not invited');
   assert.deepEqual(await call(env, '/api/invite', { id: B, accept: match.toLowerCase() }), [200, { match }]);
   assert.deepEqual(await list(env, b), [200, { invites: [] }], 'taken');
-  assert.deepEqual(await call(env, '/api/invite', { id: B, accept: match }), [404, { error: 'none' }], 'once');
   const row = db.prepare('SELECT host, guest, game, race, call_all, accepted IS NOT NULL AS took, typeof(seed) AS seed FROM matches').get();
   assert.deepEqual({ ...row }, { host: a.pid, guest: b.pid, game: 9, race: 2, call_all: 0, took: 1, seed: 'integer' });
 });
@@ -100,4 +99,24 @@ test('bad input is refused before any query; no terms, no invites; the saves API
   const r = await worker.fetch(new Request('https://runout.win/api/invite'), env);
   assert.deepEqual([r.status, r.headers.get('allow')], [405, 'POST']);
   assert.deepEqual(await call({ ...env, DB: { prepare: () => { throw Error('no table'); } } }, '/api/invites', { id: A }), [503, { error: 'db' }]);
+});
+
+// A tap sent twice, or sent again after an answer lost on the way (the app then reads "no connection").
+test('an accept sent again answers the same match, and a taken back or ended one is still gone', async () => {
+  const { env, db, a, b, c } = await three();
+  const [, { match }] = await invite(env, a, b), accept = (p, code = match) => call(env, '/api/invite', { id: p.id, accept: code });
+  assert.deepEqual([await accept(b), await accept(b)], [[200, { match }], [200, { match }]]);
+  assert.deepEqual([await accept(c), await accept(a)], [[404, { error: 'none' }], [404, { error: 'none' }]], 'the guest only');
+  db.prepare('UPDATE matches SET ended = 1, winner = 0').run();
+  assert.deepEqual(await accept(b), [404, { error: 'none' }], 'over');
+});
+
+test('two accepts at once both get the match; one that raced the host taking it back gets none', async () => {
+  for (const [other, want] of [['accept', 200], ['decline', 404]]) {
+    const { env, a, b } = await three(), [, { match }] = await invite(env, a, b), prepare = env.DB.prepare;
+    let raced = false;
+    env.DB.prepare = sql => { const q = prepare(sql); return !raced && sql.startsWith('UPDATE matches SET accepted') ? { bind: (...v) => ({ run: async () => { raced = true; await call(env, '/api/invite', { id: other === 'accept' ? B : A, [other]: match }); return q.bind(...v).run(); } }) } : q; };
+    assert.equal((await call(env, '/api/invite', { id: B, accept: match }))[0], want, other);
+    assert.ok(raced);
+  }
 });
