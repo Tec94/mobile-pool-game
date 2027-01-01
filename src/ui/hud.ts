@@ -1,6 +1,6 @@
 // What the match HUD shows for a rules State: the two player plates, the 9-ball strip and the banner. Pure TS, so
 // src/ui/hud.test.mjs checks it; src/ui/MatchHud.tsx draws it.
-import { canCall, lowest, type State } from '../rules/rules.ts';
+import { canCall, lowest, onEight, type State } from '../rules/rules.ts';
 import { SHOT_MS } from '../online/protocol.ts';
 
 export interface Pip { id: number; gone: boolean } // gone = potted: the pip is drawn hollow
@@ -64,7 +64,7 @@ export function banner(s: State, push: boolean, wait?: string, free = false, tag
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
   const hint = [s.hand === 'kitchen' ? (said ? 'Drag the cue ball behind the line.' : 'Ball in hand behind the line: drag the cue ball.') : s.hand ? (said ? 'Drag the cue ball.' : 'Ball in hand: drag the cue ball.') : '',
-    ask ? 'Call a pocket.' : '', push ? 'Push out: no ball or rail needed.' : '', tag].filter(Boolean).join(' ');
+    ask ? `Tap the pocket for ${onEight(s) ? 'the 8' : 'this shot'}.` : '', push ? 'Push out: no ball or rail needed.' : '', tag].filter(Boolean).join(' ');
   return { note, foul: s.foul, hint, ...turn };
 }
 
