@@ -6,7 +6,7 @@ on:
   push:
     branches: ['testflight-*']
 env:
-  BUILD: 3ea60d797ddc67281ee4ee7f31305f620608ff58
+  BUILD: 7eea9b727671c634c3a52587e2a32bc631908f4a
   VERSION: 1.5.1
   EAS: eas-cli@28.5.0
 permissions:
