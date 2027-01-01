@@ -295,7 +295,7 @@ def cover(R):
 def words_ok(R):
     bad = []; tx = [x[2] for g in R['film'] for x in g.get('say', ())] + [R['caption'], R['comment'], R['cover']['text']]
     for x in tx:
-        if re.search(BANNED, x, re.I): bad.append(x)
+        if re.search(BANNED, x.replace('$', '') if R.get('money') else x, re.I): bad.append(x)            # money: a bet or a cue's price in a story, never the app's
         if '\u2014' in x: bad.append('em dash: ' + x)
     if not R['caption'].rstrip().split('\n#')[0].rstrip().endswith('Runout: play it on iPhone. Link in bio.'): bad.append('the caption must end with the standard line before its hashtags')
     if len(re.findall(r'#\w', R['caption'])) > 5: bad.append('over 5 hashtags')
