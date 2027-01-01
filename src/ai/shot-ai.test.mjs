@@ -255,3 +255,16 @@ const heads = (from, G, X, T, slide = 0) => { const e = rollsOff(from, G, X, sli
   assert(S.TIERS.every((t, i) => !i || t.run > S.TIERS[i - 1].run) && Math.abs(S.aiParams(4.5).run - (S.TIERS[3].run + S.TIERS[4].run) / 2) < 1e-12, 'run rises every tier and the Rival carries it');
   ok('9-ball: the 9 early exactly when it wins the rack more often');
 }
+{ // A cue ball that meets a ball hanging in the jaws starts its roll in the mouth of the pocket: out of it, it still stops at a ball in its way.
+  const rnd = S.rng(4); let n = 0, out = 0;
+  for (let i = 0; i < 4000; i++) {
+    const pk = S.POCKETS[i % 2], b = { id: 8, x: pk.x + (rnd() - 0.5) * 60, y: pk.y - rnd() * 50 }, o = { id: 3, x: pk.x + (rnd() - 0.5) * 300, y: R + rnd() * 190 };
+    const cue = { id: 0, x: 400 + rnd() * 1400, y: 300 + rnd() * 700 };
+    if (o.x < R || S.dist(b, o) < 2 * R + 1) continue;
+    for (const s of S.plan(cue, [b, o], [8], { ...S.TIERS[5], types: ['direct'] }, 1, 6)) if (s.type === 'direct' && s.pocket === i % 2 && !s.leave.scratch) {
+      n++; out += +(s.leave.travelled > 0); assert(S.dist(s.leave, o) > 2 * R - 0.02, `case ${i}: the planned cue ball stops inside another ball, ${S.dist(s.leave, o)} mm between the centres`);
+    }
+  }
+  assert(n > 1000 && out > 500, `${n} leaves, ${out} rolled out of the mouth`);
+  ok('a cue ball that leaves the mouth of a pocket stops at the next ball');
+}

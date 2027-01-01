@@ -34,7 +34,8 @@ export interface Tier { name: string; sigma: number; types: ShotType[]; flair: n
   // foulOut = a foul by this side now loses the rack (a three-fouls sheet, on two in a row: career/sheet.ts onTwo): a planned
   // scratch is priced as the rack lost, a hooked tier kicks (escape) rather than foul, and a shot whose rollout fouls gives
   // way to a legal one (aim.ts legalOut)
-  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; curve?: boolean; foulOut?: boolean;
+  // blind = this turn it does not see that a ball hanging in the jaws drops (hangs): most turns of an easy tier (turn.ts think)
+  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; curve?: boolean; foulOut?: boolean; blind?: boolean;
   // trick hooks, only on the Chinese Masters: tricks = most cushions of a bank or kick, and on: jumps, escapes, double pots and
   // the engine check of every pot (aim.ts verify); show = how much more a checked trick shot is worth; think = ms deadline (aim.ts THINK; a tier with tricks: the hard stop past its ROLLOUTS)
   tricks?: number; show?: number; think?: number;
@@ -177,11 +178,18 @@ function kiss(from: Pt, X: Pt, T: Pt, slide: number) {
     return [spot(X, b0)];
   });
 }
+// Where to send a ball that hangs in the jaws of pocket pk, so near the middle of its mouth or past it that the line to
+// that point leads across the mouth or back out: on along the axis, as far as the hole is. null = it does not hang there.
+function hangs(B: Pt, pk: Pocket): Pt | null {
+  if (dist(B, pk) > pk.m * 0.75 || slack(pk, norm(sub(pk, B)))) return null;
+  const n = norm({ x: pk.ax[0], y: pk.ax[1] });
+  return { x: B.x - n.x * pk.back, y: B.y - n.y * pk.back };
+}
 // Every way to send ball B into pocket pk: straight, or off one cushion (bank), or off 2 to `tricks` cushions.
 function routes(B: Obj, pk: Pocket, balls: Obj[], tricks = 0) {
   const out: { u: Pt; objTol: number; path: Pt[]; bank: boolean; rails?: number }[] = [];
-  const u = norm(sub(pk, B)), s = slack(pk, u);
-  if (s && clear(B, pk, balls, [B.id])) out.push({ u, objTol: Math.atan(s / dist(B, pk)), path: [B, pk], bank: false });
+  const to = hangs(B, pk) ?? pk, u = norm(sub(to, B)), s = slack(pk, u);
+  if (s && clear(B, to, balls, [B.id])) out.push({ u, objTol: Math.atan(s / dist(B, to)), path: [B, to], bank: false });
   for (const rail of RAILS) {
     if (Math.abs(pk[rail.k] - rail.v) < 3 * R) continue; // pocket sits on this rail
     const m = mirror(pk, rail), X = railHit(B, m, rail);
@@ -300,7 +308,7 @@ function roll(p: Pt, d: Pt, L: number, balls: Obj[], ignore: number[]) {
     if (ny < R || ny > H - R) { dy = -dy; ny = y + dy * STEP; path.push({ x, y }); }
     if (--free < 0) {
       const at = { x: nx, y: ny }; let near = Infinity, ball = false;
-      for (let i = 0; i < 6; i++) { const e = dist(POCKETS[i], at) - POCKETS[i].m / 2; if (e < 0) { path.push(at); return { x: nx, y: ny, path, travelled, scratch: true }; } if (e < near) near = e; }
+      for (let i = 0; i < 6; i++) { const pk = POCKETS[i], e = dist(pk, at) - pk.m / 2; if (e < 0 && !(path.length < 2 && dist(pk, p) < pk.m / 2 && dx * pk.ax[0] + dy * pk.ax[1] > 0)) { path.push(at); return { x: nx, y: ny, path, travelled, scratch: true }; } if (e < near) near = Math.max(0, e); } // it starts in the mouth and moves out: no scratch
       for (let i = 0; i < balls.length && !ball; i++) { const e = dist(balls[i], at) - 2 * R; if (e < near && !ignore.includes(balls[i].id)) { near = e; ball = e < 0; } }
       if (ball) break;
       free = Math.floor(near / STEP - 1e-6);
@@ -462,6 +470,8 @@ export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: 
   const win = winBall(group);
   // tricks only for the shot in hand: the shots after it are priced without them, as without kisses
   let cands = enumerate(cue, balls, legalFor(balls, group), potFor(balls, group), kisses, kisses ? tier.tricks ?? 0 : 0);
+  // a hanging ball's own line ends past the pocket's point. By value: on the runtime each function has its own copy of POCKETS
+  if (tier.blind) cands = cands.filter((s) => { const p = s.paths[s.paths.length - 1], q = p[p.length - 1], pk = POCKETS[s.pocket]; return q.x === pk.x && q.y === pk.y; });
   if (ok) cands = cands.filter(ok);
   const inRepertoire = cands.filter((s) => plays(tier, s, balls));
   // outside the repertoire only when nothing else exists, and never a carom or a billiard
