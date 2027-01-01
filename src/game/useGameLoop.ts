@@ -39,6 +39,7 @@ import type { Table } from './GameScreen';
 import { GUIDE_AIM, STICK } from './stick';
 
 const GUIDE_WORK = 3200, LONG_WORK = 8000, DAY_WORK = 12000; // ball-steps the aim guide may follow after first contact: a guide of 45 cm or less past the hit, a longer one (3,200 cuts a 60 cm line short on most soft shots), and the Daybreak's. The steps before it are not capped: a slow guide is worked out off the JS thread (src/shot/pacer.ts)
+const KINDS = [['kick', 'Kick'], ['bank', 'Bank'], ['combo', 'Combo'], ['sharp', 'Sharp'], ['spin', 'Spin']] as const; // the hard pots, by what their feats count (ai/turn.ts potPay)
 const STILL = 1e9; // ms: a picture that stays on screen until the next one comes (the table at rest, the last frame of a shot)
 const kit = makeKit(Skia);
 const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording(); return rec.finishRecordingAsPicture(); })();
@@ -84,6 +85,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // values, so a frame of play or of aiming never re-renders React.
   // The marks (src/render/marks.ts) are a picture of their own: the pulse of the ring round the cue ball in hand
   // redraws them alone, not the 16 balls (4 canvas calls a frame in place of about 190, scripts/draw-bench.mjs).
+  const paid = useRef<{ balls: number[]; pocket: number; kind: string; sum: string } | null>(null); // the pay written on the table, and the ruling's balls: another ruling, a rack or a take-back ends it
   const picture = useSharedValue(EMPTY), guide = useSharedValue(EMPTY), marks = useSharedValue(EMPTY), pieces = useSharedValue(EMPTY);
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
@@ -95,7 +97,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const rec = Skia.PictureRecorder(), { B, ids, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, own: shot ? undefined : B.filter((b, i) => b.on && given.current.ids.includes(ids[i])).map(b => [b.x, b.y]), since: given.current.at, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, own: shot ? undefined : B.filter((b, i) => b.on && given.current.ids.includes(ids[i])).map(b => [b.x, b.y]), since: given.current.at, pay: !shot && paid.current?.balls === s.balls ? paid.current : undefined, B, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   const under = useRef((): SkPicture | undefined => undefined);
@@ -226,6 +228,8 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             const p = potPay(s.phase === 'break' ? [] : candsFor(pre.current, ids, s), rec, s, next, won.current.run, foe(), inPlay.current.cue.tipLimit, pushOut ? undefined : won.current.aura, free ? tr.k.flukes : undefined, tr.k.omen.plain); // a push-out neither adds to the Aura's run nor ends it
             if (snooker.current && !pushOut && !next.foul && rec.first >= 0 && !tr.k.omen.plain) p.feats.push('escape'); // out of a snooker with a legal hit
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
+            const kind = KINDS.find(k => p.feats.includes(k[0]))?.[1]; // a plain pot's pay is not written: it stands by the cue ball until the next strike, tens of times a match
+            if (kind && p.pay.xp > 0 && !p.held) paid.current = { balls: next.balls, pocket: rec.pots.filter(q => q.id).at(-1)!.pocket, kind, sum: `+${p.pay.xp} XP` };
             noteShot(won.current, p, fouled(next), s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me, next.phase !== 'over' && next.turn !== me);
           } else if (me >= 0) won.current.theirs = (won.current.theirs ?? 0) + rec.pots.filter(p => p.id).length; // the opponent's pots, for a 9-ball margin
           // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
