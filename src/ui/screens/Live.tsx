@@ -3,7 +3,7 @@
 // players asked for is a new match: its code takes this one's place (again = it is a ranked match's, or its rematch's:
 // unrated, #256).
 // shortcut: a live match left once it began cannot be picked up again from the menus (a turn-by-turn one can, from the
-// Games list on Friends, #254); list the live ones there too if players ask.
+// Games list on Friends, #254); list the live ones there too if players ask. An app killed in one goes back to it (App.tsx).
 // stakes = a friend cup's match (#262): its round's pay, and no rematch (the cup screen leads on).
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -21,7 +21,7 @@ export function Live(p: Props) {
   return <Match key={code} {...p} code={code} again={again} onNext={(c, r) => setCode([c, r])} />;
 }
 function Match({ code, friend, again, stakes, set, change, onQuit, onNext }: Props & { again: boolean; onNext: (code: string, again: boolean) => void }) {
-  const live = useNet(code), { side, pad } = useFrame();
+  const live = useNet(code, { friend, stakes }), { side, pad } = useFrame();
   useEffect(() => { if (live.net.next) onNext(live.net.next, again || !!live.net.ranked); }, [live.net.next]);
   if (live.net.seat >= 0) return <Game net={live} friend={friend} again={again} stakes={stakes} set={set} change={change} onQuit={onQuit} />;
   const leave = stakes === undefined ? () => { invitesCall(code).finally(onQuit); } : onQuit; // a cup match has no invite to take back

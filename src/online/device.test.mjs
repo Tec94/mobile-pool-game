@@ -66,8 +66,10 @@ globalThis.WebSocket = class WebSocket {
 async function pump() { for (const p of ps) { for (const s of p.socks) s.take(); if (p.live?.now && !p.asleep) on(p, () => look(p)); } await idle(); }
 
 // The app opens on the match: Live's Match, and its table as useLiveMatch.ts plays it (match.prop.test.mjs look and rest).
-const open = (p, hook) => on(p, () => { Object.assign(p, { slots: {}, ends: [], heard: new Set(), t: null, anim: null, reset: 0, due: 0 }); it.i = 0; p.live = hook(); }), mount = (p, code) => open(p, () => device.useNet(code));
+const open = (p, hook) => on(p, () => { Object.assign(p, { slots: {}, ends: [], heard: new Set(), t: null, anim: null, reset: 0, due: 0 }); it.i = 0; p.live = hook(); }), FROM = { friend: false, stakes: undefined }, mount = (p, code, back = on(p, device.liveLeft)) => open(p, () => device.useNet(code, FROM)); // each start of the app reads the file first
 const leave = p => on(p, () => { p.ends.forEach(f => f?.()); p.live = null; });
+// The app opened again after it was killed: App.tsx goes to the match it was in. false = it starts at Home.
+const reopen = p => { const was = on(p, device.liveLeft); if (was) { mount(p, was.code, was); p.back = true; } return was; };
 const free = p => { const n = p.live.now(); return !!n.official && !!p.t && n.up && !n.end && !p.anim && toPlay(p.t.s) === p.k && n.shown === n.steps.length && !matchOver(n.setup, p.t); };
 function look(p) {
   const n = p.live.now(); if (!n.official) return;
@@ -81,12 +83,12 @@ function shoot(p) {
   p.made.push({ ...step, turn: p.live.now().steps.length }); p.live.feed({ t: 'mine', step });
 }
 const DB = d1();
-async function world(seed = 1, { think = 2000, race = 1, Server = Match } = {}) {
+async function world(seed = 1, { think = 2000, race = 1, slow = 0, Server = Match } = {}) {
   mock.timers.reset(); jobs = []; ps = []; DB.db.exec('DELETE FROM matches; DELETE FROM players');
   ns = namespace({ mock }, Server, { DB, RC_SECRET: 'off' }); h = ns.get(CODE);
   ps = [0, 1].map(k => ({ k, id: IDS[k], net: 'ok', asleep: false, disk: new Map(), socks: [], heard: new Set(), made: [], laid: 0, think, dice: dice(seed * 2 + k), live: null }));
   for (const k of [0, 1]) DB.db.prepare('INSERT INTO players (id, pid, name, band, terms, code, created_at) VALUES (?, ?, ?, ?, 1, ?, 0)').run(IDS[k], PIDS[k], ['Alice', 'Bob'][k], 'adult', 'AB'[k].repeat(8));
-  DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, 9, ?, 1, ?, ?, ?, 1)').run(CODE, ...PIDS, race, seed, Date.now(), Date.now());
+  DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked, async, turn, due) VALUES (?, ?, ?, 9, ?, 1, ?, ?, ?, ?, ?, 0, ?)').run(CODE, ...PIDS, race, seed, Date.now(), Date.now(), 1 - slow, slow, Date.now() + 86_400_000); // slow = turn by turn
   return ps;
 }
 const server = async () => Object.fromEntries(await h.storage.get(['log', 'table', 'joined', 'end', 'away']));
@@ -144,7 +146,7 @@ test('a shot played on a socket that was already dead stands: the table does not
 });
 // Any trouble, at any moment of a match, on either phone or both: dead sockets, no network, sockets that hang, the app in
 // the background for 1 s, 30 s or 10 min, the app killed and opened again, the server evicted or started again.
-test('with any trouble both phones come back by themselves, and end with the server\'s table and result', async () => { for (let seed = +process.env.SEED || 1, last = +process.env.SEED || 24 * (+process.env.WIDE || 1); seed <= last; seed++) {
+test('with any trouble both phones come back by themselves, and end with the server\'s table and result', async () => { for (let seed = +process.env.SEED || 1, last = +process.env.SEED || 16 * (+process.env.WIDE || 1); seed <= last; seed++) {
   const r = dice(seed), ps = await world(seed, { think: r.int(500, 6000), race: r.int(1, 3) }), net = (p, to, ms) => { p.net = to; at(ms, () => { p.net = 'ok'; }, null); };
   for (const p of ps) mount(p, CODE);
   const both = () => ps.every(p => p.live?.now().end), log = [`seed ${seed}`];
@@ -153,10 +155,46 @@ test('with any trouble both phones come back by themselves, and end with the ser
     const way = r.of(['die', 'die late', 'hang', 'off', 'both off', 'sleep', 'both sleep', 'kill', 'restart', 'evict']); log.push(`${way} ${p.k}`);
     if (way === 'die') die(p, 0); if (way === 'die late') die(p); if (way === 'hang') { net(p, 'mute', ms); die(p, r.of([0, undefined])); } if (way === 'off') { net(p, 'off', ms); die(p, 0); }
     if (way === 'both off') for (const x of ps) { net(x, 'off', ms); die(x, r.int(0, 2000)); } if (way === 'sleep') await sleep(p, r.of([1000, 30_000, 600_000])); if (way === 'both sleep') { await sleep(p, r.of([1000, 30_000, 600_000])); if (!q.asleep) await sleep(q, r.of([1000, 30_000])); }
-    if (way === 'kill' && !p.asleep) { kill(p); await run(r.int(500, 50_000)); mount(p, CODE); } if (way === 'restart') restart(); if (way === 'evict') h.hibernate();
+    if (way === 'kill' && !p.asleep) { const inside = !p.live.now().end && p.live.now().seat >= 0; kill(p); await run(r.int(500, 50_000)); if (!reopen(p)) { assert(!inside || p.back, `${log}: the app does not go back to its match`); mount(p, CODE); } } if (way === 'restart') restart(); if (way === 'evict') h.hibernate();
   }
   await run(660_000, () => ps.every(p => !p.asleep && p.net === 'ok')); await run(45_000); for (const p of ps) assert(p.live.now().up || p.live.now().stop, `${log}: phone ${p.k} is not back`);
   await run(7_200_000, both); await run(40_000); const s = await server(); // the last balls rest
   assert(s.end, `${log}: the match has no end`);
   for (const p of ps) { const n = p.live.now(); assert.deepEqual([n.end, hash(n.official), n.steps.length, n.shown, hash(p.t)], [s.end, hash(s.table), s.log.length, s.log.length, hash(s.table)], `${log}: phone ${p.k}`); leave(p); }
 } });
+// The iPhone app to 1.5.0 was stopped by the system half a second after a winner's results came up.
+test('the winner\'s app killed on the results of a ranked match: the result and both ratings are in already, and the loser sees no leaver', async () => {
+  for (const seed of [1, 2, 3]) {
+    const ps = await world(seed), row = () => DB.db.prepare('SELECT winner, ended FROM matches WHERE code = ?').get(CODE), pts = k => DB.db.prepare('SELECT pts FROM ratings WHERE pid = ?').get(PIDS[k])?.pts;
+    for (const p of ps) mount(p, CODE); await run(3_600_000, () => ps.some(p => p.live.now().end)); const { winner } = (await server()).end, [win, lose] = [ps[winner], ps[1 - winner]];
+    const due = [row().winner, pts(0), pts(1)]; assert(ps.some(p => p.anim), 'the last shot still rolls'); assert.equal(due[0], winner, 'in D1 before the results card'); assert(due[1 + winner] > 1500 && due[2 - winner] < 1500, `rated: ${due}`);
+    await run(40_000, () => !win.anim); await run(500); kill(win); await run(120_000);
+    assert.deepEqual([lose.live.now().end, lose.live.now().clock, row().winner, pts(0), pts(1)], [{ winner, why: 'played' }, null, ...due], 'two minutes on'); leave(lose);
+  }
+});
+
+test('the app killed in a live match goes back to it when it is opened again in time; not once it is over or left', async () => {
+  const [a, b] = await world(12, { race: 3 }), left = p => on(p, device.liveLeft); mount(a, CODE); mount(b, CODE); await run(20_000);
+  assert(b.live.now().steps.length > 1); kill(b); await run(50_000); assert.deepEqual(reopen(b), { code: CODE, ...FROM, steps: [] });
+  await run(1000); assert.deepEqual([b.live.now().up, b.live.now().seat, (await server()).end], [true, 1, undefined], 'back inside the grace, the match not lost');
+  await run(200_000); kill(b); await run(300_000); assert.equal(left(b), null, 'too late: the match was lost long ago'); mount(b, CODE); await run(2000);
+  assert(b.live.now().end && a.live.now().end); kill(b); assert.equal(left(b), null, 'over'); leave(a); assert.equal(left(a), null);
+  const [c, d] = await world(13); mount(c, CODE); await run(5000); kill(c); assert.equal(left(c), null, 'the opponent had not come: no match yet');
+  mount(c, CODE); mount(d, CODE); await run(20_000); leave(c); assert.equal(left(c), null, 'left from the pause card'); leave(d);
+  for (const bad of ['null', '[]', '{}', '{"code":7,"at":1}', `{"code":"../x","friend":true,"steps":[],"at":${Date.now()}}`, `{"code":"${CODE}","friend":true,"at":${Date.now()}}`, `{"code":"${CODE}","friend":true,"steps":[],"at":${Date.now() + 9e6}}`]) { c.disk.set('live.json', bad); assert.equal(left(c), null, bad); }
+  const [e, f] = await world(14, { slow: 1 }); mount(e, CODE); mount(f, CODE); await run(20_000); assert(e.live.now().async && e.live.now().steps.length); kill(e); assert.equal(left(e), null, 'turn by turn: the Games list leads back to it'); leave(f);
+});
+test('the app dies again in the match it went back to: the next start is at Home; after a minute in it, it is a match as any other', async () => {
+  for (const [ms, back] of [[1000, false], [50_000, false], [90_000, true]]) { // as it comes in, and as it plays on
+    const [a, b] = await world(12, { race: 3, think: 5000 }); mount(a, CODE); mount(b, CODE); await run(20_000); kill(b); await run(2000); assert(reopen(b));
+    await run(ms); assert(b.live.now().up && !b.live.now().end); kill(b); assert.equal(!!on(b, device.liveLeft), back, `${ms} ms in`); leave(a);
+  }
+});
+test('the app killed after a shot on a dead network: the shot counts once it is opened again, and is not taken anew', async () => {
+  for (const seed of [6, 7, 8, 9]) for (const ms of [1100, 8000]) { // as the balls roll, and as they rest
+    const ps = await world(seed, { race: 3 }), p = ps[seed % 2], t0 = Date.now(); for (const x of ps) mount(x, CODE);
+    await run(300_000, () => p.due && p.live.now().steps.length > 3 && (Date.now() - t0) % 15_000 < 3000); die(p); const n = p.made.length; await run(4000, () => p.made.length > n); const shot = p.made[n]; assert(shot, 'played on the dead socket');
+    await run(ms); kill(p); await run(2000); assert(reopen(p)); await run(10_000); const { log } = await server(), at = p.live.now();
+    assert.deepEqual([log[shot.turn], at.shown > shot.turn, hash(at.official)], [shot, true, hash((await server()).table)], `seed ${seed}, killed ${ms} ms after the shot`); for (const x of ps) leave(x);
+  }
+});

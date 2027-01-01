@@ -197,7 +197,8 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
   // The paywall names what its own route holds (c24ba6d): the result's key, whose gate above has no what, names nothing left from an older sale.
   assert.ok(app.includes("what={route.at === 'paywall' ? route.what : undefined}") && readFileSync(new URL('../ui/screens/Paywall.tsx', import.meta.url), 'utf8').includes('useState(() => named(what))'), 'the paywall is named by its route');
   eq(app.match(/soft\(\{[^)]*\)/g), ["soft({ at: 'ai' })", "soft({ at: 'home' })"], 'the soft paywall leads back to the rematch or to Home');
-  assert.ok(app.includes("useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' })"), 'the app starts on Home, the free first match, the table of a Shelf link (free) or the paywall');
+  assert.ok(app.includes("useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : left ? { at: 'live', ...left } : { at: 'home' })"), 'the app starts on Home, the free first match, the table of a Shelf link (free), the paywall or the live match it was killed in');
+  assert.ok(app.includes("const [left] = useState(() => (CLIP || locked('online', full) ? null : liveLeft()));"), 'and in that match only with the unlock');
   assert.ok(app.includes('wall={open} leave={leave}'), 'the menus get the gate itself');
   assert.match(app, /const open = [^]*?if \(!locked\(what, now\)\) return then\(\);\n[^]*?wallUp\('tap'\);/, 'the gate: a locked place opens the paywall instead');
   assert.match(app, /const go = \(to[^\n]*return wallUp\('tap'\); \} goTo\(\{ at: to \}\); \};/, 'go asks the gate');
