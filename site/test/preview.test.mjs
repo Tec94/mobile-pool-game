@@ -4,20 +4,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import worker from '../worker.js';
+import { SHOTS } from '../src/shots.mjs';
 
 const at = f => new URL(`../public/${f}`, import.meta.url);
 const meta = html => Object.fromEntries([...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)">/g)].map(m => [m[1], m[2]]));
-const size = f => { const b = readFileSync(at(f)); return [b.readUInt32BE(16), b.readUInt32BE(20)].map(String); };
+// The size a picture's own bytes give: a PNG's header, or a JPEG's frame segment.
+const size = f => {
+  const b = readFileSync(at(f)); let i = 2;
+  if (f.endsWith('.jpg')) { while (b[i + 1] !== 0xc0 && b[i + 1] !== 0xc2) i += 2 + b.readUInt16BE(i + 2); return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)].map(String); }
+  return [b.readUInt32BE(16), b.readUInt32BE(20)].map(String);
+};
 const link = async path => (await worker.fetch(new Request(`https://runout.win${path}`), {})).text();
 const PAGES = {
   '/': () => readFileSync(at('index.html'), 'utf8'),
   '/play/': () => readFileSync(new URL('../../demo/index.html', import.meta.url), 'utf8'),
   '/f/AB12CD34': () => link('/f/AB12CD34'), '/t/0123456789AB': () => link('/t/0123456789AB'), '/t': () => link('/t'),
+  ...Object.fromEntries(SHOTS.map(s => [`/shot/${s.id}`, () => link(`/shot/${s.id}`)])), '/shot/bank?n=3': () => link('/shot/bank?ref=share&n=3'),
   ...Object.fromEntries(readdirSync(at('learn')).filter(f => f.endsWith('.html')).map(f => [`/learn/${f === 'index.html' ? '' : f.slice(0, -5)}`, () => readFileSync(at(`learn/${f}`), 'utf8')])),
 };
 
 for (const [path, html] of Object.entries(PAGES)) test(`${path} has a whole link preview`, async () => {
-  const page = await html(), m = meta(page), file = m['og:image']?.match(/^https:\/\/runout\.win\/(.+\.png)$/)?.[1];
+  const page = await html(), m = meta(page), file = m['og:image']?.match(/^https:\/\/runout\.win\/(.+\.(?:png|jpg))$/)?.[1];
   assert.ok(m['og:title'], 'a title'); assert.ok(m['og:description'], 'a description');
   assert.equal(m['og:url'], `https://runout.win${path}`); assert.match(m['og:type'], /^(website|article)$/); assert.equal(m['og:site_name'], 'Runout');
   assert.ok(file, 'a picture'); assert.ok(m['og:image:alt'], 'the picture in words');

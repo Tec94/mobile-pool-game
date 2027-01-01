@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { SHOTS } from '../src/shots.mjs';
 
 const pub = new URL('../public/', import.meta.url);
 const read = f => readFileSync(new URL(f, pub), 'utf8');
@@ -16,8 +17,9 @@ test('every page has one canonical, at the path it is served from, and the sitem
     assert.ok(locs.includes(canon[0]), `${f} is not in sitemap.xml`);
   }
 });
-test('the sitemap lists the free match, has no duplicates, and robots.txt points at it', () => {
+test('the sitemap lists the free match and the shots, has no duplicates, and robots.txt points at it', () => {
   assert.ok(locs.includes('https://runout.win/play/'));
+  assert.deepEqual(locs.filter(l => l.includes('/shot/')), SHOTS.map(s => `https://runout.win/shot/${s.id}`));
   assert.equal(new Set(locs).size, locs.length);
   assert.match(read('robots.txt'), /^Sitemap: https:\/\/runout\.win\/sitemap\.xml$/m);
 });

@@ -43,9 +43,10 @@ yarn-error.*
 # default output of npm run frames
 ball-frames/
 
-# waitlist site: wrangler state and the bundle esbuild makes
+# waitlist site: wrangler state and the bundles esbuild makes
 site/.wrangler/
 site/public/app.js
+site/public/shot.js
 
 # the web demo (npm run demo): its build copy and what it builds
 .demo-build/

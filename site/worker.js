@@ -15,6 +15,7 @@ import { COUNTED } from '../src/account/counts.ts';
 import { CARD, STEPS } from '../src/account/funnel.ts';
 import { codeOf, playable, readCode } from '../src/workshop/format.ts';
 import { run as prove } from '../src/workshop/level.ts';
+import { shotAt, shotPage } from './shot.mjs';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -2062,6 +2063,11 @@ export default {
     }
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
+    const shot = pathname.startsWith('/shot/') && shotAt(pathname.slice(6));
+    if (shot && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (req.method === 'GET') { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
+      return shotPage(shot, url.searchParams, refOf(url.searchParams.get('ref')));
+    }
     if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up
     return env.ASSETS.fetch(req);
   },

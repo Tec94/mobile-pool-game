@@ -52,6 +52,7 @@ test('share: the share sheet first, else a copied link, else no button', async (
   const got = [];
   await sharer({ share: async d => got.push(d) }, 'https://runout.win/?ref=share')();
   assert.deepEqual(got, [{ title: 'Runout', url: 'https://runout.win/?ref=share' }]);
+  await sharer({ share: async d => got.push(d) }, 'u', 'Bank the 1.')(); assert.equal(got.pop().title, 'Bank the 1.');
   await sharer({ share: async () => { throw new Error('closed'); } }, 'u')(); // a closed sheet is no error
   const label = { textContent: 'Share' }, copied = [];
   await sharer({ clipboard: { writeText: async t => copied.push(t) } }, 'u')(label);
