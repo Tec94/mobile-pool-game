@@ -69,7 +69,7 @@ async function pump() { for (const p of ps) { for (const s of p.socks) s.take();
 const open = (p, hook) => on(p, () => { Object.assign(p, { slots: {}, ends: [], heard: new Set(), t: null, anim: null, reset: 0, due: 0 }); it.i = 0; p.live = hook(); }), FROM = { friend: false, stakes: undefined }, mount = (p, code, back = on(p, device.liveLeft)) => open(p, () => device.useNet(code, FROM)); // each start of the app reads the file first
 const leave = p => on(p, () => { p.ends.forEach(f => f?.()); p.live = null; });
 // The app opened again after it was killed: App.tsx goes to the match it was in. false = it starts at Home.
-const reopen = p => { const was = on(p, device.liveLeft); if (was) { mount(p, was.code, was); p.back = true; } return was; };
+const reopen = p => { const was = on(p, device.liveLeft); if (was) { mount(p, was.code, was); p.back = Date.now(); } return was; };
 const free = p => { const n = p.live.now(); return !!n.official && !!p.t && n.up && !n.end && !p.anim && toPlay(p.t.s) === p.k && n.shown === n.steps.length && !matchOver(n.setup, p.t); };
 function look(p) {
   const n = p.live.now(); if (!n.official) return;
@@ -163,7 +163,8 @@ test('with any trouble both phones come back by themselves, and end with the ser
     const way = r.of(['die', 'die late', 'hang', 'off', 'both off', 'sleep', 'both sleep', 'kill', 'restart', 'evict']); log.push(`${way} ${p.k}`);
     if (way === 'die') die(p, 0); if (way === 'die late') die(p); if (way === 'hang') { net(p, 'mute', ms); die(p, r.of([0, undefined])); } if (way === 'off') { net(p, 'off', ms); die(p, 0); }
     if (way === 'both off') for (const x of ps) { net(x, 'off', ms); die(x, r.int(0, 2000)); } if (way === 'sleep') await sleep(p, r.of([1000, 30_000, 600_000])); if (way === 'both sleep') { await sleep(p, r.of([1000, 30_000, 600_000])); if (!q.asleep) await sleep(q, r.of([1000, 30_000])); }
-    if (way === 'kill' && !p.asleep) { const inside = !p.live.now().end && p.live.now().seat >= 0; kill(p); await run(r.int(500, 50_000)); if (!reopen(p)) { assert(!inside || p.back, `${log}: the app does not go back to its match`); mount(p, CODE); } } if (way === 'restart') restart(); if (way === 'evict') h.hibernate();
+    if (way === 'kill' && !p.asleep) { const inside = !p.live.now().end && p.live.now().seat >= 0, again = Date.now() - p.back < 135_000; kill(p); // the quiet minute, and up to 75 s to the next write
+      await run(r.int(500, 50_000)); if (!reopen(p)) { assert(!inside || again, `${log}: the app does not go back to its match`); mount(p, CODE); } } if (way === 'restart') restart(); if (way === 'evict') h.hibernate();
   }
   await run(660_000, () => ps.every(p => !p.asleep && p.net === 'ok')); await run(45_000); for (const p of ps) assert(p.live.now().up || p.live.now().stop, `${log}: phone ${p.k} is not back`);
   await run(7_200_000, both); await run(40_000); const s = await server(); // the last balls rest

@@ -56,7 +56,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A shot played on a dead socket counts once the phone is back; one too late to count is off the table | `online/device`, `online/match` | M 0e8daf2 |
 | A player who waits with no connection is told so | `online/device` | M 5ee4e9c |
 | A rematch ask that the server did not get can be sent again | `online/match` | M 17a386d |
-| An app killed in a live match starts in it again, with the shot it still owed; never in one over or left, nor twice in a minute | `online/device`, `account/unlock` | M 66c7feb |
+| An app killed in a live match starts in it again, with the shot it still owed; never in one over or left. Killed again in its first minute, the next start is Home and the match is lost | `online/device`, `account/unlock` | M 66c7feb |
 | A player paired in the queue with a phone that is gone is told to find another | `online/device` | M c2b003c |
 | A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
