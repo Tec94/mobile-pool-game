@@ -1270,7 +1270,7 @@ async function queue(req, env) {
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
-  down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
+  down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', left: 'Your opponent has left.', remake: 'The rematch could not be made. Try again.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
   replaced: 'This match is open on another screen.', banned: 'This account cannot play online. To appeal, write to support@runout.win.', locked: 'Online play needs the full game.', terms: 'Accept the online terms to play online.',
   words: 'That message was not sent. Say it another way.', cup: 'A cup match has no rematch.', chat: 'Only quick chat is on in this match.', slow: 'Wait a moment before the next message.', muted: 'Your typed chat is off. Quick chat still works.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
 // gone, for a friend cup's match (#262): the cup tells its result.
@@ -1453,7 +1453,8 @@ export class Match {
         if (st.rated) send(ws, st.rated);
         for (const k of [0, 1]) if (st.offers?.[k]) send(ws, { t: 'rematch', seat: k });
         if (st.next) send(ws, { t: 'rematch', code: st.next });
-        return st.ended || this.finish();
+        if (!st.ended) await this.finish();
+        return st.offers?.[0] && st.offers[1] ? this.rematch(st, seat) : undefined; // both asked, one while the other was gone
       }
       return this.tick(this.present(st)); // back in time: no forfeit
     }
@@ -1550,22 +1551,27 @@ export class Match {
   // pushed when not here.
   // shortcut: a rematch D1 could not make waits for a player to ask again (both are told, and the button reads Rematch
   // again); try it again from the alarm if players give up on it.
-  // shortcut: after the end a player leaving is not told to the other (webSocketClose sends nothing then), so "Rematch
-  // sent" waits on a friend who has gone; send presence after the end, shown on the results, if players wait on it.
+  // A live match's other player gone: no new match to wait alone in. The one who asked is told (left), and the ask stands:
+  // back at this match, the other sees it, and both asks make the new match.
+  // shortcut: a player gone with no close (off their network) is told when the runtime closes their socket, minutes on.
   async rematch(st, seat) {
     const { storage } = this.ctx, offers = st.offers ?? [false, false];
     if (!offers[seat]) { offers[seat] = true; await storage.put('offers', offers); for (const w of this.seated()) send(w, { t: 'rematch', seat }); }
-    if (!offers[0] || !offers[1] || st.next) return;
+    if (st.next) return;
+    if (!st.async && !this.here(1 - seat)) return this.unmade('left', seat);
+    if (!offers[0] || !offers[1]) return;
     const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], now = Date.now(), { game, race, callAll } = st.setup;
     await storage.put('next', code); // first: an ask that comes in while D1 answers makes no second match
     try {
       // stats from the old row (#253): the same cue stats too.
       await run(this.env.DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, accepted, async, turn, due) SELECT ?, ?, ?, ?, ?, ?, stats, ?, ?, ?, ?, ?, ? FROM matches WHERE code = ?')
         .bind(code, st.pids[1], st.pids[0], game, race, +callAll, seed, now, now, +!!st.async, st.async ? 0 : null, st.async ? now + TURN_MS : null, st.code));
-    } catch { await storage.delete('next'); for (const w of this.seated()) err(w, 'down'); return; } // either may ask again
+    } catch { await storage.delete('next'); return this.unmade('remake'); } // either may ask again
     for (const w of this.seated()) send(w, { t: 'rematch', code });
     if (st.async && !this.here(1)) await notify(this.env, st.pids[1], st.pids[0], `${st.names[0]} took your rematch. Your break.`, code);
   }
+  // A rematch not made, and why. Under the code down: every app's Rematch button then asks again (match.ts).
+  unmade(why, seat) { for (const w of this.seated()) if (seat === undefined || seatOf(w) === seat) send(w, { t: 'error', error: 'down', message: ERR[why] }); }
   // The alarm at the first deadline. None once the match is over: finish() sets its own for a result D1 did not take.
   async arm(st) {
     const at = [st.shot, ...(st.away ?? [])].filter(Boolean);
@@ -1584,6 +1590,7 @@ export class Match {
     if (!st?.joined?.[seat]) return;
     if (!st.joined[1 - seat]) { if (!this.here(seat)) { await this.ctx.storage.put('joined', st.joined.map((j, k) => j && k !== seat)); await this.unseat(st, seat); } }
     else if (!st.end) await this.tick(this.present(st));
+    else if (!st.async && !st.next && st.offers?.[1 - seat] && !this.here(seat)) this.unmade('left', 1 - seat);
   }
   // A socket that failed is gone as a closed one is.
   webSocketError(ws) { return this.webSocketClose(ws, 1011, ''); }

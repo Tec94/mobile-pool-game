@@ -681,3 +681,32 @@ test('sockets opened again and again on a bad network spend none of the saves\' 
   const r = await worker.fetch(new Request('https://runout.win/api/invites', { method: 'POST', headers: { 'content-type': 'application/json', ...ip }, body: JSON.stringify({ id: B }) }), s.env);
   assert.equal(r.status, 200, 'the next call of any phone there');
 });
+
+const LEFT = { t: 'error', error: 'down', message: 'Your opponent has left.' }; // down: the code that makes every app's Rematch button ask again
+test('a rematch asked of a player who has left is answered so, at the ask and when they leave after it; back, the two still meet', async t => {
+  const s = await setup(t), { a, b } = await both(s), n = () => s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n;
+  await say(a, { t: 'concede' });
+  take(a);
+  await say(a, { t: 'rematch' });
+  assert.deepEqual(take(a), [{ t: 'rematch', seat: 0 }], 'Bob is there: the ask waits on him');
+  await b.close();
+  assert.deepEqual(take(a), [LEFT]);
+  await say(a, { t: 'rematch' });
+  assert.deepEqual(take(a), [LEFT], 'asked again');
+  const again = await back(s, B);
+  assert.deepEqual(take(again).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }]);
+  await a.close();
+  await say(again, { t: 'rematch' });
+  assert.deepEqual([take(again), n()], [[{ t: 'rematch', seat: 1 }, LEFT], 1], 'no match to wait alone in');
+  const alice = await back(s, A), code = take(alice).at(-1).code;
+  assert.deepEqual([take(again).at(-1), n()], [{ t: 'rematch', code }, 2], 'both there, both asked');
+  assert.ok(code);
+});
+
+test('a player who leaves after the end with no rematch asked sends nothing to the other', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, { t: 'concede' });
+  take(b);
+  await a.close();
+  assert.deepEqual(take(b), []);
+});
