@@ -157,7 +157,7 @@ class Seg:
     def render(self, out, half=False):
         d, t = self.d, self.t; rd = Reader(t); k = t.sc; q = 0.5 if half else 1; OW, OH = int(W * q), int(H * q); fol = None; cam = d.get('cam', FULL)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast' if half else 'medium', '-crf', '20' if half else '14', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
-        gh = []
+        gh = []; self.cov = {}
         for g in d.get('ghosts', ()): tk = take(self.R, g[0]); gh.append((points(tk, str(g[1]), (tk.s(g[3]) * FPS if len(g) > 3 else tk.rest)), COL[g[2]]))
         for i in range(self.n):
             s = i / FPS; tf, rate = self.tf(s); im = rd.get(round(tf))
@@ -166,7 +166,7 @@ class Seg:
                 p = np.clip(t.ball_at(str(cam['ball']), tf), b[:2], b[2:]); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
             elif isinstance(cam, tuple): cx, cy, z = cam
             else: cx, cy, z = keyed([(self.o(r[0]), *(r[1] if len(r) == 2 else r[1:])) for r in cam], s)
-            hud = d.get('hud', True) and max(0.0, 1 - (z - 1) / 0.1)               # the app's own controls fade as the camera leaves them
+            hud = d.get('hud', True) and min(1.0, max(0.0, 1 - (z - (1.08 if d.get('loose') else 1)) / 0.1))               # the app's own controls fade as the camera leaves them
             if z > 1.001 and not d.get('loose'): cx, cy = hold(cx, 0, 862, W / z), hold(cy, 150, 1700, H / z)   # the view stays on the table
             if hud < 1:
                 im = im.copy(); x0, y0, x1, y1 = (round(v * k) for v in APP)
@@ -205,13 +205,21 @@ class Seg:
                         a, x = on[-1]; X, Y = c.get('at', (540, 620)); z0 = c.get('size', 150); u = s - a; f = font('display', round(z0 * (1 + 0.18 * max(0, 1 - u / 0.15))))
                         dr.text((X, Y), x, font=f, fill=(YEL if c.get('lit', True) else CHALK) + (255,), stroke_width=10, stroke_fill=GROUND + (255,), anchor='mm')
                         if c.get('name'): dr.text((X, Y - z0 * 0.72), c['name'], font=font('display', 46), fill=CHALK + (255,), stroke_width=7, stroke_fill=GROUND + (255,), anchor='mm')
+                hid = []
                 for a, b, x, st, kw in self.say:
-                    if a <= s < b: words(lay, x, st, u=s - a if a > 0 or self.i else 1, a=1, **kw)
+                    if a <= s < b: bx = words(lay, x, st, u=s - a if a > 0 or self.i else 1, a=1, **kw); hid.append((x, bx[0] + 26, bx[1] + 26, bx[2] - 26, bx[3] - 26))
+                if half and i % 3 == 0:                                    # words or a chip on a ball: say so (drafts only)
+                    for c in d.get('chips', ()): u, v = scr(t.m2w(*(POCK[c[1]] if isinstance(c[1], int) else c[1]))) + np.array(c[3] if len(c) > 3 else (0, 0)); hid.append(('chip ' + c[0], u - 40, v - 40, u + 40, v + 40))
+                    for b, p in t.balls_at(tf).items():
+                        u, v = scr(p); r = t.ball_r * z * 0.7
+                        for x, x0, y0, x1, y1 in hid:
+                            if x0 - r < u < x1 + r and y0 - r < v < y1 + r: self.cov.setdefault((x, b), [s, s])[1] = s
                 for f in self.over: f(lay, self.t0 + s)
                 if half: lay = lay.resize((OW, OH), Image.BILINEAR)
                 pi = Image.fromarray(img).convert('RGBA'); pi.alpha_composite(lay); img = np.array(pi.convert('RGB'))
             enc.stdin.write(img.tobytes())
         enc.stdin.close(); rd.close(); assert enc.wait() == 0, out
+        for (x, b), (a, e) in self.cov.items(): print(f'  ! covers: shot {self.i} {x!r} on ball {b}, {self.t0 + a:.1f} to {self.t0 + e:.1f} s', flush=True)
 
 
 SND = {f[:-4] for f in os.listdir(os.path.join(REPO, 'assets', 'sfx')) if f.endswith('.wav')}
@@ -299,9 +307,12 @@ def main():
     if bad: raise SystemExit('words: ' + ' | '.join(bad))
     if what == 'cover': return cover(R)
     if what == 'sheet': return sheet(R, '--final' not in sys.argv)
+    os.makedirs(os.path.join(WORK, stem), exist_ok=True); lk = open(os.path.join(WORK, stem, 'lock'), 'w'); fcntl.flock(lk, fcntl.LOCK_EX)   # one run of a reel at a time
     takes(R, int(os.environ.get('CAPS', 2)))
     if what == 'takes': return
     if what == 'draft': build(R, True); sheet(R)
+    elif what == 'line':                                                  # python -m ...film <stem> line "Play it on iPhone.\nLink in bio.": a passed reel again, with that line in its last seconds
+        R['_line'] = sys.argv[3].replace('\\n', '\n'); assert not words_ok(dict(R, comment=sys.argv[3])), 'words'; build(R, line='line')
     else:
         build(R); sheet(R, False); cover(R)
         from .check import check

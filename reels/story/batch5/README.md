@@ -22,12 +22,21 @@ Write a small node script that imports `reels/tools/sweep.mjs` (`run, noisy, tab
 | `caption`, `comment` | post text and first comment |
 | `bed` | optional `bpm`, `scale` minor/dorian/major, `db` |
 
+`loose: True` with `cam [(0, 540, 960, 1.0), (2.6, 510, 900, 1.07)]` = a slow push on the whole screen, its controls kept: use it whenever balls stand still (a frozen quiz moment, the end).
+
 A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper pair is faster; moments are seconds or `strike`, `rest`, `end`, `pot3`, `hit3` (ball 3's first touch), `rail3`, with `#2` for the second and `+0.4`/`-1`. Two keys at the same s out = a jump cut. In `say`, `chips`, `labels`, `cam`, times may be `'@pot3'` (when the picture shows it) or `'@pot3~+0.2'`.
 `cam`: `(cx, cy, zoom)`, keys `[(s, cx, cy, zoom), ...]`, or `dict(ball=8, z=2.2, box=(x0, y0, x1, y1))` to follow. `FULL` = the whole app screen, `TABLE` = the table edge to edge. The app's controls fade out past zoom 1.0. In take px a table point is `x = 780-ish - ...`: read it off a sheet, or `take.m2w(x, y)`.
 `say [(from, until, text, style, {at, size}), ...]`: `*word*` is yellow. Styles: `hook` (dark slab), `mid`, `big` (numbers), `line`, `end`, `small`. `count {at, name, keys [(s, '3'), ...]}`, `chips [(letter, pocket or point, [(lit from, until)], (dx, dy))]`, `labels`, `rings`, `marks` (ghost ball), `dashes`, `trails [(ball, colour)]`, `ghosts [(other take, ball, colour, until)]`, `taps`, `dim`, `jolt`, `sfx`.
 `beat`: `tick` (a clock: thinking time), `low`, `full` (payoff, close), `hold` (a held breath before the stroke), `none`.
 
 ## Learned
+- A ball moves by 1.5 s, and the first frame is still the whole game screen with one big question. Best opening for a quiz: the stroke lands in the first half second, the picture freezes just before the outcome, the question stays. (Review 1: 2.7 s, 9 s and 10 s of waiting all lost points.)
+- Every option offered is on screen at 0 s and is answered. Two options beat three.
+- 12 to 18 s. One idea. No 3, 2, 1 longer than 1.5 s.
+- One table per reel: the same balls in every cut, none hidden under words in one shot and back in the next.
+- Words say exactly what the balls do and what the rule is (a foul is a foul whether or not the ball drops). Name the exception.
+- The end shows the consequence (the other player's turn, the ball left hanging, the win), not the first table again.
+- `film.py` prints `covers` when words or a chip touch a ball: fix all of them, or write why not.
 - Words never cover a ball that matters, the aim line's end, a pocket in play, or each other. Empty felt first; then move the camera.
 - A chip for a side pocket sits under or over the pocket, never on the ball beside it.
 - Keep words inside x 40 to 1000 and y 250 to 1450 (Instagram's own buttons and caption cover the rest; the right edge below y 1000 is theirs too).
