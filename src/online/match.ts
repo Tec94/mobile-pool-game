@@ -6,6 +6,7 @@
 // server's asks the server for the whole match again (its hello, answered with a sync). Chat (#252): the player's lines
 // out, the opponent's in, and a mute that is this device's only.
 import { AIM_SEND, type Chat, type Hello, type Line, type Msg, SAY_MS, type Setup, type Step } from './protocol.ts';
+import { CODE } from './friends.ts';
 import { checkChat } from './names.ts';
 import type { Shot } from '../physics/engine.ts';
 import { begin, play, stateHash, type Table } from './replay.ts';
@@ -38,6 +39,7 @@ export interface Net {
   offers: [boolean, boolean]; // by seat: asked for a rematch
   next: string;               // the rematch's match code, once both asked: the screen goes to it
   pinged: number;             // when the ping not answered yet went out (0 = none)
+  since: number;              // from when an opponent could come in without a break (0 = not now): the first ping since the socket was lost or the app was away
   aim: Extract<Msg, { t: 'aim' }> | null; // the opponent's aim at the step now (#251): only the screen reads it, between renders
   async: boolean;             // a turn-by-turn game (#254): a day for each turn, and the player may leave between them
   ranked: [number, number] | null; // a ranked match (#256): both season points by seat as it began
@@ -53,10 +55,12 @@ export type In = { t: 'mine'; step: Step } | { t: 'aiming'; shot: Shot; at?: [nu
 // STALE_MS), or the socket is lost: dead with no close, as on a network change, and a close can take minutes. fresh = the
 // app back in front: a ping out when it was suspended had no time to be answered, so it pings again rather than give up.
 export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
+export const DOWN = 'No connection. Trying again…'; // said where the player waits with no table yet: here, and in the queue
 export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
-export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, aim: null, async: false, ranked: null, rated: null });
+// steps = the player's own that the server may not have, in an app killed in the match (rejoin).
+export const start = (hello: Hello, steps: Step[] = []): Net =>
+  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps, official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, since: 0, aim: null, async: false, ranked: null, rated: null });
 
 // The server's errors about a chat line (site/worker.js ERR): the match goes on.
 const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
@@ -66,6 +70,10 @@ const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
 // (a friend cup's walkover, #262).
 export const asking = (n: Net): boolean => n.seat < 0 && !n.say && !n.end;
 
+// An opponent from the queue gets the match's code with the player, so one not in by now may never come: their phone was
+// gone when they were paired. A friend may take their time. Asked at each beat, as a beat draws the screen.
+export const waited = (n: Net, friend: boolean, now: number): boolean => !friend && n.seat < 0 && n.since > 0 && now - n.since >= 45_000;
+
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];
 
@@ -73,6 +81,23 @@ export const next = (n: Net): Step | undefined => n.steps[n.shown];
 const lay = (n: Net): Net => ({ ...n, shown: n.official!.n, local: n.local.slice(0, n.official!.n), reset: n.reset + 1 });
 // The screen's table after step k against the server's: a table that differs is laid again.
 const check = (n: Net, k: number): Net => (n.ruled[k] && n.local[k] && n.ruled[k] !== n.local[k] ? lay(n) : n);
+
+// The player's own steps that the screen played on a socket already dead (a beat finds it up to 30 s late): past the
+// synced log, from the same table. They go again, and the screen's table stands. Not over a live socket: the server has
+// refused them. In an app killed since, they come from its file (start), and the screen plays them again.
+function unheard(n: Net, m: Extract<Msg, { t: 'sync' }>, setup: Setup, t: Table): Step[] {
+  const k = m.log.length;
+  if (n.setup && k && (n.local[k - 1] ?? n.ruled[k - 1]) !== m.hash) return [];
+  try {
+    const own = n.steps.filter(s => s.turn >= k);
+    if (own[0]?.turn !== k) return [];
+    for (const s of own) {
+      if (s.t === 'timeout' || (t.s.phase === 'over' ? 1 - t.s.breaker : t.s.turn) !== m.seat) return [];
+      t = play(setup, t, s);
+    }
+    return own;
+  } catch { return []; }
+}
 
 export function step(n: Net, m: In): Out {
   const keep = (net: Net, send: Msg[] = []): Out => ({ net, send });
@@ -84,12 +109,14 @@ export function step(n: Net, m: In): Out {
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, local: [], say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated }));
+    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated, offers: [false, false] };
+    const sent = n.up ? [] : unheard(n, m, setup, official), all = { ...now, steps: [...m.log, ...sent] };
+    return keep(n.setup && sent.length ? all : lay({ ...all, local: [] }), sent);
   }
   if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
-  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
+  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null, since: 0, say: n.say || (n.seat < 0 ? DOWN : '') }); // a step now would not reach the server; the clocks come again with the sync. The table has its own words for it (Reconnecting)
   if (m.t === 'pong') return keep({ ...n, pinged: 0 });
-  if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
+  if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at, since: (!m.fresh && n.since) || m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
   if (m.t === 'error') {
     if (LINE_ERRORS.includes(m.error)) return keep({ ...n, note: m.message }); // a refused line leaves the match as it was
     // a rematch D1 could not make: the player's ask is off, so the button asks again
@@ -97,7 +124,10 @@ export function step(n: Net, m: In): Out {
     return keep({ ...n, say: m.message, error: m.error, offers });
   }
   if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
-  if (m.t === 'end') return keep({ ...n, end: { winner: m.winner, why: m.why }, clock: null });
+  if (m.t === 'end') {
+    const end: Net = { ...n, end: { winner: m.winner, why: m.why }, clock: null }, k = n.official?.n ?? 0;
+    return keep(n.steps.length > k ? lay({ ...end, steps: n.steps.slice(0, k) }) : end); // the player's own step came too late to count: off the table
+  }
   if (m.t === 'rated') return keep({ ...n, rated: m.pts ?? false });
   if (m.t === 'said') return keep(n.muted || (m.text !== undefined && n.chat === 'preset') ? n : { ...n, heard: m }); // typed text only in a free match (muted is one: only the player's own typing is off)
   if (m.t === 'mute') return keep({ ...n, muted: !n.muted, heard: null });
@@ -153,3 +183,13 @@ export function glide(from: Shot, to: Shot, ms: number): Shot {
 // shortcut: read as the match ends (GameScreen payLive), so a result the server rates otherwise later pays as the sync said;
 // pay from the 'rated' message if players notice.
 export const foePts = (n: Net) => (n.rated === false ? undefined : n.ranked?.[1 - n.seat]);
+
+// The live match the app was in, from its file (device.ts useNet keeps it), for an app killed in it: null = none, or too
+// old. steps = those the server had not ruled as it was written. The file is written once a minute at the most but for
+// those, a step and its clock take up to 75 s, and a player away for 60 s in all has lost: after REJOIN_MS there is only
+// a lost match to see.
+const REJOIN_MS = 5 * 60_000;
+export function rejoin(o: any, now: number): { code: string; friend: boolean; stakes?: number; steps: Step[] } | null {
+  const ok = o && CODE.test(o.code) && typeof o.friend === 'boolean' && (o.stakes === undefined || typeof o.stakes === 'number') && Array.isArray(o.steps) && o.at <= now && now - o.at < REJOIN_MS;
+  return ok ? { code: o.code, friend: o.friend, stakes: o.stakes, steps: o.steps } : null;
+}

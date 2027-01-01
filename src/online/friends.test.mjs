@@ -78,6 +78,14 @@ test('invites: a refusal says why, a bad answer says to try again, nothing throw
     eq(await invites(server(a).api, ID), OFFLINE, JSON.stringify(a));
 });
 
+test('an invite taken with the answer lost on the way still leads to the match; one that is gone says so', async () => {
+  const lost = (...then) => { const s = server(() => { const a = then[s.calls.length - 1]; if (!a) throw Error('no answer'); return a; }); return s; }, none = { status: 404, body: { error: 'none' } };
+  const taken = lost(null, none); eq(await invite(taken.api, ID, { accept: 'AB12CD34' }), 'AB12CD34', 'the server took it the first time, so now it has none'); eq(taken.calls.length, 2);
+  eq(await invite(lost(null, { status: 200, body: { match: 'AB12CD34' } }).api, ID, { accept: 'AB12CD34' }), 'AB12CD34', 'the call was lost, not the answer');
+  eq(await invite(lost(null, null).api, ID, { accept: 'AB12CD34' }), OFFLINE); assert.match(await invite(lost(none).api, ID, { accept: 'AB12CD34' }), /gone/);
+  const sent = lost(null, { status: 200, body: { match: 'XY12CD34' } }); eq(await invite(sent.api, ID, { to: bob.pid, game: 8, race: 1, callAll: true, stats: 'equal' }), OFFLINE); eq(sent.calls.length, 1, 'an invite sent twice would be two matches');
+});
+
 const run = { match: 'AB12CD34', with: { pid: bob.pid, name: 'Bob' }, game: 8, race: 2, callAll: true, mine: true, left: 3600000 };
 test('turn by turn (#254): an invite says so, the Games list and a push token send the secret id in the body', async () => {
   const s = server(() => ({ status: 200, body: s.calls.at(-1)[0].endsWith('games') ? { games: [run, { ...run, mine: false, left: null }] } : s.calls.at(-1)[0].endsWith('push') ? { ok: true } : { match: 'XY12CD34' } }));

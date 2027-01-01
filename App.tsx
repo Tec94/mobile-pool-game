@@ -39,7 +39,7 @@ import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
 import { codeOf, dropCode } from './src/online/friends';
 import { dropLink, linkOf } from './src/online/shelf';
-import { scoreCall, sendClears } from './src/online/device';
+import { liveLeft, scoreCall, sendClears } from './src/online/device';
 import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
@@ -95,8 +95,9 @@ function Root({ full }: { full: boolean }) {
     const on = !began && Platform.OS === 'web' && !checkoutLink.state && !shelfLink && firstRun(); began = true;
     return on ? { ...FIRST, callAll: false } : null;
   });
+  const [left] = useState(() => (CLIP || locked('online', full) ? null : liveLeft())); // the app was killed in a live match: back to it, as away for a minute loses it
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
-  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [route, setRoute] = useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' }); // runout.win's Buy starts on the paywall
+  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [route, setRoute] = useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : left ? { at: 'live', ...left } : { at: 'home' }); // runout.win's Buy starts on the paywall
   useEffect(() => { if (route.at !== 'ai') setIntro(null); }, [route.at]);
   // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the
   // player set it, and the apps may ask for a rating (review.ts).

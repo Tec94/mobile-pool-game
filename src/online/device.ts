@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { BASE, cloud } from '../account/device';
 import { MOVED } from '../account/signin';
-import { loadJson, saveJson } from '../progress/save';
+import { dropJson, loadJson, saveJson } from '../progress/save';
 import { profile } from '../progress';
 import { featCount } from '../progress/profile';
 import { board, type Clear, pend, readPending, report, sendAll, week } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
 import { type Act, cups, type CupAct, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
-import { asking, type In, type Net, PONG_MS, start, step } from './match';
+import { asking, type In, type Net, PONG_MS, rejoin, start, step } from './match';
 import { type In as QueueIn, type Search, start as search, step as searchStep } from './queue';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
 import { type Api, DELETED, join as call, type Local, readLocal } from './profile';
@@ -63,19 +63,38 @@ export async function pushOn() {
 export const reportCall = (pid: string) => reportPlayer(api, cloud.account().id, pid);
 export const blockCall = (pid: string) => friendsCall({ block: pid });
 
+// A socket not open by then is let go and a new one opened: a connect that gets no answer has no end of its own on Android,
+// and takes a minute or more elsewhere. Android's close() of a socket that still connects does nothing, so one let go is
+// closed when it opens (onopen).
+// shortcut: on a network where the handshake always takes longer than this, no socket ever opens; double it at each try if
+// players there report that they never connect.
+const OPEN_MS = 10_000;
+
+let back: ReturnType<typeof rejoin> = null; // the match this start of the app goes back to (liveLeft)
+
 // A live match's socket (#249) and its state (src/online/match.ts): net for the screen, feed for its own steps, now for
 // the state between renders. The socket is opened again 3 s after it drops and when the app comes back to the front;
 // the hello it opens with gets the whole match again. A close with 4400 is a refusal for good, also back in front: the
 // error says why. A 'ping' when the socket opens, every 15 s and back in front (the server's runtime answers 'pong') finds a
 // socket that died with no close, as on a network change or while in the background: no pong in 3 s, it counts as dropped
 // (match.ts beat). The opponent's aim (up to 10 a second) renders nothing: the screen reads it from now(), told by aimed.
-export function useNet(code: string) {
-  const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id })));
-  const ws = useRef<WebSocket | null>(null), aimed = useRef(() => {});
+// from = what App.tsx needs to open this match again (liveLeft), kept on the phone while it is on. A shot not ruled in
+// 1 s is kept at once: an app killed on a dead network sends it at the next start, so it is not lost, nor taken again.
+// Not in the first minute of a match gone back to: a crash in it must lead to Home, not into the match at every start.
+export function useNet(code: string, from: { friend: boolean; stakes?: number }) {
+  const left = back?.code === code ? back : null;
+  const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, left?.steps)));
+  const ws = useRef<WebSocket | null>(null), aimed = useRef(() => {}), kept = useRef(0), quiet = useRef(left ? Date.now() + 60_000 : 0), owed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const save = (n: Net) => {
+    if (Platform.OS === 'web' || n.async || n.end || Date.now() < quiet.current) return;
+    kept.current = Date.now(); saveJson('live', { code, friend: from.friend, stakes: from.stakes, steps: n.steps.slice(n.official!.n), at: kept.current }, false);
+  };
+  const keep = (n: Net) => { if (n.end) dropJson('live'); else if (Date.now() - kept.current > 60_000) save(n); };
   const feed = useRef((m: In) => {
     const was = ref.current, r = step(was!, m); ref.current = r.net;
-    if (r.net !== was) { if (m.t === 'aim') aimed.current(); else setNet(r.net); } // an aim heard renders nothing; the player's own, and a dropped one, change nothing
+    if (r.net !== was) { if (m.t === 'aim') aimed.current(); else setNet(r.net); if (r.net.steps !== was!.steps || r.net.end !== was!.end) keep(r.net); } // an aim heard renders nothing; the player's own, and a dropped one, change nothing
     for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x));
+    if (m.t === 'mine') { clearTimeout(owed.current); owed.current = setTimeout(() => { const n = ref.current!; if (n.official && n.steps.length > n.official.n) save(n); }, 1000); }
     return r;
   }).current;
   useEffect(() => {
@@ -84,7 +103,8 @@ export function useNet(code: string) {
     const lost = (s: WebSocket, code: number) => { if (live && ws.current === s) { feed({ t: 'closed', code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
     const open = () => {
       const s = new WebSocket(url); ws.current = s;
-      s.onopen = () => { feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
+      setTimeout(() => { if (s.readyState === WebSocket.CONNECTING) { lost(s, 1006); ws.current = null; s.close(); } }, OPEN_MS);
+      s.onopen = () => { if (!live || ws.current !== s) return s.close(); feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
       s.onmessage = e => { if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string' && m.t !== 'say') feed(m); }; // say: the player's own kind
       s.onclose = e => lost(s, e.code);
     };
@@ -102,11 +122,15 @@ export function useNet(code: string) {
       if (ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); }
       else { beat(true); clearTimeout(check); check = setTimeout(beat, PONG_MS); } // a socket that died in the background: no pong by then
     });
-    return () => { live = false; clearTimeout(again); clearTimeout(check); clearInterval(ask); clearInterval(beats); sub.remove(); ws.current?.close(); };
+    return () => { live = false; clearTimeout(again); clearTimeout(check); clearTimeout(owed.current); clearInterval(ask); clearInterval(beats); sub.remove(); ws.current?.close(); dropJson('live'); };
   }, [code]);
   return { net, feed, now: () => ref.current!, aimed };
 }
 export type Live = ReturnType<typeof useNet>;
+// The live match this app was killed in (by the system, a crash or the player), for App.tsx to open again at launch. Taken
+// once, so an app that dies on the way in starts at Home the next time.
+// shortcut: phones only, as the tabs of a browser share the file; keep it in sessionStorage there if players reload a match.
+export const liveLeft = () => { back = rejoin(JSON.parse(loadJson('live') ?? 'null'), Date.now()); dropJson('live'); return back; };
 
 // The quick queue's socket (#255) and its search (src/online/queue.ts): q for the screen, ai for the player's tap on the
 // AI match. The socket is opened again 3 s after it drops, while the search is on and not refused for good (4400), and
@@ -133,7 +157,8 @@ export function useQueue(ranked: 0 | 8 | 9 = 0) {
     };
     const open = () => {
       const s = new WebSocket(url); ws.current = s; owed = false;
-      s.onopen = () => feed({ t: 'open' });
+      setTimeout(() => { if (s.readyState === WebSocket.CONNECTING) { lost(s, 1006); ws.current = null; s.close(); } }, OPEN_MS);
+      s.onopen = () => { if (!live || away || ws.current !== s) return s.close(); feed({ t: 'open' }); };
       s.onmessage = e => { if (ws.current !== s) return; if (e.data === 'pong') return void (owed = false); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
       s.onclose = e => lost(s, e.code);
     };

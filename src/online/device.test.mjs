@@ -1,0 +1,209 @@
+// Run: npm test. Two phones in a live match, with the app's own socket hook (device.ts useNet) and the real match server
+// (site/worker.js Match) on one clock that the test moves, and the network between them broken: a phone changes networks
+// (its socket dies and nobody says so), a new socket that never opens, no network, an app in the background, an app that
+// was killed, a server that restarts. React, React Native and the account are faked. match.prop.test.mjs has the same
+// server with the messages in any order; here the timers, the sockets and the words on the screen are under test.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { mock, test } from 'node:test';
+import { dice } from '../forall.mjs';
+import { disk } from '../phone.mjs';
+import { d1 } from '../../site/test/d1.mjs';
+import { namespace } from '../../site/test/do.mjs';
+import { next, waited } from './match.ts';
+import { matchOver, play, stateHash } from './replay.ts';
+
+const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
+const FAKES = { 'react-native': "export const Platform = { OS: 'ios' }, AppState = { addEventListener: (_, f) => { const p = it.cur; p.heard.add(f); return { remove: () => p.heard.delete(f) }; } };",
+  react: 'const one = v => { const k = it.i++; if (!(k in it.cur.slots)) it.cur.slots[k] = v(); return k; }; export const useState = v => { const s = it.cur.slots, k = one(() => (typeof v === "function" ? v() : v)); return [s[k], x => { s[k] = x; }]; }, useRef = v => it.cur.slots[one(() => ({ current: v }))], useEffect = f => { it.cur.ends.push(f()); };',
+  '../account/device': "export const BASE = 'https://do.test', cloud = { account: () => ({ id: it.cur.id }), heard: () => {} };" };
+registerHooks({ resolve: (s, c, go) => (FAKES[s] ? url(FAKES[s]) : go(s, c)) });
+const { Match, Queue } = await import('../../site/worker.js'), device = await import('./device.ts');
+
+const IDS = ['A'.repeat(26), 'B'.repeat(26)], PIDS = ['A'.repeat(12), 'B'.repeat(12)], CODE = 'ABCD2345', OPEN = 1, hash = t => stateHash(t.B, t.s), toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
+const soon = setImmediate, idle = () => new Promise(r => soon(r)); // every promise of the server settles before the next event
+
+// The world: one clock, its timers (each of the phone that set it), and the two phones.
+let jobs = [], ids = 0, ns, h, ps;
+const at = (ms, f, who = it.cur, every = 0) => { jobs.push({ id: ++ids, at: Date.now() + Math.max(0, ms || 0), f, who, every }); return ids; };
+const drop = id => { jobs = jobs.filter(j => j.id !== id); };
+Object.assign(globalThis, { setTimeout: (f, ms) => at(ms, f), setInterval: (f, ms) => at(ms, f, it.cur, ms), clearTimeout: drop, clearInterval: drop });
+// f runs on phone p: its account, its hook state and its files.
+const on = (p, f) => { const was = it.cur; it.cur = p; disk.clear(); for (const [k, v] of p.disk) disk.set(k, v); try { return f(); } finally { p.disk = new Map(disk); it.cur = was; } };
+async function run(ms, until = () => false) {
+  for (const end = Date.now() + ms; ;) {
+    const j = jobs.filter(x => !x.who?.asleep).sort((x, y) => x.at - y.at || x.id - y.id)[0];
+    if (!j || j.at > end) { await ns.advance(end - Date.now()); await pump(); if (!jobs.some(x => !x.who?.asleep && x.at <= end)) return; continue; }
+    if (j.at > Date.now()) { await ns.advance(j.at - Date.now()); await pump(); if (jobs.some(x => !x.who?.asleep && x.at < j.at)) continue; }
+    if (j.every) j.at = Date.now() + j.every; else drop(j.id);
+    if (j.who) on(j.who, j.f); else j.f();
+    await idle(); await pump();
+    if (until()) return;
+  }
+}
+// The app's end of a socket. p.net: ok, off (a connect fails at once) or mute (nothing comes back, and nobody says so). p.hand: a handshake this slow.
+const LAG = 60;
+globalThis.WebSocket = class WebSocket {
+  static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
+  readyState = 0; end = null; dead = false; inAt = 0; outAt = 0;
+  constructor(to) {
+    this.p = it.cur; this.p.socks.push(this);
+    if (this.p.net === 'off') at(LAG, () => this.shut(1006)); else if (this.p.net === 'mute') this.dead = true;
+    else at(this.p.hand ?? LAG, () => { h.connect(new URL(to).pathname + new URL(to).search).then(end => { if (this.dead) return void end.drop(); // one closed while it connects opens all the same, as on Android (WebSocketModule.kt close)
+      this.end = end; this.readyState = 1; on(this.p, () => this.onopen?.()); }); });
+  }
+  send(m) { if (!this.readyState) throw Error('INVALID_STATE_ERR'); if (this.readyState === 1 && !this.dead) { this.outAt = Math.max(this.outAt, Date.now() + LAG); at(this.outAt - Date.now(), () => { if (!this.dead && this.end.readyState === OPEN) this.end.send(m); }, null); } }
+  close() { const was = this.readyState; if (was > 1) return; this.readyState = 2; if (was && !this.dead) { at(LAG, () => this.end.close(), null); at(LAG * 2, () => this.shut(1000)); } } // a dead one's close can take minutes
+  shut(code) { if (this.readyState === 3) return; this.readyState = 3; this.onclose?.({ code }); }
+  // What the server sent, LAG later and in order; then its close.
+  take() {
+    if (!this.end || this.dead || this.readyState > 1) return;
+    const late = f => { this.inAt = Math.max(this.inAt, Date.now() + LAG); at(this.inAt - Date.now(), () => { if (!this.dead && this.readyState === 1) f(); }, this.p); };
+    for (const m of this.end.got.splice(0)) late(() => this.onmessage?.({ data: m }));
+    if (this.end.readyState !== OPEN && !this.told) { this.told = true; late(() => this.shut(this.end.closeCode)); }
+  }
+};
+async function pump() { for (const p of ps) { for (const s of p.socks) s.take(); if (p.live?.now && !p.asleep) on(p, () => look(p)); } await idle(); }
+
+// The app opens on the match: Live's Match, and its table as useLiveMatch.ts plays it (match.prop.test.mjs look and rest).
+const open = (p, hook) => on(p, () => { Object.assign(p, { slots: {}, ends: [], heard: new Set(), t: null, anim: null, reset: 0, due: 0 }); it.i = 0; p.live = hook(); }), FROM = { friend: false, stakes: undefined }, mount = (p, code, back = on(p, device.liveLeft)) => open(p, () => device.useNet(code, FROM)); // each start of the app reads the file first
+const leave = p => on(p, () => { p.ends.forEach(f => f?.()); p.live = null; });
+// The app opened again after it was killed: App.tsx goes to the match it was in. false = it starts at Home.
+const reopen = p => { const was = on(p, device.liveLeft); if (was) { mount(p, was.code, was); p.back = Date.now(); } return was; };
+const free = p => { const n = p.live.now(); return !!n.official && !!p.t && n.up && !n.end && !p.anim && toPlay(p.t.s) === p.k && n.shown === n.steps.length && !matchOver(n.setup, p.t); };
+function look(p) {
+  const n = p.live.now(); if (!n.official) return;
+  if (p.reset !== n.reset) { p.reset = n.reset; p.t = n.official; p.anim = null; p.laid++; }
+  const s = next(n);
+  if (s && !p.anim) { const a = p.anim = { turn: s.turn, after: play(n.setup, p.t, s) }; at(a.after.roll, () => { if (p.anim !== a) return; p.anim = null; p.t = a.after; p.live.feed({ t: 'shown', turn: a.turn, hash: hash(p.t) }); }); }
+  if (!p.due && free(p)) p.due = at(p.think, () => { p.due = 0; if (free(p)) shoot(p); });
+}
+function shoot(p) {
+  const d = p.dice, s = p.t.s, step = s.choice ? { t: 'pick', i: d.int(0, s.choice.length - 1) } : { t: 'shot', shot: { ang: d.next() * 6 - 3, speed: 0.2 + d.next(), a: 0, b: 0 } };
+  p.made.push({ ...step, turn: p.live.now().steps.length }); p.live.feed({ t: 'mine', step });
+}
+const DB = d1();
+async function world(seed = 1, { think = 2000, race = 1, slow = 0, Server = Match } = {}) {
+  mock.timers.reset(); jobs = []; ps = []; DB.db.exec('DELETE FROM matches; DELETE FROM players');
+  ns = namespace({ mock }, Server, { DB, RC_SECRET: 'off' }); h = ns.get(CODE);
+  ps = [0, 1].map(k => ({ k, id: IDS[k], net: 'ok', asleep: false, disk: new Map(), socks: [], heard: new Set(), made: [], laid: 0, think, dice: dice(seed * 2 + k), live: null }));
+  for (const k of [0, 1]) DB.db.prepare('INSERT INTO players (id, pid, name, band, terms, code, created_at) VALUES (?, ?, ?, ?, 1, ?, 0)').run(IDS[k], PIDS[k], ['Alice', 'Bob'][k], 'adult', 'AB'[k].repeat(8));
+  DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked, async, turn, due) VALUES (?, ?, ?, 9, ?, 1, ?, ?, ?, ?, ?, 0, ?)').run(CODE, ...PIDS, race, seed, Date.now(), Date.now(), 1 - slow, slow, Date.now() + 86_400_000); // slow = turn by turn
+  return ps;
+}
+const server = async () => Object.fromEntries(await h.storage.get(['log', 'table', 'joined', 'end', 'away']));
+// The trouble. gone = the server hears of the lost socket only this late (ms), or never.
+const die = (p, gone) => { for (const s of p.socks) if (!s.dead && s.readyState < 2) { s.dead = true; if (s.end) { s.end.answers = false; if (gone !== undefined) at(gone, () => s.end.drop(), null); } } }; // a change of network
+const sleep = async (p, ms) => { p.asleep = true; if (ms > 20_000) die(p); at(ms, () => { p.asleep = false; for (const f of [...p.heard]) on(p, () => f('active')); }, null); };
+const kill = p => { die(p, 0); for (const j of jobs.filter(x => x.who === p)) drop(j.id); p.live = null; p.heard = new Set(); p.made = []; };
+const restart = () => { for (const p of ps) for (const s of p.socks) if (s.end && !s.dead) { s.end.drop(); } h.hibernate(); };
+
+test('the two play a match to its end, and both have the server\'s result', async () => {
+  const [a, b] = await world(1); mount(a, CODE); mount(b, CODE);
+  await run(600_000, () => !!a.live.now().end && !!b.live.now().end);
+  const s = await server(); assert(s.end, 'no end'); for (const p of ps) assert.deepEqual([p.live.now().end, hash(p.live.now().official)], [s.end, hash(s.table)]);
+});
+
+const said = s => s.end?.got.map(m => (m === 'pong' ? m : JSON.parse(m).t));
+test('a socket that never opens is given up, and the next one plays on inside the grace', async () => {
+  const [a, b] = await world(2); mount(a, CODE); mount(b, CODE); await run(1500); assert(a.live.now().up && b.live.now().up);
+  a.net = 'mute'; die(a, 0); at(100, () => a.socks.at(-1).shut(1006), a); await run(6000); assert.equal(a.socks.at(-1).readyState, 0, 'the new one hangs');
+  a.net = 'ok'; await run(20_000); assert(a.live.now().up, `still on the socket that never opened: ${a.socks.length} sockets`);
+});
+test('the quick queue: a socket that never opens is given up too', async () => {
+  const [a] = await world(3, { Server: Queue }); a.net = 'mute'; open(a, () => device.useQueue()); await run(4000); a.net = 'ok'; await run(20_000);
+  assert.equal((await h.storage.list({ prefix: 'p:' })).size, 1, `never in the queue: ${a.socks.length} sockets`); leave(a);
+});
+test('a socket let go that opens late is closed, and does not put the next one out', async () => {
+  for (const Server of [Match, Queue]) for (const hand of [12_000, 14_000]) { // it opens before the next one is made, or once that one is up
+    const [a, b] = await world(2, { Server }), why = `${Server.name}, ${hand} ms`; a.hand = hand; if (Server === Match) { mount(b, CODE); mount(a, CODE); } else open(a, () => device.useQueue());
+    await run(1000); delete a.hand; await run(20_000); const [first, next] = a.socks; assert(first.end && first.readyState > 1, `${why}: the first one is still open`);
+    assert.deepEqual([a.socks.length, next.readyState], [2, 1], `${why}: the second is the one in use`); if (Server === Match) assert(a.live.now().up && !a.live.now().stop, why); else assert.equal((await h.storage.list({ prefix: 'p:' })).size, 1, why);
+    leave(a); if (b.live) leave(b);
+  }
+});
+test('with no connection the waiting screens say so, until the server answers', async () => {
+  for (const [Server, hook] of [[Match, () => device.useNet(CODE)], [Queue, () => device.useQueue()]]) for (const net of ['off', 'mute']) {
+    const [a] = await world(5, { Server }), words = () => a.slots[1].say; a.net = net; open(a, hook); await run(11_000); // slot 1: the state the screen draws
+    assert.equal(words(), 'No connection. Trying again…', `${Server.name} ${net}`); a.net = 'ok'; await run(14_000); assert.equal(words(), '', `${Server.name} ${net}`); leave(a);
+  }
+});
+test('a player who left while the socket still opened is not in the queue, nor in the match', async () => {
+  for (const Server of [Queue, Match]) {
+    const [a] = await world(4, { Server }); if (Server === Queue) open(a, () => device.useQueue()); else mount(a, CODE);
+    await run(20); leave(a); await run(2000); assert.deepEqual([(await h.storage.list({ prefix: 'p:' })).size, (await server()).joined], [0, undefined], Server.name);
+  }
+  const [b] = await world(5, { Server: Queue }); open(b, () => device.useQueue()); await run(20); for (const f of b.heard) on(b, () => f('background')); await run(2000); assert.equal((await h.storage.list({ prefix: 'p:' })).size, 0, 'the app went to the background');
+  for (const f of b.heard) on(b, () => f('active')); await run(2000); assert.equal((await h.storage.list({ prefix: 'p:' })).size, 1, 'and is back'); leave(b);
+});
+test('a shot played on a socket that was already dead stands: the table does not go back, and the server gets it', async () => {
+  for (const [seed, seat] of [[6, 0], [7, 0], [8, 1], [9, 1]]) for (const gone of [0, 20_000]) { // the server hears of the lost socket at once, or late
+    const ps = await world(seed, { race: 3 }), p = ps[seat], t0 = Date.now(); for (const x of ps) mount(x, CODE);
+    await run(300_000, () => p.due && p.live.now().steps.length > 3 && (Date.now() - t0) % 15_000 < 9000); die(p, gone); // the next beat is later than the shot
+    const was = p.laid, n = p.made.length; await run(4000); assert(p.made.length > n, 'played on the dead socket'); const shot = p.made[n];
+    await run(40_000); const { log } = await server(); assert.deepEqual([log[shot.turn], p.laid], [shot, was], `seed ${seed}, ${gone} ms: the server has the shot, and no table was laid again`);
+  }
+});
+test('found in the queue by an opponent whose phone was gone: the player is not left to wait with no word, and a late opponent still plays', async () => {
+  const [a, b] = await world(10, { Server: Queue }); open(b, () => device.useQueue()); await run(20_000); die(b); open(a, () => device.useQueue()); await run(1000);
+  assert.deepEqual([a.slots[1].phase, b.slots[1].phase], ['match', 'search'], 'paired with a dead socket'); leave(a); leave(b);
+  const [c, d] = await world(11), late = (friend = false) => waited(c.slots[1], friend, Date.now()); mount(c, CODE); await run(30_000); assert(!late()); await run(31_000); assert(late()); assert(!late(true), 'a friend is waited for');
+  c.net = 'off'; die(c, 0); await run(50_000); c.net = 'ok'; await run(5000); assert(c.socks.at(-1).readyState === 1 && !late(), 'the player was the one gone: nobody could come'); await run(46_000); assert(late());
+  await sleep(c, 50_000); await run(50_500); assert(!late(), 'nor while the app was away'); await run(65_000); assert(late());
+  mount(d, CODE); await run(1000); assert.deepEqual([c.live.now().seat, late()], [0, false]); leave(c); leave(d);
+});
+// Any trouble, at any moment of a match, on either phone or both: dead sockets, no network, sockets that hang, the app in
+// the background for 1 s, 30 s or 10 min, the app killed and opened again, the server evicted or started again.
+test('with any trouble both phones come back by themselves, and end with the server\'s table and result', async () => { for (let seed = +process.env.SEED || 1, last = +process.env.SEED || 16 * (+process.env.WIDE || 1); seed <= last; seed++) {
+  const r = dice(seed), ps = await world(seed, { think: r.int(500, 6000), race: r.int(1, 3) }), net = (p, to, ms) => { p.net = to; at(ms, () => { p.net = 'ok'; }, null); };
+  for (const p of ps) mount(p, CODE);
+  const both = () => ps.every(p => p.live?.now().end), log = [`seed ${seed}`];
+  for (let i = r.int(1, 8); i-- && !both();) {
+    await run(r.int(100, 30_000), both); const p = r.of(ps), q = ps[1 - p.k], ms = r.of([500, 5000, 20_000, 45_000]);
+    const way = r.of(['die', 'die late', 'hang', 'off', 'both off', 'sleep', 'both sleep', 'kill', 'restart', 'evict']); log.push(`${way} ${p.k}`);
+    if (way === 'die') die(p, 0); if (way === 'die late') die(p); if (way === 'hang') { net(p, 'mute', ms); die(p, r.of([0, undefined])); } if (way === 'off') { net(p, 'off', ms); die(p, 0); }
+    if (way === 'both off') for (const x of ps) { net(x, 'off', ms); die(x, r.int(0, 2000)); } if (way === 'sleep') await sleep(p, r.of([1000, 30_000, 600_000])); if (way === 'both sleep') { await sleep(p, r.of([1000, 30_000, 600_000])); if (!q.asleep) await sleep(q, r.of([1000, 30_000])); }
+    if (way === 'kill' && !p.asleep) { const inside = !p.live.now().end && p.live.now().seat >= 0, again = Date.now() - p.back < 135_000; kill(p); // the quiet minute, and up to 75 s to the next write
+      await run(r.int(500, 50_000)); if (!reopen(p)) { assert(!inside || again, `${log}: the app does not go back to its match`); mount(p, CODE); } } if (way === 'restart') restart(); if (way === 'evict') h.hibernate();
+  }
+  await run(660_000, () => ps.every(p => !p.asleep && p.net === 'ok')); await run(45_000); for (const p of ps) assert(p.live.now().up || p.live.now().stop, `${log}: phone ${p.k} is not back`);
+  await run(7_200_000, both); await run(40_000); const s = await server(); // the last balls rest
+  assert(s.end, `${log}: the match has no end`);
+  for (const p of ps) { const n = p.live.now(); assert.deepEqual([n.end, hash(n.official), n.steps.length, n.shown, hash(p.t)], [s.end, hash(s.table), s.log.length, s.log.length, hash(s.table)], `${log}: phone ${p.k}`); leave(p); }
+} });
+// The iPhone app to 1.5.0 was stopped by the system half a second after a winner's results came up.
+test('the winner\'s app killed on the results of a ranked match: the result and both ratings are in already, and the loser sees no leaver', async () => {
+  for (const seed of [1, 2, 3]) {
+    const ps = await world(seed), row = () => DB.db.prepare('SELECT winner, ended FROM matches WHERE code = ?').get(CODE), pts = k => DB.db.prepare('SELECT pts FROM ratings WHERE pid = ?').get(PIDS[k])?.pts;
+    for (const p of ps) mount(p, CODE); await run(3_600_000, () => ps.some(p => p.live.now().end)); const { winner } = (await server()).end, [win, lose] = [ps[winner], ps[1 - winner]];
+    const due = [row().winner, pts(0), pts(1)]; assert(ps.some(p => p.anim), 'the last shot still rolls'); assert.equal(due[0], winner, 'in D1 before the results card'); assert(due[1 + winner] > 1500 && due[2 - winner] < 1500, `rated: ${due}`);
+    await run(40_000, () => !win.anim); await run(500); kill(win); await run(120_000);
+    assert.deepEqual([lose.live.now().end, lose.live.now().clock, row().winner, pts(0), pts(1)], [{ winner, why: 'played' }, null, ...due], 'two minutes on'); leave(lose);
+  }
+});
+
+test('the app killed in a live match goes back to it when it is opened again in time; not once it is over or left', async () => {
+  const [a, b] = await world(12, { race: 3 }), left = p => on(p, device.liveLeft); mount(a, CODE); mount(b, CODE); await run(20_000);
+  assert(b.live.now().steps.length > 1); kill(b); await run(50_000); assert.deepEqual(reopen(b), { code: CODE, ...FROM, steps: [] });
+  await run(1000); assert.deepEqual([b.live.now().up, b.live.now().seat, (await server()).end], [true, 1, undefined], 'back inside the grace, the match not lost');
+  await run(200_000); kill(b); await run(300_000); assert.equal(left(b), null, 'too late: the match was lost long ago'); mount(b, CODE); await run(2000);
+  assert(b.live.now().end && a.live.now().end); kill(b); assert.equal(left(b), null, 'over'); leave(a); assert.equal(left(a), null);
+  const [c, d] = await world(13); mount(c, CODE); await run(5000); kill(c); assert.equal(left(c), null, 'the opponent had not come: no match yet');
+  mount(c, CODE); mount(d, CODE); await run(20_000); leave(c); assert.equal(left(c), null, 'left from the pause card'); leave(d);
+  for (const bad of ['null', '[]', '{}', '{"code":7,"at":1}', `{"code":"../x","friend":true,"steps":[],"at":${Date.now()}}`, `{"code":"${CODE}","friend":true,"at":${Date.now()}}`, `{"code":"${CODE}","friend":true,"steps":[],"at":${Date.now() + 9e6}}`]) { c.disk.set('live.json', bad); assert.equal(left(c), null, bad); }
+  const [e, f] = await world(14, { slow: 1 }); mount(e, CODE); mount(f, CODE); await run(20_000); assert(e.live.now().async && e.live.now().steps.length); kill(e); assert.equal(left(e), null, 'turn by turn: the Games list leads back to it'); leave(f);
+});
+test('the app dies again in the match it went back to: the next start is at Home; after a minute in it, it is a match as any other', async () => {
+  for (const [ms, back] of [[1000, false], [50_000, false], [90_000, true]]) { // as it comes in, and as it plays on
+    const [a, b] = await world(12, { race: 3, think: 5000 }); mount(a, CODE); mount(b, CODE); await run(20_000); kill(b); await run(2000); assert(reopen(b));
+    await run(ms); assert(b.live.now().up && !b.live.now().end); kill(b); assert.equal(!!on(b, device.liveLeft), back, `${ms} ms in`); leave(a);
+  }
+});
+test('the app killed after a shot on a dead network: the shot counts once it is opened again, and is not taken anew', async () => {
+  for (const seed of [6, 7, 8, 9]) for (const ms of [1100, 8000]) { // as the balls roll, and as they rest
+    const ps = await world(seed, { race: 3 }), p = ps[seed % 2], t0 = Date.now(); for (const x of ps) mount(x, CODE);
+    await run(300_000, () => p.due && p.live.now().steps.length > 3 && (Date.now() - t0) % 15_000 < 3000); die(p); const n = p.made.length; await run(4000, () => p.made.length > n); const shot = p.made[n]; assert(shot, 'played on the dead socket');
+    await run(ms); kill(p); await run(2000); assert(reopen(p)); await run(10_000); const { log } = await server(), at = p.live.now();
+    assert.deepEqual([log[shot.turn], at.shown > shot.turn, hash(at.official)], [shot, true, hash((await server()).table)], `seed ${seed}, killed ${ms} ms after the shot`); for (const x of ps) leave(x);
+  }
+});
