@@ -19,6 +19,7 @@ const at = id => LESSONS.find(l => l.id === id);
 assert.strictEqual(LESSONS.length, 13, 'thirteen lessons');
 assert.strictEqual(new Set(LESSONS.map(l => l.id)).size, 13, 'lesson ids are unique: the save keeps them');
 for (const l of LESSONS) {
+  assert(l.watch && l.watch.length <= 40, `${l.id}: watch says what to look at, on one line of a 320 pt phone`);
   const v = play(l, l.ref.ang, l.ref.power, l.ref.tip);
   assert(v.ok, `${l.id}: the reference shot fails: ${v.say}`);
   // a lesson can be passed by a person: a tenth of a degree, or 3% of power, either side of the reference still passes
