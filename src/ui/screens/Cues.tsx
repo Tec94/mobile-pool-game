@@ -58,6 +58,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
     : c.price !== undefined ? { label: p.coins < c.price ? `${n(c.price)} · ${n(c.price - p.coins)} short` : `Buy ${n(c.price)}`, name: p.coins < c.price ? `${c.name} costs ${c.price} coins, ${c.price - p.coins} more than you have` : `Buy ${c.name} for ${c.price} coins`, off: p.coins < c.price, slim: p.coins < c.price, quiet: true,
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
     : off('Unlock');
+  const none = !s.wild.some(Boolean) && !Object.values(s.pieces).some(Boolean);
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id, true), R = c.rarity;
   // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 10 pt paddingTop stays over the row opened to, as over the first.
   const roomy = panel - 24 >= 300 * fs; // a panel under 300 pt inside (667x375, 568x320): a shorter label and bare counts, or the wild pieces run past its edge
@@ -93,10 +94,11 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             <Txt style={[TYPE.small, styles.family, { flexShrink: 0 }]}>{RARITY[R].name}</Txt>
             <Txt numberOfLines={1} style={[TYPE.small, styles.family, { marginLeft: -3 }]}>{`· ${family}`}</Txt>
             <View style={{ flex: 1 }} />
-            <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
+            {/* no piece yet: where they come from, in the room of four zeros */}
+            {none ? <Txt style={[TYPE.small, styles.bold]}>{roomy ? 'Play and cases give pieces' : 'Play for pieces'}</Txt> : <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
               <Txt style={[TYPE.small, { opacity: 0.6 }]}>{roomy ? 'Wild pieces' : 'Wild'}</Txt>
               {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{roomy ? `×${n(w)}` : n(w)}</Txt></View>)}
-            </View>
+            </View>}
           </View>}
         </View>} cta={cta} midRef={mid}
           picture={!on('pic') ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={ART_H} whole />}
