@@ -105,7 +105,7 @@ export function useNet(code: string, from: { friend: boolean; stakes?: number })
       const s = new WebSocket(url); ws.current = s;
       setTimeout(() => { if (s.readyState === WebSocket.CONNECTING) { lost(s, 1006); ws.current = null; s.close(); } }, OPEN_MS);
       s.onopen = () => { if (!live || ws.current !== s) return s.close(); feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
-      s.onmessage = e => { if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string' && m.t !== 'say') feed(m); }; // say: the player's own kind
+      s.onmessage = e => { if (!live || ws.current !== s) return; if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string' && m.t !== 'say') feed(m); }; // say: the player's own kind
       s.onclose = e => lost(s, e.code);
     };
     open();

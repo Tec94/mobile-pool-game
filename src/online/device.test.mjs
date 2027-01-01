@@ -41,7 +41,7 @@ async function run(ms, until = () => false) {
     if (until()) return;
   }
 }
-// The app's end of a socket. p.net: ok, off (a connect fails at once) or mute (nothing comes back, and nobody says so). p.hand: a handshake this slow.
+// The app's end of a socket. p.net: ok, off (a connect fails at once) or mute (nothing comes back, and nobody says so). p.hand: a handshake this slow. p.lag: what the server says takes this long.
 const LAG = 60;
 globalThis.WebSocket = class WebSocket {
   static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
@@ -53,12 +53,12 @@ globalThis.WebSocket = class WebSocket {
       this.end = end; this.readyState = 1; on(this.p, () => this.onopen?.()); }); });
   }
   send(m) { if (!this.readyState) throw Error('INVALID_STATE_ERR'); if (this.readyState === 1 && !this.dead) { this.outAt = Math.max(this.outAt, Date.now() + LAG); at(this.outAt - Date.now(), () => { if (!this.dead && this.end.readyState === OPEN) this.end.send(m); }, null); } }
-  close() { const was = this.readyState; if (was > 1) return; this.readyState = 2; if (was && !this.dead) { at(LAG, () => this.end.close(), null); at(LAG * 2, () => this.shut(1000)); } } // a dead one's close can take minutes
+  close() { const was = this.readyState; if (was > 1) return; this.readyState = 2; if (was && !this.dead) { at(LAG, () => this.end.close(), null); at(Math.max(LAG * 2, this.inAt - Date.now() + 1), () => this.shut(1000)); } } // a dead one's close can take minutes
   shut(code) { if (this.readyState === 3) return; this.readyState = 3; this.onclose?.({ code }); }
   // What the server sent, LAG later and in order; then its close.
   take() {
-    if (!this.end || this.dead || this.readyState > 1) return;
-    const late = f => { this.inAt = Math.max(this.inAt, Date.now() + LAG); at(this.inAt - Date.now(), () => { if (!this.dead && this.readyState === 1) f(); }, this.p); };
+    if (!this.end || this.dead || this.readyState > 2) return; // one that closes still gives what was on its way, as React Native's does
+    const late = f => { this.inAt = Math.max(this.inAt, Date.now() + (this.p.lag ?? LAG)); at(this.inAt - Date.now(), () => { if (!this.dead && this.readyState < 3) f(); }, this.p); };
     for (const m of this.end.got.splice(0)) late(() => this.onmessage?.({ data: m }));
     if (this.end.readyState !== OPEN && !this.told) { this.told = true; late(() => this.shut(this.end.closeCode)); }
   }
@@ -121,6 +121,11 @@ test('a socket let go that opens late is closed, and does not put the next one o
     assert.deepEqual([a.socks.length, next.readyState], [2, 1], `${why}: the second is the one in use`); if (Server === Match) assert(a.live.now().up && !a.live.now().stop, why); else assert.equal((await h.storage.list({ prefix: 'p:' })).size, 1, why);
     leave(a); if (b.live) leave(b);
   }
+});
+test('a socket let go says nothing more: the match on its late answer does not put the table back', async () => {
+  const [a, b] = await world(12, { race: 3, think: 1000 }); mount(b, CODE); a.lag = 32_000; mount(a, CODE); await run(1000); delete a.lag; // the first answer of the server comes 32 s late; the phone lets that socket go at 15 to 18 s
+  await run(30_000); const [first] = a.socks, n = a.live.now().official.n, was = a.laid; assert.deepEqual([a.socks.length, first.readyState, n > 0], [2, 2, true], 'the second one is in use, and the match is on');
+  await run(3000); assert.equal(first.readyState, 3); assert.deepEqual([a.live.now().official.n >= n, a.laid], [true, was], `back from step ${n} to ${a.live.now().official.n}`); leave(a); leave(b);
 });
 test('with no connection the waiting screens say so, until the server answers', async () => {
   for (const [Server, hook] of [[Match, () => device.useNet(CODE)], [Queue, () => device.useQueue()]]) for (const net of ['off', 'mute']) {
