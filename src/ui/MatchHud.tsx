@@ -139,7 +139,7 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open table / To break / On the 8, or the 9-ball foul warning.
 // The player to shoot is a cream slab with ink text, the other a dark one.
 function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?: StyleId; trick?: Trick | null }) {
-  const ink = p.on ? C.ink : C.chalk, red = p.on ? FOUL.cream : FOUL.dark, edge = p.on ? C.ink + '66' : LINE;
+  const ink = p.on ? C.ink : C.chalk, red = p.on ? FOUL.cream : FOUL.dark, edge = p.on ? C.ink + '8C' : LINE; // ink at 55%: 3.7 : 1 on cream
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={[styles.plateFace, !p.pips.length && (!p.text || p.warn) && { paddingBottom: 5 }]}>
@@ -155,11 +155,11 @@ function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?:
 }
 
 // A ball as a flat disc: solid, or a white disc with a colour band for a stripe; a potted ball is an outline only.
-// edge = the outline colour on the face behind it (dark balls on the dark ground, white ones on cream).
+// edge = the outline colour on the face behind it (the dark balls on the dark ground, every ball on cream: yellow and green fade into it).
 function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gone: boolean; size: number; edge?: string; style?: ViewStyle; children?: ReactNode }) {
   const hue = BALLS[(id - 1) % 8];
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, gone ? { borderWidth: 1.5, borderColor: edge } : { backgroundColor: id > 8 ? C.white : hue, overflow: 'hidden' }, (edge !== LINE ? id > 8 : id === 7 || id === 8) && !gone && { borderWidth: 1, borderColor: edge }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, gone ? { borderWidth: 1.5, borderColor: edge } : { backgroundColor: id > 8 ? C.white : hue, overflow: 'hidden' }, (edge !== LINE || id === 7 || id === 8) && !gone && { borderWidth: 1, borderColor: edge }, style]}>
       {!gone && id > 8 && <View style={{ position: 'absolute', left: 0, right: 0, top: size / 4, height: size / 2, backgroundColor: hue }} />}
       {children}
     </View>
