@@ -56,6 +56,11 @@ def takes(R, jobs=2):
 
 class T(Take):
     """a take whose moments have names: strike, rest, pot3, hit3 (ball 3's first touch), rail3; '#2' picks the second, '+0.4' or '-1' moves it (s of take)"""
+    def __init__(self, *a):
+        super().__init__(*a); d = round(86 / self.dt_ms) - 3      # the app shows a hit 86 ms of game time after its event: 3 frames at normal speed (the kit's lag), 11 at dt 8
+        for e in self.events:
+            if e['t'] in ('bb', 'rail', 'pocket') or e['t'] == 'snd' and e['k'] != 'cue': e['f'] += d
+
     def s(self, a):
         if not isinstance(a, str): return float(a)
         m = re.fullmatch(r'(strike|rest|end|pot|hit|rail)(\d*)(?:#(\d+))?([+-][\d.]+)?', a)

@@ -58,3 +58,4 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 - Every number, and every word like "full" or "half", matches the meter or counter in the same picture. Count each drop.
 - One failure, one fix. Another shot only if it proves the claim again.
 - The drop that wins the rack has words on it. One trail at a time, in the ball's own colour.
+- `hitN`, `potN`, `railN` are the frame the picture shows it, at every film speed (fixed 1 Jan: slow takes were 2 to 8 frames early). `potN` = the ball reaches the hole; words about it come at `'@potN~+0.2'`.
