@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { lessonTable, newLessonRec, noteLesson, verdict } from '../../src/learn/lessons.ts';
 import { CUE, step, strike } from '../../src/physics/engine.ts';
@@ -42,4 +42,9 @@ test('a visit to a shot page is counted, a HEAD is not, and no other address is 
   const head = await at('/shot/bank', { method: 'HEAD' }, env); assert.equal(head.status, 200); assert.match(head.headers.get('content-security-policy'), /default-src 'none'/);
   assert.equal(rows().length, 1);
   for (const p of ['/shot/', '/shot/nope', '/shot/__proto__', '/shot/bank/']) assert.equal((await at(p)).status, 404, p);
+});
+test('a lesson on a shot leads to that shot, which is free, and the lesson list has them all', () => {
+  const read = f => readFileSync(new URL(`../public/learn/${f}.html`, import.meta.url), 'utf8');
+  for (const l of SHOTS) { assert.ok(read(l.learn).includes(`href="/shot/${l.id}"`), l.id); assert.ok(read('index').includes(`href="/shot/${l.id}"`), l.id); }
+  for (const f of ['jump-shot', 'masse-shot']) assert.doesNotMatch(read(f), /Learn lesson/); // those two are locked in the free game (src/account/unlock.ts)
 });
