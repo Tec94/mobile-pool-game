@@ -299,9 +299,9 @@ function Root({ full }: { full: boolean }) {
   const latest = useRef({ goTo, route }); latest.current = { goTo, route };
   useEffect(() => {
     if (CLIP) return;
-    const open = (launch = false) => { const { goTo, route } = latest.current; if (link.code && (launch || !playing(route))) goTo(route.at === 'online' ? route : { at: 'online' }); }; // on Online already: it stays as it opened
-    const take = (url?: string | null, launch = false) => { const c = url && codeOf(url); if (c) { link.code = c; setFriend(c); open(launch); } }; // launch: the link opened the app, so it goes before a fresh phone's first table
-    if (link.read) open(); else { link.read = true; Linking.getInitialURL().then(u => take(u, Platform.OS !== 'web'), () => {}); }
+    const open = () => { const { goTo, route } = latest.current; if (link.code && !playing(route)) goTo(route.at === 'online' ? route : { at: 'online' }); }; // on Online already: it stays as it opened
+    const take = (url?: string | null) => { const c = url && codeOf(url); if (c) { link.code = c; setFriend(c); open(); } };
+    if (link.read) open(); else { link.read = true; Linking.getInitialURL().then(take, () => {}); }
     const sub = Linking.addEventListener('url', e => take(e.url));
     return () => sub.remove();
   }, []);
