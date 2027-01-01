@@ -69,6 +69,9 @@ export function guidedLine(l: Lesson) {
   return `${l.id === 'aim' ? 'Aim the 1\'s line at the pocket' : tip.elev ? `Cue at ${tip.elev}°${dot && `, ${dot}`}` : dot ? `Spin ball: ${dot}` : 'No spin'}. Power ${Math.round(power * 100)}%.`;
 }
 
+// A lesson's name on a tile or a key.
+export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
+
 // The table of a lesson: ball 0 is the cue ball. ids[i] = the number of ball i.
 export function lessonTable(l: Lesson): { B: Ball[]; ids: number[] } {
   const mk = (x: number, y: number): Ball => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });

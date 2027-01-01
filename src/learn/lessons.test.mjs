@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { CUE, P, step, strike } from '../physics/engine.ts';
 import { shotTip } from '../render/tip.ts';
 import { cushions } from '../render/table.ts';
-import { guidedLine, LESSONS, lessonTable, litCushions, newLessonRec, noteLesson, readDone, setsSpin, soloTable, verdict } from './lessons.ts';
+import { guidedLine, LESSONS, lessonTable, litCushions, newLessonRec, noteLesson, readDone, setsSpin, short, soloTable, verdict } from './lessons.ts';
 import { VARIANTS } from './variants.ts';
 import { nose } from '../rules/rules.ts';
 import { nudge } from '../shot/aim.ts';
@@ -18,6 +18,7 @@ const play = (l, ang, power, tip, land) => {
 const at = id => LESSONS.find(l => l.id === id);
 
 assert.strictEqual(LESSONS.length, 13, 'thirteen lessons');
+assert.deepStrictEqual(['aim', 'power', 'follow', 'bank', 'masse'].map(id => short(at(id))), ['Aim', 'Power control', 'Follow', 'Banks', 'Massé'], 'the names on the tiles and on the key to the next lesson');
 assert.strictEqual(new Set(LESSONS.map(l => l.id)).size, 13, 'lesson ids are unique: the save keeps them');
 for (const l of LESSONS) {
   assert(l.watch && l.watch.length <= 40, `${l.id}: watch says what to look at, on one line of a 320 pt phone`);
