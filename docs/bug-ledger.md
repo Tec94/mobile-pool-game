@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-216 fixes. 192 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+224 fixes. 199 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (138): the code has moved on, so the same rule was broken again by hand.
+- **M** (145): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -52,12 +52,19 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
 | A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async`, `game/phase` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 b37d29e |
+| A socket that never opens is let go; one let go never joins a match or the queue | `online/device` | M ae12f83 |
+| A shot played on a dead socket counts once the phone is back; one too late to count is off the table | `online/device`, `online/match` | M 0e8daf2 |
+| A player who waits with no connection is told so | `online/device` | M 5ee4e9c |
+| A rematch ask that the server did not get can be sent again | `online/match` | M 17a386d |
+| An app killed in a live match starts in it again, with the shot it still owed; never in one over or left, nor twice in a minute | `online/device`, `account/unlock` | M 66c7feb |
+| A player paired in the queue with a phone that is gone is told to find another | `online/device` | M c2b003c |
 | A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
 | A place on a board is never wrong | `site/test/boards` | R 6fb0e30; M 92ef1e3 |
 | Ratings, seasons and tiers | `online/rating`, `site/test/ranked` | R b13d5a6 67aed32 cceb67e; r eda21d9 a40b039; M 32dca5d b73041a |
 | Friends: a full or blocked list holds in the write itself | `site/test/friends`, `online/friends` | R cf64258; M 0c8a705 46a6752 |
 | Names and chat | `online/names` | M 4e12bba |
+| An invite taken with the answer lost still leads to its match | `online/friends` | M 50a14ce |
 | A friend code opens Friends once | `online/friends` | M 2e8bdc4 |
 | The queue's AI match plays the queue's game | `route` | M 552a63a |
 | **Cups, Daily, Career** | | |
@@ -72,7 +79,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 ### Fixes with no test, and why
 
 - In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: 99562d4 c119635 ab41d92
-- On one screen: a key, a tap, a card (`src/ui`): e2122dc 3334d61 3368178 90d279a f3b9812
+- On one screen: a key, a tap, a card (`src/ui`): e2122dc 3334d61 3368178 90d279a f3b9812 f454b0a
 - How it looks: a property would only repeat the drawing code: 23e0317 cd9ddf8 c979c04 581eed7
 - No behaviour of the app changed: a comment, words, a test, a bench script, a table added to the schema: 49b1db7 173db5e a48c378 5080d8b ee8674a 9a9de1b 2c0287b cb73a7b 10fc121 159f866 2fccfd5
 - Only another engine shows it (a local time that does not exist, on the day the clocks change): Node gives the same day with the old code. The rule itself is searched in `daily/daily.prop`: 8d88998
@@ -85,7 +92,7 @@ How each is settled:
 
 - **Proof**: a written argument, below.
 - **Full**: every state or value is checked by a test. As good as a proof for the code as it is.
-- **Search**: random cases from fixed seeds. Not a proof. `SEED=<n> node <file>` runs one case again, `WIDE=<k>` runs k times as many (money, sync, match, unlock, tricks, physics).
+- **Search**: random cases from fixed seeds. Not a proof. `SEED=<n> node <file>` runs one case again, `WIDE=<k>` runs k times as many (money, sync, match, device, unlock, tricks, physics).
 - **Broken**: a counterexample is known.
 
 | Rule | Settled | Where |
@@ -122,6 +129,7 @@ How each is settled:
 | **Online** | | |
 | The quick queue: forward only, ends once, never stuck | Full (all states, 6 times) | `online/queue.test` |
 | A live match: one log, one result, no time bought back, both screens end on the server's table | Search | `site/test/match.prop` |
+| Any trouble of network, app or server, at any moment: both phones come back by themselves and end on the server's table and result | Search | `online/device.test` |
 | Phones on one account: the most progress is never lost, and all end the same | Search | `site/test/sync.prop` |
 | A win never lowers a rating or its points; seasons and tiers have no gap | Search; seasons and tiers full (each hour to 2040, each tenth of a point) | `online/rating.test` |
 | Only the newest aim guide is on screen, and the last one asked for always comes | Search | `shot/pacer.test` |
@@ -147,3 +155,4 @@ For two balls a tighter bound holds: q came in with p·w ≤ 0, so |q|² ≤ 4R�
 - Two file calls that fail in one save are not covered: the tests break one at a time.
 - A whole save bundle wins by XP, so the other phone's session since the last sync is lost.
 - Live match pay goes by the result this screen saw, not by the server's.
+- A live match shot played on a dead network can be taken again when the app is killed within 1 s of it, or in the first minute after a start into the match and the match is then opened from Cups. A turn-by-turn shot can be taken again after any kill before it is sent.
