@@ -58,7 +58,7 @@ function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, c
     c.save(); c.translate(f * (cw + 4), 0); c.clipRect(Skia.XYWHRect(0, 0, cw, ch), 1, true); c.scale(dpr, dpr); c.translate(cw / 2 / dpr - o.x, ch / 2 / dpr - o.y);
     drawTable(Skia, c, v, CLOTHS[cloth]); if (pieces) drawPieces(Skia, c, v, pieces, pick, bad); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
     if (bank) drawBank(Skia, c, v, bank);
-    if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, balls: B, ...marks });
+    if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, B, ...marks });
     drawBalls(kit, c, B, ids, look, v, grey ?? marks?.stage);
     if (!w) { // the whole window: the shot controls where the app puts them (the tools button is its outline)
       const put = (box, draw) => { c.save(); c.translate(box.left, box.top); draw(box.width, box.height); c.restore(); }, edge = Skia.Paint(); edge.setAntiAlias(true); edge.setStyle(1); edge.setColor(Skia.Color(C.chalk)); edge.setAlphaf(0.4);
