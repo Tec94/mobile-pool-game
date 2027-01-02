@@ -88,6 +88,7 @@ FIRST_PAYOFF = {'runout': 1.6, 'quiz': 13.0, 'tip': (3.5, 12.0)}   # 3.4: s to t
 SERIES_LEN = {'runout': (10, 18), 'quiz': (20, 26), 'tip': (16, 22)}
 END_SHARE = {'runout': 0.25, 'quiz': 0.15, 'tip': 0.13}
 BANNED = ['download', 'chinese masters', 'iphone', 'online', 'multiplayer']   # plus any price (qa: PRICE_RE)
+FREE_RE = r'\bfree\s+(on|for)\s+(the\s+|your\s+)?iphone'   # the download is free, the game is not: fails in a close card too
 PRICE_RE = r'[$€£]\s?\d|\d+([.,]\d+)?\s?(usd|eur|gbp|dollars?|euros?)\b'
 
 # ---------------------------------------------------------------- 4. sound
