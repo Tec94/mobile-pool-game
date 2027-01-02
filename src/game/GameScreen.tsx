@@ -729,7 +729,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           {!!after && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{after.name !== names[1] ? `Next: ${after.name}${after.style ? `, ${NICK[after.style]}` : ''}. ${after.say}` : tour!.racks!.offer(rackK.current + 1, picks.current).length ? 'Next: you pick her cue.' : 'Next: the Heirloom.'}</Text>}{/* the next rack's opponent (Winner Stays), or Vesper's next cue */}
           {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
           {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat, game)}</Text>}{/* the season points (#256) once the server has rated it */}
-          {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
+          {done && net && !net.net.offers[seat as 0 | 1] && (net.net.offers[1 - seat] || !!net.net.say) && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{net.net.offers[1 - seat] ? `${names[1 - seat]} wants a rematch.` : net.net.say}</Text>}{/* say: why the rematch asked for was not made */}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {done && !stg && !!rest && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{rest}</Text>}

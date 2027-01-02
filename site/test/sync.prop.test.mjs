@@ -12,7 +12,7 @@ import { d1 } from './d1.mjs';
 let clock = Date.now(); Date.now = () => ++clock; // every look at the clock is later
 const open = { limit: async () => ({ success: true }) }, DB = d1(), env = { DB, SAVES: open, CREATE: open, REDEEM: open };
 const tick = () => new Promise(r => setImmediate(r)), has = t => typeof t === 'string', xp = t => (has(t) ? JSON.parse(t).xp : 0), pieces = t => (has(t) ? JSON.parse(t).pieces?.house ?? 0 : 0);
-const server = id => { const r = DB.db.prepare('SELECT rev, data FROM saves WHERE id = ?').get(id); return r && { rev: r.rev, data: JSON.parse(r.data) }; };
+const row = DB.db.prepare('SELECT rev, data FROM saves WHERE id = ?'), server = id => { const r = row.get(id); return r && { rev: r.rev, data: JSON.parse(r.data) }; };
 
 // A phone: its files, the app over them (start: a new one over the same files after a kill) and the calls it has out.
 function phone(d, start) {

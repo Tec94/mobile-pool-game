@@ -18,7 +18,7 @@ const msgs = ws => ws.got.filter(s => s !== 'pong').map(s => JSON.parse(s)).filt
 
 // Alice, Bob and Carol took the terms; Alice and Bob are friends. sh(cmd, pid) runs the script's SQL for it.
 async function setup(t) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), SIGNIN: open(), RC_SECRET: 'off' };
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open(), SIGNIN: open(), RC_SECRET: 'off' };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   await call(env, '/api/friend', { id: A, add: (await call(env, '/api/profile', { id: B }))[1].code });
   const pid = id => DB.db.prepare('SELECT pid FROM players WHERE id = ?').get(id).pid;
