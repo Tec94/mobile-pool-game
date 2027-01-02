@@ -129,3 +129,16 @@ test('costs lists the cost guard\'s projections, the latest first', async t => {
   s.DB.db.prepare("INSERT INTO costs (day, usd, alerted) VALUES ('2026-12-14', 12.5, 0), ('2026-12-15', 17.6, 15)").run();
   assert.deepEqual(s.DB.db.prepare(sql('costs')).all().map(r => r.day), ['2026-12-15', '2026-12-14']);
 });
+
+test('the deploy check fails on any table or column of schema.sql that the live DB misses', () => {
+  const { db } = d1(), q = sql('tables');
+  db.exec(q);
+  for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()) {
+    const { db: live } = d1();
+    live.exec(`DROP TABLE ${name}`);
+    assert.throws(() => live.exec(q), RegExp(`no such table: ${name}`));
+  }
+  const { db: old } = d1();
+  old.exec('ALTER TABLE matches DROP COLUMN came');
+  assert.throws(() => old.exec(q), /no such column: came/);
+});

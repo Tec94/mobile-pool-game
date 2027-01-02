@@ -7,6 +7,7 @@ import { CUE, P, rack, strike } from '../src/physics/engine.ts';
 import { advance, drawBalls, makeKit, newLook } from '../src/render/balls.ts';
 import { drawCue, drawDial, drawRail, shotLayout } from '../src/render/cue.ts';
 import { drawMarks } from '../src/render/marks.ts';
+import { drawPieces } from '../src/render/pieces.ts';
 import { FROM } from '../src/career/from.ts';
 import { drawBank } from '../src/render/bank.ts';
 import { LESSONS, lessonTable, litCushions } from '../src/learn/lessons.ts';
@@ -41,9 +42,9 @@ const ball = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
 // One scenario: n cells, each `every` frames (16 ms each) apart, showing w x h metres centred on at(B) or a fixed point.
 // w = 0 shows the whole phone window instead. aim = a shot to draw the aim guide for, as the app does while the player aims;
-// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks; grey = ball marks (hazards) when marks.stage has none;
+// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks; grey = ball marks (hazards) when marks.stage has none; pieces = a Workshop table's, under the aim guide, with the picked one and the bad places;
 // pull = the power on the rail, which draws the cue stick behind the cue ball as well; aimStat = the Aim of the cue (House Cue's when left out); art = the player's own cue, drawn in place of the plain stick.
-function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank, grey }) {
+function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank, grey, pieces, pick, bad }) {
   const { dpr } = PHONE, W = land ? PHONE.h : PHONE.w, H = land ? PHONE.w : PHONE.h, lay = shotLayout(W, H, SAFE[land ? 'land' : 'port']), v = { ...lay.view, dpr, calm }, look = newLook(B);
   const cw = Math.round(w ? (land ? w : h) * v.s * dpr : W * dpr), ch = Math.round(w ? (land ? h : w) * v.s * dpr : H * dpr);
   const surface = CanvasKit.MakeSurface(n * cw + (n - 1) * 4, ch);
@@ -55,7 +56,7 @@ function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, c
   for (let f = 0; f < n; f++) {
     const p = typeof at === 'function' ? at(B) : at, o = w ? toScreen(v, p[0], p[1]) : { x: W / 2, y: H / 2 };
     c.save(); c.translate(f * (cw + 4), 0); c.clipRect(Skia.XYWHRect(0, 0, cw, ch), 1, true); c.scale(dpr, dpr); c.translate(cw / 2 / dpr - o.x, ch / 2 / dpr - o.y);
-    drawTable(Skia, c, v, CLOTHS[cloth]); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
+    drawTable(Skia, c, v, CLOTHS[cloth]); if (pieces) drawPieces(Skia, c, v, pieces, pick, bad); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
     if (bank) drawBank(Skia, c, v, bank);
     if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, ...marks });
     drawBalls(kit, c, B, ids, look, v, grey ?? marks?.stage);
@@ -242,4 +243,6 @@ function icon(file, n, k, felt) {
 }
 icon('icon', 1024, 0.33, true); icon('favicon', 48, 0.33, true);
 icon('icon-mark', 1024, 0.21, false); // inside the 61% circle that every Android icon mask keeps
-
+// the Workshop's six pieces with balls beside them, whole window, both ways up and on the blue cloth: the gate is picked, and one ball stands where it cannot be played
+{ const pieces = [{ k: 'wall', at: [[4000, 2000], [4000, 6000]] }, { k: 'gate', at: [[8000, 2500], [8000, 6500]] }, { k: 'post', at: [[11000, 3500]] }, { k: 'bumper', at: [[13500, 6500]] }, { k: 'ramp', at: [[16500, 7500], [16500, 3500]] }, { k: 'track', at: [[2500, 9000], [9000, 9400], [13000, 8800], [18500, 9200]] }];
+  for (const land of [true, false]) for (const cloth of [0, 1]) strip(`pieces-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { B: [ball(0.2, 0.4), ball(1.0, 0.3), ball(2, 0.7)], ids: [0, 3, 12], shots: [], n: 1, land, cloth, pieces, pick: pieces[1], bad: [[20000, 7000]] }); }

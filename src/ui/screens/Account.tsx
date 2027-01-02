@@ -2,9 +2,10 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { setStringAsync } from 'expo-clipboard';
 import { clean, type Fail, type Found } from '../../account/account';
-import { cloud, unlock } from '../../account/device';
+import { cloud, counts, unlock } from '../../account/device';
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { Act, SAY, Versus, WARN } from '../acts';
+import { CountsCard } from '../CountsCard';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
 import { num, Txt, TYPE } from '../slab';
@@ -54,7 +55,7 @@ export function Account({ go }: Pick<Props, 'go'>) {
   const [code, setCode] = useState<{ code: string; expires: number } | null>(null), [typed, setTyped] = useState(''), [key, setKey] = useState('');
   // held = the id a code gave: the code is spent, so a failed load or "Keep mine" can try again without a new code.
   const [held, setHeld] = useState<string | null>(null), [found, setFound] = useState<{ f: Found; at: At } | null>(null);
-  const [sure, setSure] = useState(0), a = cloud.account(), stuck = cloud.stuck();
+  const [sure, setSure] = useState(0), [ask, setAsk] = useState(false), a = cloud.account(), stuck = cloud.stuck();
   const left = code ? Math.ceil((code.expires - Date.now()) / 60000) : 0;
   useEffect(() => { if (!code) return; const t = setInterval(() => tick(n => n + 1), 10000); return () => clearInterval(t); }, [code]); // the minutes left count down
   // sure = when Delete account was first tapped: the second tap counts within 5 s, but not under 400 ms (a double tap)
@@ -119,15 +120,20 @@ export function Account({ go }: Pick<Props, 'go'>) {
         onPress={() => (!sure ? setSure(Date.now()) : Date.now() - sure >= 400 && call('delete', cloud.forget, () => { setCode(null); setSay({ at: 'delete', text: 'Account deleted.', ok: true }); }))} />
     </Line>
   </View>;
-  return (
+  return (<>
     <Shell title="Account" back={() => go('settings')}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={[styles.body, { paddingHorizontal: side }]} keyboardShouldPersistTaps="handled">
         <View style={[styles.cols, land && { flexDirection: 'row' }]}>{linkCol}{keyCol}</View>
-        {/* the CC BY 4.0 licence of the table sounds asks for this credit */}
-        <Txt style={[TYPE.small, { opacity: 0.6 }]}>Table sounds: KVV_Audio, freesound.org, CC BY 4.0</Txt>
+        {/* One line, so the play counts' link adds no height: an iPhone SE and a 13 mini have none to spare. */}
+        <View style={[styles.row, { columnGap: 12, rowGap: 0 }]}>
+          {/* the CC BY 4.0 licence of the table sounds asks for this credit */}
+          <Txt style={[TYPE.small, { opacity: 0.6 }]}>Table sounds: KVV_Audio, freesound.org, CC BY 4.0</Txt>
+          {counts.on && <Txt accessibilityRole="button" style={[TYPE.small, styles.link]} onPress={() => setAsk(true)}>Play counts: {counts.sends() ? 'on' : 'off'}</Txt>}
+        </View>
       </Scroll>
     </Shell>
-  );
+    {ask && <CountsCard done={() => setAsk(false)} />}
+  </>);
 }
 
 const styles = StyleSheet.create({
@@ -137,6 +143,7 @@ const styles = StyleSheet.create({
   line: { gap: 6, alignItems: 'flex-start' },
   label: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  link: { color: C.chalk, textDecorationLine: 'underline', paddingVertical: 15, marginVertical: -15 }, // a 44 pt touch
   actText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk },
   input: { maxWidth: '100%', height: 44, paddingHorizontal: 10, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold, fontSize: 16, letterSpacing: 0.5 },
   code: { fontFamily: FONT.display, fontSize: 30, lineHeight: 36, color: CREAM[0], letterSpacing: 2, fontVariant: ['tabular-nums'] },

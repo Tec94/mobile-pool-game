@@ -1,5 +1,6 @@
 // Run: npm test   (checks the frame pacing: frames are made ahead at the display's rate and shown one per refresh)
 import assert from 'node:assert';
+import { forAll } from '../forall.mjs';
 import { AHEAD, frameOf, newPace, nextFrame, refresh, spent } from './pace.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
@@ -64,4 +65,18 @@ console.log('pacing checks passed');
     assert.equal(r.skipped, 0, `${hz} Hz: skipped`);
   }
   ok('frames are made at the display rate, not only 60 or 120');
+}
+{ // Bounded search, seeds: any display and frame rate, a JS thread with any lateness and stalls. No frame shows twice or out of
+  // order, play on screen never runs ahead of the clock, the frames that wait stay few, and a JS thread at most 1.5 frames
+  // late at the display's rate costs no refresh (4 frames a wake at most, as in useGameLoop.ts, so 240 Hz needs a wake every second refresh).
+  forAll(600, d => {
+    const hz = 1000 / d.of([60, 90, 120, 144, 240]), same = d.bool(0.6), frame = same ? frameOf(hz) : 1000 / d.of([60, 90, 120, 240]), wake = d.of([hz, 1000 / 60]), late = d.bool() ? Math.min(20, 1.5 * wake) : d.real(0, 200);
+    const from = d.real(0, 2000), stall = d.bool(0.4) ? d.real(50, 900) : 0, js = every(wake, 3000, () => d.real(0, late)).sort((a, b) => a - b).filter(t => t < from || t > from + stall), r = play(frame, hz, js, 3000), at = JSON.stringify({ hz, frame, wake, late, stall });
+    assert(r.shown.every((s, i) => !i || s > r.shown[i - 1]), `${at}: a frame shows again`);
+    assert(r.waiting <= 2 * AHEAD + 2 * frame + 1e-6, `${at}: ${r.waiting} ms wait`); // 2: a JS thread just under AHEAD late runs the display dry, then makes up the time
+    assert(r.t <= 3000 + AHEAD + 2 * frame + 1, `${at}: ${r.t} ms of play made in 3000 ms`);
+    r.shown.slice(1).forEach((s, i) => assert(s - r.shown[i] <= r.gaps[i] + 2 * frame + 2, `${at}: ${s - r.shown[i]} ms of play in ${r.gaps[i]} ms`));
+    if (same && !stall && late <= 20 && wake <= 2 * frame + 1e-6) assert(r.gaps.every(g => Math.abs(g - hz) < 1e-6) && !r.skipped, `${at}: a refresh with no new frame`);
+  });
+  ok('play keeps its order and its time under any lateness of the JS thread');
 }

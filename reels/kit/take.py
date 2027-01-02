@@ -117,13 +117,15 @@ def white_at(img, guess, r=70):
     x0, y0 = int(max(0, guess[0] - r)), int(max(0, guess[1] - r)); x1, y1 = int(min(img.shape[1], guess[0] + r)), int(min(img.shape[0], guess[1] + r))
     if x1 <= x0 or y1 <= y0: return None
     a = img[y0:y1, x0:x1].astype(np.int16)
-    m = ((a.min(2) > 185) & (a.max(2) - a.min(2) < 45)).astype(np.uint8)
+    m = raw = ((a.min(2) > 185) & (a.max(2) - a.min(2) < 45)).astype(np.uint8)
     rr = max(3, int(BALL_R * 0.55)); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (rr, rr)))
     n, lab, st, cen = cv2.connectedComponentsWithStats(m)
     if n < 2: return None
     best = max(range(1, n), key=lambda i: st[i, cv2.CC_STAT_AREA] - 0.02 * math.dist(cen[i], (guess[0] - x0, guess[1] - y0)) ** 2)
     if st[best, cv2.CC_STAT_AREA] < 0.4 * math.pi * BALL_R ** 2: return None
-    return (x0 + cen[best][0], y0 + cen[best][1])
+    hull = np.zeros_like(m); cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(raw & (np.hypot(*(np.mgrid[:m.shape[0], :m.shape[1]][::-1] - cen[best][:, None, None])) <= BALL_R + 1))[:, ::-1].astype(np.int32)), 1)
+    if hull.sum() < 1.03 * st[best, cv2.CC_STAT_AREA]: return (x0 + cen[best][0], y0 + cen[best][1])
+    mo = cv2.moments(hull, True); return (x0 + mo['m10'] / mo['m00'], y0 + mo['m01'] / mo['m00'])   # a spot on the cue ball is a hole or notch in the mask: its hull (raw mask, one ball radius) is the disc
 
 
 def track_white(take, frames):

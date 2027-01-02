@@ -1,0 +1,292 @@
+{
+ "kit": 1,
+ "stem": "story-put-up-earl",
+ "template": "story",
+ "lines": [
+  "Would you put up your worst player?",
+  "You're captain. Two apiece. Last match takes the city.",
+  "Two names left. Dez, your seven. Hasn't lost since June.",
+  "Or Earl. Seventy-four years old. A two.",
+  "Thirty-one years, zero playoff wins. Breaks like a truck.",
+  "Friday, his daughter moves him to Phoenix.",
+  "The handicap says Earl only needs two games.",
+  "Your whole team says Dez.",
+  "You write down Earl.",
+  "Dez goes outside to smoke.",
+  "Their best player breaks and runs out. Earl never leaves his chair.",
+  "Next rack, their guy's on the eight. He scratches.",
+  "Game, Earl. One more and it's over.",
+  "Earl's break.",
+  "His hands shake. The bar stands.",
+  "He breaks hard.",
+  "The eight goes in.",
+  "On the break, that's the win.",
+  "Thirty-one years of practice. He never had to aim.",
+  "He says it's the best shot he ever made.",
+  "Would you have put up Earl?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/N3-open.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Cold open: the full rack, the cue ball in the kitchen; the aim line slides across the head ball and back, settles square, no stroke.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.mp4",
+   "move": "push",
+   "prompt": "Wide: the two teams either side of the table; the captain (hero, from behind) looks to one side, then the other, then lifts the scoresheet to read it."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "stills/s03.mp4",
+   "move": "push",
+   "prompt": "Mid: Dez (tall, maroon league shirt) facing us, swings his cue up onto his shoulder."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.mp4",
+   "move": "push",
+   "prompt": "Mid: Earl (thin, grey hair, purple league shirt) on a stool looks up, then holds up two fingers."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.mp4",
+   "move": "still",
+   "prompt": "Insert, felt: Earl's bridge hand (purple cuff); slow practice strokes, then the cue slams through and the ball is gone."
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "stills/s06.png",
+   "move": "still",
+   "prompt": "Insert: his cue case, a purple luggage tag on it, lying across a taped moving box."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "stills/s04.mp4",
+   "move": "pull",
+   "prompt": "Earl on his stool, two fingers still up, the counter up: EARL (NEEDS 2) 0, THEIR BEST 0.",
+   "in": 3.2
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "stills/s08.png",
+   "move": "still",
+   "prompt": "Wide (s02 framing): the two nearest teammates leaning to the hero, flat hands out."
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "stills/s09.png",
+   "move": "still",
+   "prompt": "Insert, bar wood: the scoresheet, a grey-sleeved hand with a pencil drawing one scribble on the last row.",
+   "hud": false
+  },
+  {
+   "id": "s10",
+   "at": "l9",
+   "src": "stills/s10.png",
+   "move": "push",
+   "prompt": "Exterior, rain: Dez under the RUNOUT neon by the shut door, his cue case beside him, a cigarette in his hand."
+  },
+  {
+   "id": "s11",
+   "at": "l10",
+   "src": "../story-game/G1A-run.mp4",
+   "in": 29.9,
+   "rate": 3.2,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The end of the run: the last two solids and the 8 go in (fast).",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s12",
+   "at": "l10.w7",
+   "src": "stills/s12.png",
+   "move": "still",
+   "prompt": "Mid (s04 framing): Earl on his stool, head down, still, cue upright."
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "../story-game/G2A-straight-eight-follow.mp4",
+   "in": 2.15,
+   "zoom": 1.46,
+   "focus": [
+    0.39,
+    0.69
+   ],
+   "move": "still",
+   "game": "Their guy on the 8: it drops and the cue ball follows it in.",
+   "hud": false
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "stills/s14.png",
+   "move": "push",
+   "prompt": "Mid (s04 framing): Earl standing, both hands on the cue."
+  },
+  {
+   "id": "s15",
+   "at": "l12.w6",
+   "src": "../story-game/N3-open.mp4",
+   "in": 5.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Earl's rack: fresh rack, cue ball in the kitchen, aim line on.",
+   "hud": false
+  },
+  {
+   "id": "s16",
+   "at": "l14",
+   "src": "stills/s16.mp4",
+   "move": "push",
+   "prompt": "Wide: Earl small at the head of the table, his hands trembling on the cue; the crowd rises to its feet."
+  },
+  {
+   "id": "s17",
+   "at": "l15",
+   "src": "../story-game/N3-break-eight-ring.mp4",
+   "in": 2.0,
+   "rate": 2.25,
+   "zoom": 2.2,
+   "focus": [
+    0.654,
+    0.154
+   ],
+   "move": "still",
+   "game": "The break, punched in on the top-right corner, the 8 ringed from the break to the drop: it drops on \"The eight goes in\".",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s18",
+   "at": "l17",
+   "src": "stills/s18.png",
+   "move": "still",
+   "prompt": "Wide (s16 framing): the team rushing in from both sides, one with both arms up; Earl still at the head of the table."
+  },
+  {
+   "id": "s19",
+   "at": "l18",
+   "src": "../story-game/N3-break-eight-ring.mp4",
+   "in": 5.75,
+   "rate": 0.5,
+   "zoom": 3.0,
+   "focus": [
+    0.715,
+    0.127
+   ],
+   "move": "still",
+   "game": "The 8 dropping top-right again at 0.5x; cut within 0.3 s of the drop.",
+   "hud": false
+  },
+  {
+   "id": "s20",
+   "at": "l19",
+   "src": "stills/s20.png",
+   "move": "push",
+   "prompt": "Mid (s04 framing): Earl standing, head back, laughing, the cue loose in one hand."
+  },
+  {
+   "id": "s21",
+   "at": "l20",
+   "src": "stills/s21.png",
+   "move": "still",
+   "prompt": "Insert, felt: Earl's fingers (purple cuff) holding the 8 over the pocket. Holds under the question.",
+   "hud": false
+  }
+ ],
+ "open": {
+  "full": true,
+  "hold": 0.0,
+  "cx": 290,
+  "cy": 1000,
+  "size": 84,
+  "maxw": 470
+ },
+ "hud": {
+  "label": "EARL (NEEDS 2)",
+  "steps": [
+   [
+    "l6",
+    0
+   ],
+   [
+    "l12",
+    1
+   ],
+   [
+    "l16+0.5",
+    2
+   ]
+  ],
+  "second": {
+   "label": "THEIR BEST",
+   "color": "red",
+   "steps": [
+    [
+     "l6",
+     0
+    ],
+    [
+     "l10.w6",
+     1
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "eight"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l15-0.1",
+    "l17"
+   ]
+  ]
+ },
+ "question": "Would you have put up Earl?",
+ "tail": 1.5,
+ "ig_caption": "You're captain. Last match for the city title.\nYour seven, or Earl: a skill level two, 74, no playoff wins. #pool #billiards #8ball #poolleague\nWould you have put up Earl?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s04.png",
+  "text": "PUT UP / YOUR WORST?",
+  "dim": 1.0
+ },
+ "notes": "Batch 3 slot 3, arm A, no closing card (reels/story/b3/scripts.md section 3). 143 words, ~52 s speech + 1.5 s tail. Drawn stills: reels/story/art/scenes/put-up-earl.py (14). Game files expected in reels/work/story-game/: N3-open.mp4 (rack, cue ball in the kitchen, guide on, aim sliding then settling; strike at 8.57 s), N3-break-eight.mp4 (captured: strike 2.07 s, the 8 drops top-right 7.0 s, the app's WPA note 9.47 s; s17 and s19 cut before it), and the reused G1A-run.mp4 (break strike 3.57 s) and G2A-straight-eight-follow.mp4. The 'in' times are set from the captured sidecars (N3-open strikes at 8.57 s, so its scenes stay before 6.7 s). s19 cannot show contact to drop at 0.5x (4.93 s of play = 9.9 s on screen against a 3.2 s scene): it shows the last 1.45 s of source before the drop. s17 runs at 2.2x from the strike so the drop lands on \"goes in\" (~44.05 s) and the cut is 0.28 s after it; s19 ends 0.15 s (source) after the drop.",
+ "vo": "vo-new.wav",
+ "words": "words-new.json",
+ "card_dim": 0.3
+}

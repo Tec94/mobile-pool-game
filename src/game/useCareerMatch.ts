@@ -5,7 +5,7 @@
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { earner, payLines, sheetOf, stageResult } from '../career/progress';
+import { earner, paidFor, payLines, sheetOf, stageResult } from '../career/progress';
 import { foesOf, noPicks, offer, type Picks, rackAt } from '../career/racks';
 import { bankOf, breakOf, type Memo } from '../career/sheet';
 import type { Wits } from '../career/boss';
@@ -25,10 +25,10 @@ import type { Carry } from './useCareerRun';
 type Paid = ReturnType<typeof careerDone>;
 // What App gives Game to play a stage: the spot picked (a Getting Weight stage: 0 full, 1 half, 2 even), the match in
 // play as saved (null = a new one), save() at every strike and ruling (false = not saved), done() at the end of a try
-// (progress.ts careerDone: the stars it earned, its pay, the cue played: a run plays none), home() from the result.
+// (progress.ts careerDone: the stars it earned, its pay, the cue played: a run plays none), home() from the result, next() = what starts the stage after this one, null = none can start from here (career/progress.ts followUp).
 // beaten = the boss stages the player has beaten (Vesper's pick card offers their cues). carry and recue = a run's try
 // carried to the table screen mounted again for another cue on loan (GameScreen.tsx Game, useCareerRun.ts Carry).
-export interface CareerMatch { stage: Stage; spot: number; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void; beaten?: string[]; carry?: () => Carry | undefined; recue?: (c: Carry) => void }
+export interface CareerMatch { stage: Stage; spot: number; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void; next: () => (() => void) | null; beaten?: string[]; carry?: () => Carry | undefined; recue?: (c: Carry) => void }
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
 // last shot's record (a boss's dare), the ledger with that shot noted, the cue in play, the sheet's memo (a last pocket),
 // a boss's Wits (Kit's and Mara's dares), and Vesper's dare (racks.ts plumbed).
@@ -63,10 +63,10 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   const lines = (r: Settled): PayLines | undefined => p && payLines(p, won, r);
   return {
     tour,
-    // For the results: cleared = the stage is passed, so Next goes on; bits = this try's stars; saved = the try is paid and
+    // For the results: cleared = the stage is passed, so Next goes on (next(): the stage after it, null = to the map); bits = this try's stars; saved = the try is paid and
     // on record; unsaved = what to say when it is not: its match in play is still in the stash when its last strike was saved;
     // reward = a boss's first clear was paid: Next opens the chapter's reward screen (ChapterReward.tsx) on chapter c's reward as paid.
     stage: { name: st.name, kind: `${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`, goals: st.goals, bits: e?.bits ?? 0, cleared: won || !!p?.replay, saved: !!p?.saved, reward: p?.reward.length ? p.reward : null, c: st.c,
-      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, home: c.home },
+      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, why: p?.saved ? paidFor(p) : [], home: c.home, next: c.next },
   };
 }

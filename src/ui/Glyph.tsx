@@ -8,7 +8,7 @@ import { stage } from './stage';
 // CuePicture does: a canvas each would want a GL context each. A part is [path, stroke width]; 0 = filled.
 type Part = [string, number];
 const ring = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
-export const GLYPHS: Record<StyleId | 'lock' | 'clock' | 'back' | 'play' | 'rank' | 'board', Part[]> = { // a 14 x 14 box
+export const GLYPHS: Record<StyleId | 'lock' | 'clock' | 'back' | 'play' | 'pause' | 'rank' | 'board', Part[]> = { // a 14 x 14 box
   banker: [['M2 2.4 6.4 10.6 11.6 3', 1.8], ['M8 4.3 11.7 2.9 11.6 6.9', 1.8], ['M1.2 12.7h11.6', 1.8]],
   spin: [[ring(7, 7, 5.6), 1.7], [ring(9.1, 5, 2.1), 0]],
   wall: [['M7 .9 12.4 2.8v4.3c0 3-2.2 5-5.4 6-3.2-1-5.4-3-5.4-6V2.8z', 0]],
@@ -19,6 +19,7 @@ export const GLYPHS: Record<StyleId | 'lock' | 'clock' | 'back' | 'play' | 'rank
   back: [['M9.3 2.4 4.7 7l4.6 4.6', 2.2]], // its ink (round caps) spans 3.6 to 10.4: centred in the box
   rank: [['M2.6 7.4 7 3l4.4 4.4', 2], ['M2.6 12 7 7.6l4.4 4.4', 2]],
   board: [['M.8 7.5h3.8V13H.8z', 0], ['M5.1 2h3.8v11H5.1z', 0], ['M9.4 9.5h3.8V13H9.4z', 0]],
+  pause: [['M4.4 3v8M9.6 3v8', 2.4]],
   play: [['M3.4 2.2v9.6L11.6 7z', 1.4], ['M3.4 2.2v9.6L11.6 7z', 0]],
 };
 // The trophy, in a 48 x 48 box: drawn twice, the lip colour 2 pt down and right, the face over it.

@@ -11,7 +11,7 @@ const SHOTS = [
   ['stars', async p => { await p.getByText('Scenarios').first().click(); await p.getByText('Trick shots').first().click(); }],
   // the grid opens on the cue in use (the Star, a few pieces short); the Banker can level up: its key lit
   ['cues', async p => { await p.getByRole('tab', { name: /^Cues/ }).click(); await p.waitForTimeout(1500); await tap(p, 'Banker,'); }],
-  ['career', p => tap(p, 'Map: the Career screen')],
+  ['career', p => tap(p, 'Career: all stages')],
 ];
 for (const [name, steps] of SHOTS) { const p = await open(b, 440, 956, files, 3); await steps(p); await p.waitForTimeout(1500); await p.screenshot({ path: `raw/69/${name}.png` }); await p.close(); }
 await b.close();

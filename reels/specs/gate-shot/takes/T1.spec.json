@@ -1,0 +1,69 @@
+{
+ "game": 8,
+ "mode": "career",
+ "lead": [
+  {
+   "aim": -104.2823,
+   "power": 0.4
+  }
+ ],
+ "shooter": "you",
+ "tier": "Pro",
+ "hires": true,
+ "url": "http://127.0.0.1:8766/",
+ "guide": true,
+ "files": {
+  "stash.json": {
+   "career": {
+    "stars": {
+     "garage-1": 1,
+     "garage-2": 1,
+     "garage-3": 1,
+     "garage-4": 1,
+     "garage-5": 1,
+     "garage-6": 1,
+     "garage-7": 1
+    },
+    "fails": {},
+    "out": []
+   }
+  }
+ },
+ "balls": {
+  "0": [
+   0.7,
+   0.75
+  ],
+  "1": [
+   1.117,
+   0.09
+  ]
+ },
+ "tip": [
+  0,
+  0.15
+ ],
+ "pull_s": 0.5,
+ "max": 14,
+ "aim": 303.2093,
+ "power": 0.2665,
+ "pre": 2.4,
+ "post": 1.5,
+ "aims": [
+  [
+   0,
+   295.2093
+  ],
+  [
+   2.0,
+   303.2093
+  ],
+  [
+   2.4,
+   303.2093
+  ]
+ ],
+ "rules": {
+  "call": -1
+ }
+}

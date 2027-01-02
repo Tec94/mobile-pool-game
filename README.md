@@ -76,6 +76,8 @@ Do not use usbipd to pass the phone into WSL: xtool hangs at `[Connecting] 100%`
 
 1. Build: GitHub > Actions > **iOS build** > Run workflow > Release (about 15 to 25 min). Or from a terminal:
    `gh workflow run ios.yml -f configuration=Release`
+   Its `launch` job opens a Release build and the App Clip on iPhone and iPad simulators, plays taps and fails on a crash. A pull
+   request that changes `app.json`, the package files or the App Clip runs that job alone.
 2. Plug the iPhone in by USB, unlock it, and tap **Trust** if asked.
 3. WSL terminal 1, in the repo, leave it running (connects xtool to the phone through Apple Devices):
    ```
@@ -116,6 +118,15 @@ workflow, `app.json` or the package files, and from Run workflow once it is on t
 
 The APK is signed with the debug keystore: a test build, not the one for the Play Store. The Play Store AAB (arm64
 only) comes from EAS: `npx eas-cli@latest build -p android --profile production`, then upload it in Play Console.
+
+## Desktop app (Windows and Linux)
+
+`desktop/` is an Electron window around the live web game (runout.win/play), so it needs the internet and is never out
+of date. Run it with `cd desktop && npm ci && npx electron .`; F11 or Alt+Enter is full screen. `npm run pack` there
+builds `desktop/dist/`, and GitHub > Actions > **Desktop build** builds **Runout-windows** (the zip for itch.io) and
+**Runout-linux**. The build is not signed, so Windows shows a SmartScreen warning at the first start: More info > Run
+anyway. On Linux, after unzipping: `chmod +x Runout chrome_crashpad_handler`, and on Ubuntu 24.04 or newer also
+`sudo chown root chrome-sandbox && sudo chmod 4755 chrome-sandbox`, or it stops at the start.
 
 ## Release to TestFlight and the App Store (EAS)
 

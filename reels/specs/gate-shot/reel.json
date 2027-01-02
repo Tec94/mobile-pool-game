@@ -1,0 +1,484 @@
+{
+ "kit": 1,
+ "stem": "gate-shot",
+ "template": "tip",
+ "notes": "gate-shot: Career Garage stage Gates, set shot gates-2 (through the gate, off the rail, into pocket 4). Three tries: in without the gate (does not count), jawed, made. Close card holds the made table. Engine checks: CHECKS.md.",
+ "series": "how",
+ "episode": 3,
+ "takes": {
+  "T1": "takes/T1",
+  "T2": "takes/T2",
+  "T3": "takes/T3"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "bpm": 85.013,
+  "in": 5.653,
+  "beat_locked": true,
+  "duck_db": -32.0
+ },
+ "hook": {
+  "lines": [
+   "Gate. Rail.",
+   "Pocket.",
+   "Can you",
+   "make it?"
+  ],
+  "open": "close_pull",
+  "pull": {
+   "pts": [
+    {
+     "m": [
+      1.1176,
+      0.5588
+     ]
+    }
+   ],
+   "smin": 1.38,
+   "smax": 1.38,
+   "shift": [
+    -28.986,
+    54.348
+   ]
+  },
+  "exit": "T1.pocket:1-6f",
+  "at": [
+   490,
+   540
+  ],
+  "size": 102
+ },
+ "shots": [
+  {
+   "id": "T1",
+   "take": "T1",
+   "sync": [
+    "pocket:1",
+    "b4"
+   ],
+   "frame": {
+    "pts": [
+     {
+      "m": [
+       1.1176,
+       0.5588
+      ]
+     }
+    ],
+    "smin": 1.12,
+    "smax": 1.12,
+    "shift": [
+     -35.714,
+     66.964
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b7"
+   },
+   "rate": 1.05
+  },
+  {
+   "id": "T2",
+   "take": "T2",
+   "sync": [
+    "strike",
+    "b7+6f"
+   ],
+   "frame": {
+    "same": "T1"
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b13"
+   }
+  },
+  {
+   "id": "T3",
+   "take": "T3",
+   "ring_in": 4,
+   "sync": [
+    "pocket:1",
+    "b16"
+   ],
+   "frame": {
+    "pts": [
+     {
+      "m": [
+       1.1176,
+       0.5588
+      ]
+     }
+    ],
+    "smin": 1.12,
+    "smax": 1.12,
+    "shift": [
+     -35.714,
+     66.964
+    ]
+   },
+   "cut": {
+    "type": "end",
+    "at": "b20"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "T1.pocket:1+2f",
+   "in": "slam",
+   "face": {
+    "kind": "trap",
+    "tag": "TRY 1",
+    "h": "It's in.\nDoesn't count."
+   }
+  },
+  {
+   "at": "b7+2f",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "GATE. RAIL. POCKET.",
+    "h": "Try 2.",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T2.strike+73f",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "tag": "TRY 2",
+    "h": "In the jaws."
+   }
+  },
+  {
+   "at": "b13",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "GATE. RAIL. POCKET.",
+    "h": "Try 3.",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T3.pocket:1",
+   "in": "slam",
+   "face": {
+    "kind": "ball",
+    "ball": 6,
+    "tag": "GATE. RAIL. POCKET.",
+    "h": "Try 3. It counts.",
+    "badge": "\u2713"
+   }
+  },
+  {
+   "at": "b20-4f",
+   "in": "out"
+  }
+ ],
+ "marks": [
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.755,
+     0.9195
+    ]
+   },
+   "r": 52,
+   "t0": "b0",
+   "t1": "T1.strike",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.797,
+     1.1176
+    ]
+   },
+   "r": 40,
+   "t0": "b0",
+   "t1": "T1.strike",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.755,
+     0.9195
+    ]
+   },
+   "r": 52,
+   "t0": "T1.pocket:1+2f",
+   "t1": "b7",
+   "color": "red"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     1.115,
+     0.004
+    ]
+   },
+   "r": 34,
+   "t0": "T2.strike+76f",
+   "t1": "b13",
+   "color": "red"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.755,
+     0.9195
+    ]
+   },
+   "r": 52,
+   "t0": "T3.pocket:1+10f",
+   "t1": "b20-8f",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.797,
+     1.1176
+    ]
+   },
+   "r": 40,
+   "t0": "T3.pocket:1+22f",
+   "t1": "b20-8f",
+   "color": "chalk"
+  },
+  {
+   "type": "text",
+   "at": {
+    "m": [
+     0.93,
+     0.79
+    ]
+   },
+   "text": "gate",
+   "size": 66,
+   "t0": "b0",
+   "t1": "T1.strike",
+   "color": "chalk"
+  },
+  {
+   "type": "text",
+   "at": {
+    "m": [
+     0.92,
+     1.08
+    ]
+   },
+   "text": "rail",
+   "size": 66,
+   "t0": "b0",
+   "t1": "T1.strike",
+   "color": "chalk"
+  },
+  {
+   "type": "text",
+   "at": {
+    "m": [
+     1.2,
+     0.4
+    ]
+   },
+   "text": "pocket",
+   "size": 66,
+   "t0": "b0",
+   "t1": "T1.strike",
+   "color": "chalk"
+  },
+  {
+   "type": "text",
+   "at": {
+    "m": [
+     0.6,
+     0.8
+    ]
+   },
+   "text": "gate",
+   "size": 66,
+   "t0": "T3.pocket:1+10f",
+   "t1": "b20-8f",
+   "color": "chalk"
+  },
+  {
+   "type": "text",
+   "at": {
+    "m": [
+     0.66,
+     1.067
+    ]
+   },
+   "text": "rail",
+   "size": 66,
+   "t0": "T3.pocket:1+22f",
+   "t1": "b20-8f",
+   "color": "chalk"
+  },
+  {
+   "type": "text",
+   "at": {
+    "m": [
+     1.2,
+     0.4
+    ]
+   },
+   "text": "pocket",
+   "size": 66,
+   "t0": "T3.pocket:1+34f",
+   "t1": "b20-8f",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.755,
+     0.9195
+    ]
+   },
+   "r": 52,
+   "t0": "T2.strike-4f",
+   "t1": "T2.strike+12f",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.797,
+     1.1176
+    ]
+   },
+   "r": 40,
+   "t0": "T2.strike+5f",
+   "t1": "T2.strike+40f",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.755,
+     0.9195
+    ]
+   },
+   "r": 52,
+   "t0": "T3.strike-4f",
+   "t1": "T3.strike+12f",
+   "color": "chalk"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "m": [
+     0.797,
+     1.1176
+    ]
+   },
+   "r": 40,
+   "t0": "T3.strike+5f",
+   "t1": "T3.strike+40f",
+   "color": "chalk"
+  },
+  {
+   "type": "line",
+   "pts": [
+    {
+     "m": [
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "m": [
+      0.797,
+      1.09
+     ]
+    },
+    {
+     "m": [
+      1.121,
+      0.147
+     ]
+    },
+    {
+     "m": [
+      1.113,
+      -0.03
+     ]
+    }
+   ],
+   "t0": "T3.pocket:1+10f",
+   "t1": "b20-8f",
+   "color": "chalk",
+   "width": 8
+  }
+ ],
+ "caps": [],
+ "vo": [
+  {
+   "n": 1,
+   "start": "b0",
+   "text": "Gate. Rail. Pocket.",
+   "gain_db": 2
+  },
+  {
+   "n": 2,
+   "start": "T1.pocket:1+19f",
+   "text": "Doesn't count."
+  },
+  {
+   "n": 3,
+   "start": "T2.strike-2f",
+   "text": "Through the gate... off the rail...",
+   "gain_db": -3
+  },
+  {
+   "n": 4,
+   "start": "T2.strike+76f",
+   "text": "No.",
+   "gain_db": -4
+  },
+  {
+   "n": 5,
+   "start": "T3.pocket:1+20f",
+   "text": "There it is."
+  },
+  {
+   "n": 6,
+   "start": "b20+6f",
+   "text": "How many tries would you need?"
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "close": {
+  "lines": [
+   "How many tries",
+   "would you need?"
+  ],
+  "dur": 2.0,
+  "cy": 760
+ },
+ "cover": {
+  "shot": "T1",
+  "at": "pocket:1-4f",
+  "hook": "IT WENT IN.\nDIDN'T COUNT.",
+  "hook_top": 1020,
+  "tag": "TRICK SHOT",
+  "badge": "?"
+ }
+}

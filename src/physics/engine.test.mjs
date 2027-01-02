@@ -1,7 +1,7 @@
 // Run: npm test   (checks the engine against known pool behaviour; physics/engine.test.js in the project files is a copy)
 import assert from 'node:assert';
 import * as EngineAll from './engine.ts';
-const { P, CUE, step, strike, predict, simulate, rack, breakSpot, jumpRuling } = EngineAll;
+const { P, CUE, step, strike, predict, simulate, rack, breakSpot } = EngineAll;
 const { R, L, W } = P, D = 180 / Math.PI, Rc = R * Math.sqrt(1 - P.nose ** 2); // Rc: ball centre to the cushion nose at contact
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const SQUIRT = CUE.squirt, TILT = CUE.minElev; CUE.squirt = 0; CUE.minElev = 0; // isolate table physics from cue deflection and from the tilt of the cue
@@ -218,18 +218,12 @@ const fade = e => { const g = 16 * Math.cos(el(e)) ** 8; return g / (1 + g ** 4)
     assert(hit && hit.b === 2 && !rail && top === 0, 'masse goes round (not over) to the hidden ball, english ' + a); }
   CUE.squirt = 0; console.log('masse round a blocker ok'); }
 
-// 20. Leaving the table, and the rulings. Too much power on a jump is a foul; a low hop still meets the cushion.
+// 20. Leaving the table. Too much power on a jump is a foul; a low hop still meets the cushion.
 { const over = simulate(cueAt(1.6, 0.55), { ang: 0, speed: CUE.maxSpeed, a: 0, b: 0, elev: el(40) });
   assert(over.off.includes(0) && over.scratch && !over.balls[0].on, 'full-power jump leaves the table');
   const low = simulate(cueAt(1.9, 0.55), { ang: 0, speed: 3, a: 0, b: 0, elev: el(15) });
   assert(!low.off.length && low.balls[0].on && low.balls[0].x < L - R, 'a low hop bounces off the cushion');
-  assert.deepStrictEqual(jumpRuling([], 8), { foul: false, ballInHand: false, headString: false, lossOfRack: false, respot: [], removed: [] });
-  assert(jumpRuling([0], 9).foul && !jumpRuling([0], 9).lossOfRack);
-  assert(jumpRuling([8], 8).lossOfRack && !jumpRuling([8], 9).lossOfRack);
-  assert(!jumpRuling([8], 8, true).lossOfRack && jumpRuling([8], 8, true).respot[0] === 8, 'the 8 off the table on the break is spotted, not a loss');
-  assert(jumpRuling([3], 8, true).headString && !jumpRuling([3], 8).headString && !jumpRuling([0], 8, true).headString, 'object ball off the table on the 8-ball break: cue ball above the head string');
-  assert.deepStrictEqual(jumpRuling([9, 3], 9).respot, [9]); assert.deepStrictEqual(jumpRuling([9, 3], 9).removed, [3]);
-  console.log('off the table and jump rulings ok'); }
+  console.log('off the table ok'); }
 
 // 21. Masterable (jump zone, 15 to 44 degrees, every power): small changes on the controls give small, one-directional changes in the result (no cliffs).
 { const landing = (speed, e) => { const B = cueAt(0.3, 0.55); strike(B[0], { ang: 0, speed, a: 0, b: 0, elev: el(e) }); return 2 * B[0].vz * B[0].vx / P.g; };

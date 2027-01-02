@@ -223,3 +223,19 @@ CREATE TABLE IF NOT EXISTS gifts (hash TEXT PRIMARY KEY, id TEXT, used_at TEXT) 
 -- account (PRIVACY.md). Read with `npm run feedback` in site/.
 CREATE TABLE IF NOT EXISTS feedback (ts TEXT NOT NULL, mood INTEGER, note TEXT, at TEXT, mode TEXT, v TEXT, os TEXT, level INTEGER, country TEXT);
 -- feedback is on the live DB since 2026-12-17 (Jack's OK); npm run deploy's predeploy checks it is there.
+
+-- The Workshop's Shelf (docs/workshop-release-2.md, worker.js shelf). tables: one row a posted table. id = 12 chars, the
+-- alphabet of the player ids: the id in a link (runout.win/t/<id>). pid = the maker's public id. code = the table code with
+-- its proof (src/workshop/format.ts); hash = SHA-256 hex of the code without the proof, so one row for one layout and goal.
+-- a, b = the two words of the name (0 to 31, src/workshop/names.ts); par = the strokes of the proof; rules = the number of
+-- the Shelf rules the maker agreed to (src/online/protocol.ts RULES); t = ms since 1970 it was posted. state = 0 waits for a
+-- look, 1 shown, 2 removed by staff (the row stays, so its hash stays taken). flag = 0 no report, 1 an open report, 2 judged
+-- after a report; ft = ms since 1970 of the open report, 0 when there is none.
+CREATE TABLE IF NOT EXISTS tables (id TEXT PRIMARY KEY, pid TEXT NOT NULL, code TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, a INTEGER NOT NULL, b INTEGER NOT NULL, par INTEGER NOT NULL, rules INTEGER NOT NULL, t INTEGER NOT NULL, state INTEGER NOT NULL, flag INTEGER NOT NULL, ft INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS tables_pid ON tables (pid);
+-- Reports of a table: id = the table, by = the reporter's public id, t = ms since 1970. A report from a caller with no
+-- profile stores no row.
+CREATE TABLE IF NOT EXISTS table_reports (id TEXT NOT NULL, by TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (id, by));
+-- tables and table_reports are not on the live DB yet: run this file as above (needs Jack's OK) before deploying the worker
+-- that reads them; npm run deploy's predeploy refuses until they are there. Without them the Shelf, /api/forget and a
+-- sign-in that merges two accounts answer 503, and the daily cron fails.

@@ -7,7 +7,7 @@
 // (src/online/week.ts) is pass and play's table solo: the week's rack, one visit from the break, then its score.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BackHandler, PanResponder, PixelRatio, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Canvas, Circle, Picture, Skia } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, Picture, Skia } from '@shopify/react-native-skia';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
@@ -16,12 +16,11 @@ import { Ball, breakSpot, CUE, HOLES, P, rack, Shot, strike } from '../physics/e
 import { newLook } from '../render/balls';
 import { shotLayout } from '../render/cue';
 import { drawTable, onTable, toScreen, toTable } from '../render/table';
-import { LEVEL, shotTip } from '../render/tip';
+import { LEVEL, shotTip, tipOf } from '../render/tip';
 import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
-import { choose, handCue, hooked, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
+import { choose, handCue, hooked, legalFirst, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
 import { type Move, type Safeties } from '../ai/turn';
-import { TIERS } from '../ai/shot-ai';
-import { hustler, matchFeats, newLedger, noteHook, online, type Pay, rackOver, settle, type Settled, timedOut, type Vs } from '../progress/pay';
+import { hustler, matchFeats, newLedger, newRack, noteHook, online, type Pay, rackOver, settle, type Settled, timedOut, type Vs } from '../progress/pay';
 import { fits, type Snap } from '../tournament/snap';
 import { NICK } from '../tournament/bracket';
 import { type TourMatch as TM } from '../tournament/match';
@@ -34,15 +33,16 @@ import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
 import { levelNote } from '../progress/profile';
-import { resultsRow, ROW } from '../progress/income';
+import { payDrops, resultsRow, ROW } from '../progress/income';
 import type { Drop } from '../progress/loot';
 import { CUES, lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { cueStats } from '../progress/levels';
 import { brakeAt, mog, mogLead, pasts, spendBrake } from '../progress/tricks';
 import { RIVAL, type Settings } from '../settings/settings';
-import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
+import { C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
-import { StarLines } from '../ui/CareerMarks';
+import { StarLines, Stars } from '../ui/CareerMarks';
+import { Rewards } from '../ui/StageParts';
 import { earner, loanOf, theirsLeft } from '../career/progress';
 import { breakOf, capPull, capped, guideCap, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
 import { hers, noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
@@ -53,30 +53,38 @@ import { extend, full as fullClock, ruledClock } from '../career/clock';
 import { calm as calmMood, meter, mood as moodAfter, moodOf, seenOf } from '../career/mood';
 import { ChapterReward } from '../ui/ChapterReward';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
+import { canSolve, hasGoal, moving as rolling } from '../workshop/sandbox';
+import { FULL } from '../workshop/save';
+import { HOUSE } from '../workshop/format';
+import { BenchCards, newName, newTable as benchTable, type Open } from '../ui/BenchCards';
+import { SandboxHud } from '../ui/SandboxHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, AimClock, CLOCK_W, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
 import { DropsRow, type TileDrop } from '../ui/loot/DropTile';
-import { does, FIRST_SHOT } from '../ui/hud';
+import { briefScore, cause, does, FIRST_SHOT } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
-import { feel, Slab } from '../ui/slab';
+import { feel, Keys, Slab, Txt } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
 import { FeedbackPage, nudgeNow } from '../ui/FeedbackPage';
-import { ended as visited, points, weekKey } from '../online/week';
+import { ended as visited, isOn, points } from '../online/week';
 import type { Play } from '../online/protocol';
+import { modeOf, setupOf } from './mode';
+import { type Facts, shut as isShut, theirs } from './phase';
 import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
 import { useAiTurn } from './useAiTurn';
 import { useAimClock } from './useAimClock';
+import { laid, useLiveMatch } from './useLiveMatch';
 import { type CareerMatch, useCareerMatch } from './useCareerMatch';
 import { type Carry, useCareerRun } from './useCareerRun';
+import { type Bench, useSandbox } from './useSandbox';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
-import { foePts, glide, next } from '../online/match';
+import { foePts } from '../online/match';
 import { ratedLine } from '../online/rating';
-import { AIM_SEND } from '../online/protocol';
-import { cueAt, endsAt, placeCue, rackAt, stateHash, type Table as Official } from '../online/replay';
+import { cueAt, placeCue, rackAt, stateHash } from '../online/replay';
 import { STICK } from './stick';
 
 const GRAB = 36; // px: a touch this near the cue ball in hand drags it. The ball is smaller than a fingertip, so the
@@ -92,8 +100,6 @@ const newTable = (rules: State, seed = Math.floor(Math.random() * 2 ** 31)) => {
   for (const [id, x, y] of rack(rules.game, undefined, undefined, seed)) { ids.push(id); B.push({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }); }
   return { B, ids, look: newLook(B), rules, rec: null as Rec | null, push: false };
 };
-// A live match's official table (src/online/replay.ts), as Game plays it.
-const laid = (t: Pick<Official, 'B' | 'ids' | 's'>) => { const B = t.B.map(b => ({ ...b })); return { B, ids: [...t.ids], look: newLook(B), rules: t.s, rec: null as Rec | null, push: false }; };
 // A tournament match's saved table, as Game plays it (snap.ts).
 const resumed = (t: unknown) => { const s = t as Snap, B = s.B.map(b => ({ ...b })); return { B, ids: [...s.ids], look: newLook(B), rules: s.rules, rec: null as Rec | null, push: s.push }; };
 export type Table = ReturnType<typeof newTable>;
@@ -105,8 +111,8 @@ const newLesson = (l: Lesson) => {
 };
 
 export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
-// A lesson's or a scenario's card: its verdict, and the drops row of a pay (cardDrops).
-type Said = { title: string; say: string; ok: boolean; drops?: TileDrop[] };
+// A lesson's or a scenario's card: its verdict, a clear's stars, a pay's XP and coins (chips), and its drops row (cardDrops).
+type Said = { title: string; say: string; ok: boolean; stars?: number; pay?: Drop[]; drops?: TileDrop[] };
 // A pay's drops on that card, as Results lays its drops row: the tiles (income.ts resultsRow), a level-up's own tile last,
 // and the rest in words for the card's text. None for a pay not saved.
 function cardDrops(g?: { drops: Drop[]; from: number; to: number; bonus: number }) {
@@ -118,6 +124,7 @@ function cardDrops(g?: { drops: Drop[]; from: number; to: number; bonus: number 
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
 // match result offers the whole game (a player without the unlock). week = the weekly table: its week and rack seed, and
 // done gets each visit's plays and score (week.ts points) as it ends, while that week is still this week.
+// sandbox = a Workshop table (useSandbox.ts): no rules, no opponent and no pay, on the player's own cue with its tricks off, or on the House Cue when the table has a goal.
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
 // net = a live match against a friend (#249), once both are in: the player's seat plays its steps, the friend's come
@@ -135,7 +142,7 @@ export function Game(p: Parameters<typeof Screen>[0]) {
   const career = useMemo(() => p.career && { ...p.career, carry: () => carry.current, recue: (c: Carry) => { carry.current = c; setK(n => n + 1); } }, [p.career]);
   return <Screen key={k} {...p} career={career} />;
 }
-function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk, sandbox, onBench, onWall }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void }; sandbox?: Bench; onBench?: (b: Bench) => void; onWall?: (own: number) => void }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   // A Career stage's match plays through the cup-match seam (tour). It is never a quick match: ai stays -1, so the quick-match
   // rank rule (#316) does not count it. stg = what the stage's results show.
@@ -150,34 +157,35 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // card (picked, or the Heirloom's). The banner says it as the rack is laid, and it stands while the banner says nothing else.
   const lineOf = (k: number) => (career?.stage.play.kind === 'match' && career.stage.play.picks && !tour!.racks!.offer(k, picks.current).length ? rackNote(k, picks.current) : tour?.sheet?.limit?.guide !== undefined ? career!.stage.line : ''); // or a guide limit's (Lights Low): the stage's line stands on the banner
   const sr = useCareerRun(career); // a Career run stage (solo, arcade): its own table, step, HUD and result
+  const sb = useSandbox(sandbox), solo = !!(S || sb), house = !!sb && hasGoal(sb.now.t); // a Workshop table; solo = the player's own cue with its tricks off, and no opponent
   // saved0 = the match's saved table, picked up; snap0 = it, or a Career match's set start (career/from.ts), loaded the same way.
-  const vs = ai >= 0 || !!tour, rival = ai === RIVAL, saved0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined, snap0 = saved0 ?? fromOf(tour?.sheet);
-  const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
+  const rival = ai === RIVAL, saved0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined, snap0 = saved0 ?? fromOf(tour?.sheet);
+  // The AI's rating on the tier scale. The Rival's is frozen for the match and read again for a rematch; a tournament
+  // opponent plays its style's bump on top of the rating it is shown at.
+  const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1), moved = useRef('');
+  // Shot pay (in the frame loop, which reads level.current so a rematch pays at the new rating): the Rival pays 0.7 + 0.1 x rating, as a boss does.
+  // The kind of play and what it gives the screen (mode.ts), at every render: the names change with the Rival's rating and with a Career rack's opponent.
+  const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk, sandbox });
+  const { game, race, callAll, bank: bankRule, names, me, vs, breaker: fresh0, exit, leave, lose } = setupOf(mode, { set, live: net?.now(), tour, rating: level.current });
   // A Career match's rule sheet (career/sheet.ts, useCareerMatch.ts): each side's race and who breaks. races = the racks
   // each side needs to win the match; long = a match of more than one rack for either side; uneven = the sides race to
   // different counts, the only time the HUD's race chips say something ("0 of 1" twice is room a boss's plate needs).
   const ruleSheet = tour?.sheet, races = ruleSheet ? ruleSheet.sides.map(x => x.race) : [race, race], long = Math.max(...races) > 1, uneven = races[0] !== races[1];
   const matchSheet = ruleSheet ?? plainSheet(race); // who wins the match: the sheet's sides, not the last rack's winner (Winner Stays plays on at 2-0, sheet.ts racks)
-  const callAll = live ? live.callAll : wk ? true : tour ? tour.callAll : set.callAll, bankRule = live || wk ? 0 : tour ? tour.bank : set.bank; // the weekly table: as the server replays it (week.ts run)
-  // The AI's rating on the tier scale. The Rival's is frozen for the match and read again for a rematch; a tournament
-  // opponent plays its style's bump on top of the rating it is shown at.
-  const level = useRef(tour ? tour.level : rival ? profile().rival[game].rating : ai + 1), moved = useRef('');
-  // Shot pay (in the frame loop, which reads level.current so a rematch pays at the new rating): the Rival pays 0.7 + 0.1 x rating, as a boss does.
-  const names = net ? net.now().names : wk ? ['You', 'Weekly table'] : tour ? ['You', tour.name] : vs ? [set.names[0], rival ? `Rival ${shown(level.current)}` : unrated ? `${TIERS[ai].name} AI` : TIERS[ai].name] : set.names;
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const pad = useSafeAreaInsets(), calm = useReducedMotion();
   const L: Lesson | undefined = S ?? LESSONS[n];
   const at = useRef(L); // the table up: in a lesson's solo step, a new one every shot
-  // a fresh rack in a match that has frames already (its saved table did not fit): the break alternates by frame (WPA 1.3)
-  const fresh0 = breakOf(ruleSheet, (((tour?.breaker ?? 0) + (tour?.live ? tour.live.score[0] + tour.live.score[1] : 0)) % 2) as 0 | 1); // or the sheet's breaker
-  const table = useRef(sr ? sr.table() : L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
+  const [bench0] = useState(() => sb?.table()); // once: it hands its balls to the frame loop, and a render while they roll must not
+  const table = useRef(sr ? sr.table() : bench0 ? bench0 : L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
+  useState(() => { const t = table.current; if (career && !sr && !saved0 && !t.rules.note) t.rules = { ...t.rules, note: career.stage.line }; }); // a stage's match opens on its rule line: Next goes past the map's panel that says it
   // The lesson's step, the passes in a row in the solo step, and the verdict on the last shot (a card over the table).
   const [stage, setStage] = useState<Stage>('watch'), [run, setRun] = useState(0), [said, setSaid] = useState<Said | null>(null);
   // A scenario counts its tries; the third star wants a try with the aim guide never on (peeked = it was; off still shows the line to the first contact).
   const [tries, setTries] = useState(1), [guideOff, setGuideOff] = useState(false), peeked = useRef(false);
   const les = useRef({ stage, run, said, tries, guideOff }); les.current = { stage, run, said, tries, guideOff };
   const pure = useRef(!saved0); // Purist: no shot of this match was played with the guide on (a match picked up again does not count)
-  const lay = shotLayout(width, height, { ...pad, top: pad.top + HUD }), view = { ...lay.view, dpr: PixelRatio.get(), calm }, where = [view.land, view.s, view.ox, view.oy];
+  const lay = shotLayout(width, height, { ...pad, top: pad.top + HUD }, fontScale), view = { ...lay.view, dpr: PixelRatio.get(), calm }, where = [view.land, view.s, view.ox, view.oy];
   const { cloth } = set;
   const map = useRef(view); map.current = view; // the pan responder is created once, so it reads the latest mapping
   // The table never changes during play: one picture, drawn again only when the window does.
@@ -185,7 +193,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
 
   const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
   const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
-  const drops = useRef<Drop[]>([]); // what the match's other pays saved (progress.ts featsDone, dayCase, dayWin), for the drops row with the award's
+  const drops = useRef<Drop[]>([]), why = useRef<string[]>([]); // what the match's other pays saved (progress.ts featsDone, dayCase, dayWin), for the drops row with the award's; why = what they were for, in two words each
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
@@ -222,7 +230,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [claim, setClaim] = useState(false); // the chapter reward screen is up (ChapterReward.tsx)
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
-  const [green, setGreen] = useState<boolean | 'out'>(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke, then no hint until it is ruled ('out')
+  const [green, setGreen] = useState(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (vs) onMatch?.(); }, []);
@@ -240,14 +248,13 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     const next = { ...tour!, ...tour!.racks!.at(k, picks.current) }; now.current = next;
     apply.current({ ...newGame(game, t.rules.breaker, next.callAll, next.bank, t.rules.seed), note: rackNote(k, picks.current) });
   };
-  const shot = useRef(shotStore(nearest(table.current.B))).current; // the held aim and the power on the rail
+  const firstAim = (keep?: number) => { const t = table.current; return nearest(t.B, keep, L || sr || sb ? undefined : i => legalFirst(t.rules, t.ids[i])); }; // a lesson, a scenario, a run and the free table have no ball that must be hit first
+  const shot = useRef(shotStore(firstAim())).current; // the held aim and the power on the rail
   const [demo, setDemo] = useState(0);
   const tip = useRef(tipStore()).current, [sheet, setSheet] = useState(false), [tools, setTools] = useState(false), [talk, setTalk] = useState(false); // talk = the live chat card is open
   const moving = useRef(false), grab = useRef<{ x: number; y: number } | 'call' | null>(null), called = useRef(0); // called = when the player called a pocket: its ring settles from then
+  const yours = useRef(false); // the last ruling gave the player the turn: the banner says so
   const apply = useRef<(s: State, lay?: Table) => void>(() => {}); // a ruling goes on the table (apply.current, below); lay = a new rack's own table (a set start)
-  // On the AI's turn nothing can be touched, nor on the friend's in a live match, nor while the friend's steps are still to
-  // play, nor while the socket is down (a step then would be lost), nor once the match is over.
-  const bot = () => (net ? !net.now().up || !!net.now().end || table.current.rules.turn !== seat || net.now().shown < net.now().steps.length : vs && table.current.rules.turn === 1);
   const stepping = useRef(-1); // a live match: the step on the table now, reported with the table's hash once ruled
   // A lesson plays with the engine's own cue, the one its reference shots are tuned on (src/learn/lessons.test.mjs).
   // A scenario and quick match play with the player's own cue and its aim guide (stick stats count in challenges).
@@ -258,23 +265,34 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // earns no cue bonus and no play pieces (career/progress.ts earner: paidCue). It is never written to the player's cues,
   // nor is the Ram's owed shot, so every exit (a win, a loss, a quit, a relaunch) leaves them as they were.
   const loan = career && (sr ? sr.cue : loanOf(career.stage)), mineOn = vs || !!loan; // mineOn = the player's cue (or the loan) plays its stats and its guide
-  const own = useMemo(() => saved0?.cue ?? loan ?? profile().cue, []), paidCue = earner(career?.stage, own), lv = useMemo(() => (loan ? 1 : vs ? ownLevel(own) : 1), []), mine = useMemo(() => saved0?.stats ?? (live ? live.cues[seat as 0 | 1] : loan ? cueStats(profile(), { levels: { [loan]: 1 } }, loan, vs) : ownStats(own, vs)), []), cue = useMemo(() => (S || mineOn ? stick(own, false, mine, mineOn, lv) : live ? cueAt(live, seat) : L ? CUE : STICK), []), pen = !!(S || vs) && sketch(own); // fixed for the life of the screen: a cue change takes effect at the next table
+  const own = useMemo(() => (house ? 'house' : saved0?.cue ?? loan ?? profile().cue), [house]), paidCue = earner(career?.stage, own), lv = useMemo(() => (loan ? 1 : vs ? ownLevel(own) : 1), []), mine = useMemo(() => house ? CUES.house : saved0?.stats ?? (live ? live.cues[seat as 0 | 1] : loan ? cueStats(profile(), { levels: { [loan]: 1 } }, loan, vs) : ownStats(own, vs)), [house]), cue = useMemo(() => (house ? HOUSE : solo || mineOn ? stick(own, false, mine, mineOn, lv) : live ? cueAt(live, seat) : L ? CUE : STICK), [house]), pen = (solo || vs) && sketch(own); // fixed for the life of the screen but for a Workshop table's goal: a cue change takes effect at the next table
   // The Aura's run comes from the profile into the ledger of a match against Hustler or harder (a tournament match that is picked up again keeps its own), and goes back when the match settles.
   if (vs && own === 'aura' && hustler(foe()) && !won.current.aura) won.current.aura = { ...(profile().aura ?? { run: 0, owed: false }) };
   // The stats and the stick in play. The cue's own, but for a cue whose trick changes its stats in a match (the Marble).
   const inPlay = useRef({ stats: mine, cue });
+  if (sb && inPlay.current.cue !== cue) inPlay.current = { stats: mine, cue };
   const lines = mineOn && (own === 'daybreak' || own === 'banker' || own === 'vernier') ? own : undefined, optic = vs && own === 'optic'; // the cues whose trick is in the guide (aim.ts aimGuide): a drill's loaned Banker draws its bank sight too
-  const breaking = () => table.current.rules.phase === 'break' || !!sr?.brk(); // the shot now is a break: a match's, or a run's tight rack
+  const breaking = () => table.current.rules.phase === 'break' || !!sr?.brk() || !!sb?.brk(); // the shot now is a break: a match's, or a run's or the free table's tight rack
   const struck = () => (inPlay.current.cue.dead && breaking() ? { ...inPlay.current.cue, dead: false } : inPlay.current.cue); // the stick for the shot now: the Plumb's Dead stop is off on the break
   const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, mineOn, lv) }; dirty(); };
   const { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf: trickPower, dark } =
-    useCueTricks({ vs: mineOn, loan: !!loan, own, lv, table, moving, shot, tip, won, snooker, mood: temper, memo, apply, redraw, snap, bot, shut: () => shut(), struck, shotOf: p => shotOf(p), setStats, dirty: () => dirty(), paint: () => paint() });
+    useCueTricks({ vs: mineOn, loan: !!loan, own, lv, table, moving, shot, tip, won, snooker, mood: temper, memo, apply, redraw, snap, bot: () => bot(), shut: () => shut(), struck, shotOf: p => shotOf(p), setStats, dirty: () => dirty(), paint: () => paint() });
   // The power a pull stands for: the cue's trick's (the Ram's Overdrive), held under the sheet's power limit (Soft Touch: sheet.ts capped).
   const powerOf = (pull: number) => capped(ruleSheet, table.current.rules, trickPower(pull)), capAt = () => capPull(ruleSheet, table.current.rules, trickPower); // capAt = the pull that strikes at the limit
   const shotOf = (power: number): Shot => { const c = !lining.current ? inPlay.current.cue : net ? cueAt(live!, table.current.rules.turn) : STICK; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (breaking() ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim on their seat's cue, as sent
+  // On the AI's turn nothing can be touched, nor on the friend's in a live match, nor while the friend's steps are still to
+  // play, nor while the socket is down (a step then would be lost), nor once the match is over.
+  const bot = () => theirs(facts());
+  // What the phase of a shot (phase.ts) is worked out from, read from the refs at each call, never kept from a render (#329).
+  // It reads `stay`, so it stands below useCueTricks: a call while rendering above this line does not compile.
+  const facts = (): Facts => {
+    const t = table.current, s = t.rules, l = les.current, n = net?.now();
+    return { offer: offerNow().length > 0, moving: moving.current, rec: !!t.rec, stay: !!stay.current, choice: !!s.choice, over: s.phase === 'over', visited: !!wk && visited(s), done: !!sr?.done() || !!sb?.off(),
+      watch: !!L && l.stage === 'watch', said: !!L && !!l.said, vs, turn: s.turn, net: n && { seat, up: n.up, end: !!n.end, shown: n.shown, steps: n.steps.length } };
+  };
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
-  const shut = () => { const t = table.current; return offerNow().length > 0 || moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!wk && visited(t.rules)) || !!sr?.done() || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
+  const shut = () => isShut(facts());
   // The AI's line-up (useAiTurn.ts lineUp): lining = draw the stick though the controls are shut.
   const lining = useRef(false), aiCall = useRef(-1); // aiCall = the AI's pocket, shown from its first move; the rules get it at the strike
   // Skip (#323, Career only): the rest of the AI's turn plays at once, its shots run to rest muted and undrawn (useAiTurn.ts,
@@ -282,14 +300,28 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [skip, setSkip] = useState(false), fast = useRef(false); fast.current = skip;
   const touch = useRef<{ t: number; moved: boolean; ang: number; lever: number } | null>(null);
   const ended = useRef((r: LessonRec) => {});
-  const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
+  const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, pieces, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
     table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), cut: () => guideCap(ruleSheet, table.current.rules), fast, coil: () => !!now.current?.boss?.dial?.curve,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S: solo, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop ?? sb?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), cut: () => guideCap(ruleSheet, table.current.rules), fast, coil: () => !!now.current?.boss?.dial?.curve,
   });
+  const showGuide = (on: boolean) => { setGuideOff(!on); les.current.guideOff = !on; dirty(); };
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
   const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };
   if (sr) sr.loop.current.step = r => { const t = sr.shot(r, table.current); if (t) relay(t); else ready(); }; // a stage of set shots: the next one goes on
   const relay = (t: Table) => { table.current = t; moving.current = false; if (sr) tr.k.past.blind = sr.blind(); ready(); }; // a drill's take-back is lined up with the guide off (the Hindsight's price)
+  if (sb) sb.loop.current.step = r => relay(sb.rest(table.current, r));
+  // The free table's Take back: the balls, the aim and the spin of the last stroke; the rail marks its power (backAt).
+  const undo = () => { const t = sb!.takeBack(); if (!t) return; relay(t); const b = sb!.back(); if (b) { tip.set(tipOf(b, cue)); shot.set({ aim: b.ang }); } };
+  const film = (t: Table) => { setSheet(false); table.current = t; paint(); shot.set({ locked: shut() }); }; // Watch and Done: the balls change, the player's aim, spin and power stay
+  const watchLast = () => { const t = sb!.watch(cue, table.current.look.m); if (t) film(t); };
+  const solve = (k: number) => { const t = sb!.solve(k, cue); if (t) { setPaused(false); film(t); } };
+  const afresh = () => relay(sb!.play());
+  const [bench, setBench] = useState<Open>(null), [no, setNo] = useState(''); // the Workshop's sheet that is up; why no copy or new table was made
+  const copy = () => { const t = sb!.copy(newName()); setNo(t ? '' : FULL); if (t) { setPaused(false); relay(t); } };
+  const make = () => { const i = benchTable(); if (typeof i === 'number') onBench!(i); else setNo(i); };
+  const reel = !!sb?.shelf?.solve && sb.now.solution.length > 0; // it opens on its solution, once the first stroke is there (useSandbox.ts plays it a part in each frame)
+  useEffect(() => { if (reel && !sb!.now.n && !paused) solve(0); }, [reel]);
+  const backAt = () => { const b = sb!.back(); return b ? [b.speed / (breaking() ? cue.breakSpeed : cue.maxSpeed)] : []; };
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
   const brakeNow = () => {
@@ -314,7 +346,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       memo.current = k.memo; // the sheet's memo has already counted the ruling she takes back
       wits.current = tookBack(wits.current, k.rules); paint(); redraw(); snap(); return;
     }
-    setGreen(g => g !== 'out' && g);
+    yours.current = s.phase === 'play' && s.turn === me && t.rules.turn !== me;
     const hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0, went = t.rules.turn === 0 && s.turn === 1, was = t.rules; // came = the turn passes to the player, went = to the opponent
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1 && !wk) { score.current[s.winner]++; // the weekly table pays nothing
@@ -341,17 +373,18 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       rankLine.current = rankNote({ cut: x, foe: names[1], pay: r.total, from: rank0, to: stash().rank, top }); // after the save: a rank not saved did not move
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       const c = vs ? dayCase(dayKey(new Date()), m.early) : []; // a finished match against the AI, won or lost
-      drops.current = [...c, ...(vs && m.won ? dayWin(dayKey(new Date())) : []), ...(fd?.drops ?? [])];
+      const w = vs && m.won ? dayWin(dayKey(new Date())) : [];
+      drops.current = [...c, ...w, ...(fd?.drops ?? [])]; why.current = [...(w.length ? ['First win'] : []), ...(c.length ? ['Daily case'] : []), ...(fd?.drops.length ? ['Feat'] : [])];
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
       // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt)
       nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && nudgeNow();
     } }
-    if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; delete won.current.theirs; clearTimeout(hold.current.timer); tr.rack(pick); }
+    if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; newRack(won.current); clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
     if (came) tr.turn(pick);
-    if (wk && s.phase !== 'break' && visited(s)) { closed.current = weekKey(Date.now()) !== wk.week; if (!closed.current) wk.done(plays.current, points(s, plays.current.length)); } // the server takes this week only (409)
+    if (wk && s.phase !== 'break' && visited(s)) { closed.current = !isOn(wk.week, Date.now()); if (!closed.current) wk.done(plays.current, points(s, plays.current.length)); } // the server takes this week only (409)
     if (marble) setStats(mog(mogLead(s, tr.k.sunk), lv)); // it changes the moment a shot is ruled on
     snooker.current = vs && came && s.phase === 'play' && !s.hand && hooked(table.current.B, table.current.ids, s); // judged at the start of a turn, not after a pot of your own, and not with ball in hand
     if (vs && went && s.phase === 'play' && !s.hand && hooked(table.current.B, table.current.ids, s)) noteHook(won.current); // the player left the AI hooked (a boss's dare), judged as above
@@ -362,82 +395,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     paint(); redraw();
     if (!(s.phase === 'over' && s.winner >= 0 && winnerOf(matchSheet, score.current) >= 0)) snap(); // the match end was saved by tour.done
     if (net && stepping.current >= 0) { const k = stepping.current; stepping.current = -1; net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play
-    shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball and the controls unlock
+    shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball it may hit and the controls unlock
   };
-  // A live match: the friend's cue as they aim (#251), shown as the AI lines up (useAiTurn.ts lineUp): the stick and its
-  // guide, the rail and the tip, locked, and the cue ball in hand where they hold it. Each aim heard glides on from where
-  // the cue is drawn (match.ts glide).
-  // shortcut: the friend's guide is drawn with the House Cue's stick and aim, in an own-stats match too; draw their cue's if it misleads.
-  // shortcut: the cue ball in hand jumps between spots; glide it if that shows.
-  const gliding = useRef({ shot: null as Shot | null, raf: 0 }); // the friend's cue as drawn last, and the frame asked for
-  const follow = () => {
-    const g = gliding.current, from = g.shot, t0 = performance.now(); cancelAnimationFrame(g.raf);
-    const go = (now: number) => {
-      const a = net!.now().aim, to = a?.shot, t = table.current, c = t.B[0];
-      if (!to || t.rules.turn === seat || t.rules.phase === 'over' || moving.current || t.rec || stepping.current >= 0) return; // the friend shot, the turn went, or the rack is not laid yet
-      if (a.at && (c.x !== a.at[0] || c.y !== a.at[1]) && placeCue(t.B, a.at[0], a.at[1], t.rules.hand)) paint(); // pull() places it exactly again for the shot
-      const s = g.shot = from ? glide(from, to, now - t0) : to, k = cueAt(live!, t.rules.turn), top = t.rules.phase === 'break' ? k.breakSpeed : k.maxSpeed;
-      lining.current = true; shot.set({ aim: s.ang, power: Math.min(1, s.speed / top), shown: true });
-      tip.set({ x: s.a / k.tipLimit, y: s.b / k.tipLimit, elev: Math.round((s.elev ?? 0) * 180 / Math.PI) });
-      if (s !== to) g.raf = requestAnimationFrame(go);
-    };
-    g.raf = requestAnimationFrame(go);
-  };
-  if (net) net.aimed.current = follow;
-  useEffect(() => () => { cancelAnimationFrame(gliding.current.raf); if (net) net.aimed.current = () => {}; }, []); // the screen is gone: no glide on its table
-  // The friend's step plays, or the table is laid again: their aim is put away, and the real shot is drawn from here.
-  const unline = () => {
-    cancelAnimationFrame(gliding.current.raf); gliding.current.shot = null;
-    if (lining.current) { lining.current = false; tip.set(LEVEL); shot.set({ power: 0, shown: false }); }
-  };
-  // A live match: the player's aim goes to the friend as it changes, from the store and not React state (no render per
-  // touch), AIM_SEND apart, so the server's cap drops none, and once more when it rests, so the friend's last view is this
-  // one. With the cue ball in hand, its spot goes too, also as it is dragged.
-  // shortcut: an aim delayed on the network past the server's cap is dropped, the last one too; the friend then sees the
-  // one before until the shot, as does a friend who joins or is synced mid-turn until the next move. Send the last one
-  // again after a pause if that shows.
-  const aimMoved = useRef(() => {}); // the cue ball in hand was dragged: no store tells of it
-  useEffect(() => {
-    if (!net) return;
-    let sent = '', at = 0, later: ReturnType<typeof setTimeout> | undefined;
-    const send = () => {
-      clearTimeout(later);
-      if (shut()) { sent = ''; return; } // not the player's turn, or the table moving: the next turn's first aim goes, even the same one
-      const sh = shotOf(shot.get().power), r = table.current.rules, c = table.current.B[0]; sh.ang = wrap(sh.ang);
-      const spot = r.hand ? [c.x, c.y] as [number, number] : undefined, key = JSON.stringify([sh, spot]);
-      if (key === sent) return;
-      const wait = at + AIM_SEND - Date.now();
-      if (wait > 0) { later = setTimeout(send, wait); return; }
-      sent = key; at = Date.now(); net.feed({ t: 'aiming', shot: sh, ...(spot && { at: spot }) });
-    };
-    aimMoved.current = send;
-    const off = [shot.sub(send), tip.sub(send)];
-    send(); // the match's first aim: no ruling sets the cue before the break
-    return () => { off.forEach(f => f()); clearTimeout(later); };
-  }, []);
-  // A live match: the friend's next step goes on the table once this one rests. A frame that is over racks first.
-  const pull = () => {
-    const t = table.current, st = net && next(net.now());
-    if (!st || !live || moving.current || t.rec || stepping.current >= 0) return;
-    unline();
-    if (t.rules.phase === 'over') { apply.current(newGame(game, (1 - t.rules.breaker) as 0 | 1, callAll)); return pull(); }
-    if (st.t === 'pick') { if (t.rules.choice?.[st.i]) { stepping.current = st.turn; apply.current(choose(t.rules, st.i)); } return; } // a pick the rules do not offer: the server sets the table back
-    if (st.t === 'timeout') { if (!t.rules.choice) { stepping.current = st.turn; apply.current(timeUp(t.rules)); } return; } // the shooter's shot clock ran out
-    if (st.at && !placeCue(t.B, st.at[0], st.at[1], t.rules.hand)) return;
-    if (st.call !== undefined) t.rules = setCall(t.rules, st.call);
-    stepping.current = st.turn; t.push = !!st.push; t.rec = newRec(st.shot); strike(t.B[0], st.shot, cueAt(live, t.rules.turn));
-    moving.current = true; shot.set({ aim: st.shot.ang, power: 0, locked: true }); paint(); redraw(); wake.current();
-  };
-  // The server's table is laid when this one is not it (the reducer raised reset), then the steps after it play.
-  const resets = useRef(net?.net.reset);
-  useEffect(() => {
-    if (!net) return;
-    if (resets.current === net.net.reset) { pull(); follow(); return; } // an aim heard while this table moved shows once it rests
-    resets.current = net.net.reset; stepping.current = -1; moving.current = false; unline();
-    const o = net.now().official!, was = score.current; table.current = laid(o); score.current = [...o.score];
-    if (endsAt(live!, was, o) && !end.current) payLive(o.s); // the last step came in the sync
-    paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); pull(); follow();
-  }, [net?.net.reset, net?.net.steps.length, net?.net.shown]); // shown: a step that came in while this table moved plays once it rests
+  const { follow, aimMoved } = useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake });
   // The rail calls this on release: the strike. The cue goes back to level and centre ball after every shot.
   // shortcut: no follow-through of the stick; the cue is off the table from the frame of the strike.
   const fire = (power: number) => {
@@ -448,7 +408,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs || net) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); if (wk || net) sh.ang = wrap(sh.ang); // the server takes an angle of -7 to 7 (protocol.ts), and a long drag swings the aim past it
-    snap(sh); sr?.strike(); opened(); last.current = sh; setGreen(g => g && 'out');
+    snap(sh); sr?.strike(); opened(); last.current = sh; setGreen(false);
     if (wk) plays.current.push({ shot: sh, ...(t.rules.hand && { at: [t.B[0].x, t.B[0].y] }), ...(t.rules.call >= 0 && { call: t.rules.call }) });
     if (net) { // a live match: the step goes to the server as the table plays it; a ball in hand lies exactly where it is sent
       const r = t.rules, c = t.B[0];
@@ -460,8 +420,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     if (hind) { const p = tr.k.past; p.was = p.left && t.rules.phase !== 'break' ? { B: t.B.map(b => ({ ...b })), m: t.look.m.map(m => [...m]), rules: t.rules, ledger: JSON.parse(JSON.stringify(won.current)), snooker: snooker.current, mood: temper.current, memo: memo.current, kept: false } : null; p.blind = false; }
     if (!les.current.guideOff) pure.current = false;
     tr.strike(power, t.rules, pick, powerOf(power)); if (ram && !loan) ramOwed(tr.k.owed);
-    t.rec = L ? newLessonRec() : newRec(sh); strike(t.B[0], sh, struck()); moving.current = true; wake.current();
+    t.rec = L ? newLessonRec() : newRec(sh); if (sb) t.B = sb.strike(sh, struck(), t.look.m); else strike(t.B[0], sh, struck()); moving.current = true; wake.current();
     tip.set(LEVEL); setSheet(false); setTools(false); shot.set({ power: 0, fine: false, locked: true });
+    if (t.rules.hand || t.push || yours.current) redraw(); // the banner's hint and "Your turn." go with the strike (wait): no other shot has one
   };
   // A tournament match reopened with a shot in flight: the same shot again from the same table.
   useEffect(() => {
@@ -482,7 +443,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   }, keepClock);
   useEffect(() => { if (paused && aimClock.current) keepClock(); }, [paused]);
   // No Skip of the AI's turn in quick match (#316): the wait for the AI to finish is what makes a thrown rack cost time. #323's Skip is Career's only.
-  const { thinking, chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
+  const { thinking, chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
   useEffect(() => { if (rules.turn !== 1 || rules.phase === 'over') setSkip(false); }, [rules]);
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };
@@ -538,21 +499,22 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     const v = verdict(at.current!, r, table.current.B[0]), { stage: st, run: k } = les.current;
     if (st !== 'watch') feel(() => Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning));
     let out: Said = { title: v.ok ? 'Nice' : 'Not this time', say: v.say, ok: v.ok };
-    if (S) { // a miss is one more try; a clear says its stars, its pay and the star still to get
-      // (the drops past the tiles ride the pay's line: a line of their own is more than a 393 pt phone's card holds)
+    if (S) { // a miss is one more try; a clear says its stars, its pay, the level and the star still to get
+      // (the drops past the tiles ride the level's line: a line of their own is more than a 393 pt phone's card holds)
       if (!v.ok) setTries(les.current.tries + 1);
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
-        const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
-        const got = cardDrops(c.saved ? c.gained : undefined), pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') : 'The stars could not be saved, so they pay nothing yet.';
-        out = { title: `${'★'.repeat(k)}${'☆'.repeat(3 - k)}  Cleared`, say: [[pay, got.rest].filter(Boolean).join(' · '), left].filter(Boolean).join('\n'), ok: true, drops: got.drops };
+        const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the aim guide off.' : '';
+        const got = cardDrops(c.saved ? c.gained : undefined), pay = c.saved ? payDrops(c.pay).filter(d => d.n) : [];
+        const note = !c.n ? 'No new stars.' : !c.saved ? 'The stars could not be saved, so they pay nothing yet.' : c.gained ? levelNote(c.gained) : 'Saved. These stars paid before you started again.';
+        out = { title: 'Cleared', stars: k, pay, say: [[note, got.rest].filter(Boolean).join(' · '), left].filter(Boolean).join('\n'), ok: true, drops: got.drops };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
     }
     if (st === 'watch') out = { title: 'That is the shot', say: L!.how, ok: true };
     else if (st === 'solo') {
       const now = v.ok ? k + 1 : 0; setRun(now);
-      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id), got = cardDrops(paid?.gained); out = { title: 'Lesson passed', say: paid ? (paid.xp ? [`+${paid.xp} XP, first time.`, got.rest].filter(Boolean).join('\n') : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true, drops: got.drops }; }
+      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id), got = cardDrops(paid?.gained); out = { title: 'Lesson passed', say: paid ? (paid.xp ? ['Paid for the first pass.', got.rest].filter(Boolean).join('\n') : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true, pay: paid ? payDrops(paid).filter(d => d.n) : [], drops: got.drops }; }
       else if (v.ok) out.title = `${now} of ${SOLO_RUN} in a row`;
       else if (k) out.say += ' The run starts again.';
     }
@@ -565,6 +527,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const mw = winnerOf(matchSheet, score.current), done = !!cut || (over && mw >= 0); // the match is over
   const win = cut ? cut.winner : done ? mw : rules.winner === -1 ? 0 : rules.winner; // the match's winner once it is over (2-1 with the last rack lost is the player's), else the rack's
   const paid = done ? end.current : null;
+  const onward = stg && done && stg.cleared ? stg.next() : null;
   // What the match's pays saved beside the pay rows, on the drops row (a level-up takes a tile of its own, and its coins
   // join the coins'); the kinds past its tiles in words: on the slab's foot in landscape, where the slab has room beside
   // the pay (a line under the drops pushes a cup final's buttons off a 393 pt phone), else in a wrapped block under the
@@ -593,7 +556,11 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
-  const card = !!(L && said) || !!sr?.over || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
+  const wideSaid = view.land && !!said && (!!said.drops?.length || (!!S && said.ok)); // a cleared scenario, or any drops, in landscape: low, its three keys in one row, clear of the strip above the table
+  // The pay's chips under the card's title, or beside it on the wide card: a 320 pt tall window has no room for a line more.
+  const chips = !!said?.pay?.length && <Rewards drops={said.pay} />;
+  const aimable = () => !shut() && !paused && !sheet && !talk; // for the web's keys and wheel (ShotControls.tsx): what lies over the table stops a touch, not a key. Every other card over it is shut()
+  const card = !!(L && said) || !!sr?.over || (!!sb && sb.now.end !== 'on') || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
   // The live chat card goes over the results (a "Good game" after the match), not over a pause or a choice: those close
   // it, and the Chat button does nothing under them, so it never opens later on its own.
@@ -608,14 +575,27 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const tool = view.land || !skipKey; // a trick key in the tools slot
   // Vesper's rack rule in portrait: under the control row, where it covers no cloth (the banner lies on the cloth: MatchHud.tsx), when the
   // window has room for its two lines (390x844 has; 375x667 has not: there the banner says it as the rack is laid, the pick card shows it, and the pause card)
-  const ruleLine = lineOf(rackK.current), ruleTop = lay.spin.top + lay.spin.height + 8, ruleAt = !view.land && !!ruleLine && height - Math.max(pad.bottom, 8) - ruleTop >= 32;
+  // With the banner's band (lay.note) it stands there while the banner says nothing else, as in landscape: on its slab the cue does not run through the words.
+  const ruleLine = lineOf(rackK.current), ruleTop = lay.spin.top + lay.spin.height + 8, ruleAt = !view.land && !lay.note && !!ruleLine && height - Math.max(pad.bottom, 8) - ruleTop >= 32;
   // The pause card's words under its title: the match's (a Career or cup match, a long race) and the rack's rule. In landscape
   // they stand beside its keys, so a long Career match's card fits a 375 pt window (#400).
-  const words = !L && (long || !!tour), side = view.land && words; // a rack with a rule is a Career match's
+  const words = !L && (long || !!tour), side = view.land && (words || !!sb); // a rack with a rule is a Career match's
   // The clock against the AI (#328): new keys go where Skip's does. Landscape: the HUD row's spacer slot, Skip's on the
-  // AI's turn (the clock is still then). Portrait: the tools slot, right of a trick key if the cue has one (the dial gives way).
+  // AI's turn (the clock is still then). Portrait: the left end of the banner's band, whose text keeps
+  // clear of it on both sides (so it stays on the table's middle); with no band the tools slot, right of a trick key if the cue has one (the dial gives way).
+  // A Workshop table's own keys on the pause card.
+  const benchActs = sb && <>
+    {!sb.off() && <Act label="Reset the table" onPress={() => { afresh(); setPaused(false); }} />}
+    {!sb.now.own && !sb.shelf?.link && <Act label="Edit a copy" onPress={copy} />}
+    {canSolve(sb.now) && <Act label="Show the solution" disabled={rolling(sb.now) || !sb.now.solution.length} onPress={() => solve(0)} />}
+    {(sb.now.failed || !!no) && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{no || 'This table is not saved on this phone.'}</Text>}
+  </>;
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
-  const keyed = !view.land && tool && clockKey && (maxxed || seer || hind || air), dial = keyed ? { ...lay.dial, left: lay.dial.left + CLOCK_W, width: lay.dial.width - CLOCK_W } : lay.dial;
+  // Push out. Portrait: the tools slot, as the row has no width for it (it squeezed the plates as it came and went); with a trick key or the clock there, the HUD row, which keeps its room.
+  const pushKey = rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={'Push\nout'} on={!!table.current.push} toggle tight onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />;
+  const trickKey = maxxed || seer || hind || air, pushAt = !view.land && !trickKey && !(clockKey && !lay.note);
+  const keyed = !view.land && !lay.note && tool && clockKey && trickKey, dial = keyed ? { ...lay.dial, left: lay.dial.left + CLOCK_W, width: lay.dial.width - CLOCK_W } : lay.dial;
+  const band = lay.note && ruleSheet?.clock ? { ...lay.note, left: lay.note.left + CLOCK_W, width: lay.note.width - 2 * CLOCK_W } : lay.note;
   return (
     <View style={styles.root} {...pan.panHandlers}>
       {/* The table has its own canvas: it is most of the drawing work and it does not change during play. */}
@@ -623,37 +603,45 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <Picture picture={felt} />
       </Canvas>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Picture picture={guide} />
+        {sb && <Picture picture={pieces} />}
+        <Group clip={lay.note && Skia.XYWHRect(0, 0, width, lay.dial.top)}><Picture picture={guide} /></Group>{/* low: the cue goes under the note, up to the dial, and does not come out again below it */}
         <Picture picture={marks} />
         <Circle cx={ringX} cy={ringY} r={ringR} color={C.accent} style="stroke" strokeWidth={ringW} opacity={ringO} />
         <Picture picture={picture} />
       </Canvas>
       {hud && <Text pointerEvents="none" style={[styles.rates, { top: pad.top + HUD, left: pad.left + 8 }]}>{rates}</Text>}
-      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries}${guideOff ? ' · guide off' : ''}`}>
-        {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
+      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`}>
+        {S && <Btn label={guideOff ? 'Aim guide\noff' : 'Aim guide\non'} name="Aim guide" on={!guideOff} onPress={() => showGuide(guideOff)} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
-      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
+      {sb && <SandboxHud sb={sb} sheet={!!bench} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); setBench(null); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={watchLast} onSolve={solve} onDone={() => film(sb.done())} onOpen={setBench} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); setBench(null); }} />} />}
+      {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
-          : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
+          : !pushAt && pushKey}
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
         {view.land && (skipKey || clockKey)}
       </MatchHud>}
       {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
           the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
-        <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, calm ? FADE : POP]} accessibilityViewIsModal>
-            <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
-            <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, said.say.startsWith('+') && styles.pay]}>{said.say}</Text>
+        <View style={[styles.sheet, cardAt, wideSaid && styles.low]} pointerEvents="box-none">
+          <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, wideSaid && styles.rowCard, calm ? FADE : POP]} accessibilityViewIsModal>
+            <View style={styles.cardHead}>
+              {said.stars === undefined ? <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
+                : <View accessible accessibilityRole="header" accessibilityLabel={`${said.title}, ${said.stars} of 3 stars`}>
+                  <View aria-hidden style={styles.cardHead}><Stars n={said.stars} size={22} /><Text maxFontSizeMultiplier={1.3} style={styles.cardTitle}>{said.title}</Text></View>
+                </View>}
+              {wideSaid && chips}
+            </View>
+            <View style={styles.cardSay}>{!wideSaid && chips}<Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{said.say}</Text></View>
             {!!said.drops?.length && <View style={styles.tiles}><DropsRow drops={said.drops} size={68} /></View>}
-            {/* with a drops row the buttons share rows in landscape: one each does not fit a 393 pt phone */}
-            <View style={[styles.cardActs, view.land && !!said.drops?.length && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={`Back to ${back}`} onPress={onQuit} /></>
-              : <Act paint={CREAM} label="Retry" onPress={() => reset('solo')} />
+            {/* on the wide card, or with a miss's long line, the buttons share rows in landscape: one each does not fit a 393 pt phone */}
+            <View style={[styles.cardActs, (wideSaid || (view.land && !!S && !said.ok)) && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
+              : <><Act paint={CREAM} label="Retry" onPress={() => reset('solo')} /><Act label={exit} onPress={onQuit} /></>
               : stage === 'watch' ? <><Act paint={CREAM} label="Try it" onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
-              : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label="Back to Learn" onPress={onQuit} /></>
+              : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label={exit} onPress={onQuit} /></>
               : stage === 'guided' ? <>{said.ok && <Act paint={CREAM} label="Next: solo" onPress={() => { setRun(0); reset('solo'); }} />}<Act paint={said.ok ? undefined : CREAM} label={said.ok ? 'Again' : 'Retry'} onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : <Act paint={CREAM} label={said.ok ? 'Next shot' : 'Retry'} onPress={() => reset('solo')} />}</View>
           </Animated.View>
@@ -664,7 +652,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Take it back?</Text>
-            <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note || 'No pot: your turn ends.'}\n${up(times(pasts(lv)))} a rack. The shot in its place has the guide off.`}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note}\n${up(times(pasts(lv)))} a rack. The shot in its place has the aim guide off.`}</Text>
             <Act paint={CREAM} label="Take it back" onPress={takeBack} />
             <Act label="Let it stand" onPress={letStand} />
           </Animated.View>
@@ -691,7 +679,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {rules.choice && !paused && !(vs && rules.turn === 1) && !(net && bot()) && !wk && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
-            <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{`${names[rules.turn]}, your call`}</Text>
+            <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{names[rules.turn] === 'You' ? 'Your call' : `${names[rules.turn]}, your call`}</Text>
             {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{rules.note}</Text>}
             {rules.choice.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
               if (net) { stepping.current = net.now().steps.length; net.feed({ t: 'mine', step: { t: 'pick', turn: 0, i } }); }
@@ -701,21 +689,22 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         </View>
       )}
       {/* The shot controls sit inside the safe area where shotLayout puts them. */}
-      <PowerRail store={shot} box={lay.rail} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
-      <AimDial store={shot} box={dial} />
-      {!(L && stage === 'watch') && <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View>}
-      {maxxed && tool && <View style={[styles.at, lay.tools]}><Btn label={`${pick[0].toUpperCase()}${pick.slice(1)}\n${plain('maxxed') ? '10' : 'maxxing'}`} name={`Statmaxxing: ${pick} is 10. Pick another stat`} off={!canPick()} onPress={repick} /></View>}
+      {(!sb || sb.now.state === 'play') && <><PowerRail store={shot} box={lay.rail} live={aimable} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} {...(sb && { marks: backAt })} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
+      <AimDial store={shot} box={dial} live={aimable} />
+      {!(L && stage === 'watch') && <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View>}</>}
+      {maxxed && tool && <View style={[styles.at, lay.tools]}><Btn label={`${pick[0].toUpperCase()}${pick.slice(1)}\n${plain('maxxed') ? '10' : 'maxxing'}`} name={`Statmaxxing: ${pick} is 10. Pick another stat`} off={!canPick()} tight={!!lay.note} onPress={repick} /></View>}
       {seer && tool && <View style={[styles.at, lay.tools]}><Btn label={tr.k.omen.open ? (tr.k.omen.gold ? 'Eye\ngold' : 'Eye\nopen') : tr.k.omen.armed ? 'Eye\narmed' : 'Eye'} name={tr.k.omen.open ? (tr.k.omen.gold ? 'Omen: the eye is open. This shot pots' : 'Omen: the eye is open. No pot on this shot') : tr.k.omen.armed ? 'Omen: armed. Hold the pull still' : 'Omen: arm the eye'} on={tr.k.omen.armed || tr.k.omen.open} off={!tr.k.omen.armed && !tr.k.omen.open && (!tr.k.omen.left || !canSee())}
         onPress={() => { const o = tr.k.omen; if (o.armed || o.open) shutEye(); else if (o.left && canSee()) { o.armed = true; hold.current.key = ''; redraw(); } }} /></View>}
       {hind && tool && !sr && <View style={[styles.at, lay.tools]}><Btn label={'Take\nback'} name="Take back: take your last shot back" off={!tr.k.past.was?.kept || shut()} onPress={takeBack} /></View>}
       {air && tool && <View style={[styles.at, lay.tools]}><Btn label={tr.k.brake.armed ? 'Brake\narmed' : 'Brake'} name={tr.k.brake.armed ? 'Brake: armed. Tap to take it off' : 'Brake: arm it for this shot'} on={tr.k.brake.armed} off={!canBrake()} onPress={() => { if (!canBrake()) return; tr.k.brake.armed = !tr.k.brake.armed; redraw(); dirty(); }} /></View>}
       {ruleAt && <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.rule, { top: ruleTop, left: lay.tools.left, right: width - lay.spin.left - lay.spin.width }]}>{ruleLine}</Text>}
+      {pushAt && pushKey && <View style={[styles.at, lay.tools]}>{pushKey}</View>}
       {!tool && <View style={[styles.at, lay.tools]}>{skipKey}</View>}
-      {!view.land && tool && clockKey && <View style={[styles.at, lay.tools, keyed && { left: lay.tools.left + lay.tools.width + 4, width: CLOCK_W }]}>{clockKey}</View>}
-      {__DEV__ && !L && !vs && !net && !sr && <View style={[styles.at, lay.tools]}><Btn label="•••" name="Table tools" onPress={() => { setTools(!tools); setSheet(false); }} /></View>}
+      {!view.land && (tool || lay.note) && clockKey && <View style={[styles.at, lay.note ? { ...lay.note, width: CLOCK_W - 4 } : lay.tools, keyed && { left: lay.tools.left + lay.tools.width + 4, width: CLOCK_W }]}>{clockKey}</View>}
+      {__DEV__ && !L && !vs && !net && !sr && !sb && !(pushAt && pushKey) && <View style={[styles.at, lay.tools]}><Btn label="•••" name="Table tools" onPress={() => { setTools(!tools); setSheet(false); }} /></View>}
       {/* shortcut: the test buttons (Rack, Demo), behind one button, in a dev build only. Not in quick match: a new rack would dodge a loss and a demo pot would pay. */}
       {__DEV__ && tools && (
-        <View onStartShouldSetResponder={() => true} style={[styles.tools, view.land ? { left: lay.tools.left + lay.tools.width + 12, bottom: height - lay.tools.top - lay.tools.height } : { left: lay.tools.left, bottom: height - lay.spin.top + 8 }]}>
+        <View onStartShouldSetResponder={() => true} style={[styles.tools, view.land ? { left: lay.tools.left + lay.tools.width + 12, bottom: height - lay.tools.top - lay.tools.height } : lay.note ? { right: width - lay.tools.left - lay.tools.width, bottom: height - lay.tools.top + 8 } : { left: lay.tools.left, bottom: height - lay.spin.top + 8 }]}>
           <Btn label="Rack" onPress={() => rerack()} onLongPress={__DEV__ ? () => setHud(!hud) : undefined} />
           <Btn label={'Demo\n' + DEMOS[demo][0]} onPress={() => { // a fresh rack, and the demo shot is its break (AI think time: npm run bench:ai)
             rerack(); const t = table.current; t.B[0].y = P.W / 2; // the demo shots go straight down the middle
@@ -728,11 +717,11 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && !claim && (
-        <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${does(names[win], 'win')}${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
-          score={long || (stg && done) ? score.current : undefined} names={names} foot={done ? [...(cut ? [`${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.`] : [moved.current, rankLine.current]), view.land && row.rest].filter(Boolean).join('\n') : ''}
+        <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${does(names[win as 0 | 1], 'win')}${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+          score={long || (done && (stg || (!tour && !net))) ? score.current : undefined} brief={briefScore({ long, tour: !!tour, net: !!net }, width, height, fontScale)} names={names} foot={done ? [...(cut ? [`${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.`] : [moved.current, rankLine.current]), view.land && row.rest].filter(Boolean).join('\n') : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
-          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined} drops={done ? row.tiles : undefined}
+          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined} drops={done ? row.tiles : undefined} why={[...(stg?.why ?? []), ...why.current]}
           onSlab={stg && done && <View style={styles.goals}><StarLines goals={stg.goals} bits={stg.bits} color={win === 0 ? C.ink : C.chalk} /></View>}>{/* the three goals, ticked by this try */}
           {!!more && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{more}</Text>}
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{does(nextBreak && after ? after.name : names[nextBreak], 'break')}</Text>}
@@ -746,36 +735,37 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
           {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}{/* the last note: the least of them */}
           <View style={[styles.acts, view.land && styles.flip]}>
-            {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
-              {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
-            </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
+            {stg && done ? (stg.saved ? <>{/* Next = the stage after this one, a boss's reward first; with none to start, back to Career's map */}
+              {stg.cleared && <Act paint={CREAM} label={stg.reward || onward ? 'Next' : exit} onPress={stg.reward ? () => setClaim(true) : onward ?? onQuit} />}<Act paint={stg.cleared ? undefined : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act label="Home" onPress={stg.home} />
+            </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label={exit} onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
-              {done && (CLIP ? <Act paint={DARK} label="Get the full game" onPress={fullGame} /> : <>
-                {onMore && <Act paint={DARK} label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act paint={DARK} label="Menu" onPress={onQuit} />
+              {done && (CLIP ? <Act label="Get the full game" onPress={fullGame} /> : <>
+                {onMore && <Act label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act label={exit} onPress={onQuit} />
               </>)}
-              {net && <Act paint={DARK} label="Chat" onPress={() => setTalk(true)} />}
+              {net && <Act label="Chat" onPress={() => setTalk(true)} />}
             </>}
           </View>
         </Results>
       )}
       {fb && <FeedbackPage at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} back={sent => { if (sent) nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
-      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; const t = sr.again(); if (t) relay(t); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
+      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={career!.next()} exit={onQuit} again={() => { tr.k.owed = false; const t = sr.again(); if (t) relay(t); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (
-        <Results rules={rules} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
+        <Results rules={{ ...rules, note: cause(rules.note) }} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={[styles.acts, view.land && styles.flip]}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}
-            <Act paint={DARK} label="Boards" onPress={onQuit} />
+            <Act label={exit} onPress={onQuit} />
           </View>
         </Results>
       )}
       {/* Live chat: the banner over the felt's top edge, clear of the HUD, the turn banner and the spin button, over the
           results too; the chat card unless noTalk. After the results, so both lie over them. */}
       {net && <LiveChat live={net} open={talk} close={() => setTalk(false)} hide={noTalk} table={{ top: view.oy + 8, left: view.ox, width: (view.land ? P.L : P.W) * view.s }} at={cardAt} />}
+      {sb && !paused && <BenchCards sb={sb} open={bench} close={() => setBench(null)} at={cardAt} land={view.land} calm={!!calm} no={no} onShare={() => setBench('share')} onAgain={afresh} onWatch={watchLast} onCopy={copy} onMake={make} onSolve={() => { setBench(null); solve(0); }} onExit={onQuit} onWall={() => onWall!(sb.nth())} />}
       {/* Paused: drawn last, so the card and its ground take every touch and no control or aim works behind them. Leaving ends the match. */}
       {paused && (
         <View style={styles.sheet} onStartShouldSetResponder={() => true}>
@@ -783,34 +773,41 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
           <Animated.View style={[styles.card, side && styles.sideCard, calm ? FADE : POP]} accessibilityViewIsModal>
             <View style={[styles.cardActs, side && styles.half]}>
-              <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
+              <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{sb ? sb.title : 'Paused'}</Text>
               {words && (
                 <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
                   {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\n${ruleSheet?.racks && score.current[0] >= races[0] ? `Rack ${score.current[0] + score.current[1] + 1} of ${ruleSheet.racks}: the sweep` : `Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`}`].filter(Boolean).join('\n')}
                 </Text>
               )}
+              {side && benchActs}
               {!!ruleLine && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.ruleNote]}>{ruleLine}</Text>}{/* the rack's rule (Vesper), to read again where no standing line has room (375x667) */}
             </View>
             <View style={[styles.cardActs, side && styles.half]}>
               <Act paint={CREAM} label="Resume" onPress={() => { setPaused(false); setSure(false); }} />
-              {change && <Act label={set.mute ? 'Sound: off' : 'Sound: on'} onPress={() => change({ mute: !set.mute })} />}
-              {vs && !done && <Act label={guideOff ? 'Aim guide: off' : 'Aim guide: on'} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}{/* Purist asks for it off all match */}
+              {change && <Toggle label="Sound" on={!set.mute} pick={on => change({ mute: !on })} />}
+              {((vs && !done) || sb) && <Toggle label="Aim guide" on={!guideOff} pick={showGuide} />}{/* Purist asks for it off all match */}
+              {!side && benchActs}
               {tour && !done ? <>
-                <Act label="Save and leave" onPress={onQuit} />{/* every strike and ruling is saved: Play on the bracket, or Resume on the stage, picks the match up */}
-                <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? 'Forfeit: a loss, shots still pay. Tap again' : 'Forfeit match'} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
+                <Act label={leave.label} onPress={onQuit} />{/* every strike and ruling is saved: Play on the bracket, or Resume on the stage, picks the match up */}
+                <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? lose!.sure! : lose!.label} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
               </>
                 : net && !done ? <>
-                <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? (net.net.async ? 'Leave: back within a day of your turn. Tap again' : `Leave: back in time or ${names[1 - seat]} wins. Tap again`) : 'Leave match'} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
-                <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
+                <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? leave.sure! : leave.label} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
+                <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? lose!.sure! : lose!.label} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
               </>
                 : CLIP ? <Act label="Get the full game" onPress={fullGame} />
-                : <Act label={stg || sr ? 'Career' : tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : 'Leave match'} onPress={() => { if (vs && !tour) matchLeft(); onQuit(); }} />}
+                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={done || sr?.over || (wk && visited(rules)) ? exit : sure && leave.sure || leave.label} onPress={() => { if (!done && !career && !tour && !L && !wk && !sb && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
             </View>
           </Animated.View>
         </View>
       )}
     </View>
   );
+}
+
+// A switch on the pause card: its name, and On and Off keys as in Settings.
+function Toggle({ label, on, pick }: { label: string; on: boolean; pick: (on: boolean) => void }) {
+  return <View style={styles.toggle}><Txt style={styles.toggleText}>{label}</Txt><View style={styles.toggleKeys}><Keys fill label={label} value={on} pick={pick} options={[['On', true], ['Off', false]]} /></View></View>;
 }
 
 const styles = StyleSheet.create({
@@ -821,8 +818,12 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: 300, maxWidth: '100%', alignSelf: 'center', padding: 16, gap: 12, borderRadius: 5, backgroundColor: DARK[0], borderBottomWidth: 5, borderColor: DARK[1] },
   cardTitle: { color: C.chalk, fontFamily: FONT.display, fontSize: 24, lineHeight: 28, textAlign: 'center' },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 6 },
+  cardSay: { alignItems: 'center', gap: 6 },
   cardNote: { color: C.chalk, fontFamily: FONT.semi, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   wideCard: { width: 328 }, // a card with a drops row: four 68 pt tiles on one line
+  rowCard: { width: 420 },
+  low: { justifyContent: 'flex-end' },
   pickCard: { width: 360, padding: 12, gap: 8 }, // Vesper's pick: two cues side by side
   picks: { flexDirection: 'row', gap: 8 },
   pick: { padding: 8, gap: 2 },
@@ -830,15 +831,17 @@ const styles = StyleSheet.create({
   pickWho: { color: C.ink, fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, opacity: 0.7 },
   pickLine: { color: C.ink, fontFamily: FONT.semi, fontSize: 12, lineHeight: 16 },
   tiles: { alignItems: 'center' },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  toggleKeys: { width: 124 }, // each key 60 wide: a thumb's width
+  toggleText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 15 },
   cardActs: { gap: 12 },
   sideCard: { width: 560, flexDirection: 'row', alignItems: 'center', gap: 16 }, // the pause card in landscape: words | keys
   half: { flex: 1, gap: 8 }, // a landscape pause card's column: 5 keys (44 pt each) and 4 gaps of 8 fit a 375 pt window with the confirm label on two lines
   ruleNote: { color: C.chalk + 'B3', fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 }, // as the standing rule (styles.rule)
   cardRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   dim: { backgroundColor: C.menu + 'B3' },
-  pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
-  ask: { color: C.gold, fontFamily: FONT.bold, paddingVertical: 12, marginVertical: -12 }, // the feedback nudge: a link with a 44 pt touch, laid out as one line
+  ask: { textDecorationLine: 'underline', fontFamily: FONT.bold, paddingVertical: 12, marginVertical: -12 }, // the feedback nudge: a link with a 44 pt touch, laid out as one line
   goals: { marginTop: 8 }, // a stage's three goals on the results slab
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // wraps: three results on a narrow phone
   flip: { flexDirection: 'row-reverse' }, // landscape results: right-aligned, the first (cream) at the far right

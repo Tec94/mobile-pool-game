@@ -26,9 +26,9 @@ test('page events are stored, at most 5 a request, and the day counter adds each
   assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref, r.pid]), [['section_view', 'hero', null, 'bio', PID], ['section_view', 'demo', null, 'bio', PID],
     ['scroll_depth', '50', null, 'bio', PID], ['cta', 'play', null, 'bio', PID], ['demo', 'shoot', 2, 'bio', PID]]);
   assert.deepEqual(all(env, 'SELECT day, rows FROM event_days'), [{ day: today(), rows: 6 }]);
-  await beacon(env, { e: [['cta', 'join'], ['cta', 'ios'], ['cta', 'buy']] });
-  assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 10 }]);
-  assert.deepEqual(events(env).slice(-3).map(r => r.k), ['join', 'ios', 'buy']);
+  await beacon(env, { e: [['cta', 'join_focus'], ['cta', 'join'], ['cta', 'ios'], ['cta', 'buy']] });
+  assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 11 }]);
+  assert.deepEqual(events(env).slice(-4).map(r => r.k), ['join_focus', 'join', 'ios', 'buy']);
 });
 test('an event outside the allowlists is dropped, and a v that is not a short number is stored as none', async () => {
   const env = fresh();
@@ -195,4 +195,15 @@ test('the web game\'s failed purchases are stored with their error code, and a r
     await beacon(env, { e: [['card', 'my@email.com'], ['game', 'oops', 1]] }, { 'cf-connecting-ip': 'x' });
     assert.equal(events(env).length, 7, 'free text never stored');
   } finally { globalThis.fetch = was; for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
+});
+test("the iPhone app's play counts are stored with the time and the country alone; a page cannot send them, and a post with no origin holds nothing else", async () => {
+  const env = fresh();
+  const app = (e, more = {}) => { const req = new Request('https://runout.win/api/e', { method: 'POST', headers: { 'user-agent': 'Runout/27 CFNetwork/3826 Darwin/25' }, body: JSON.stringify({ e, ...more }) });
+    Object.defineProperty(req, 'cf', { value: { country: 'GB', asn: 1 } }); return worker.fetch(req, env); };
+  assert.equal((await app([['ios', 'load', 0], ['ios', 'match', null], ['ios', 'win', 0], ['cta', 'play']], { pid: PID, ref: 'bio' })).status, 204);
+  assert.deepEqual(all(env, 'SELECT name, k, v, ref, pid, country, bot FROM events'), [
+    { name: 'ios', k: 'load', v: 0, ref: null, pid: null, country: 'GB', bot: 0 }, { name: 'ios', k: 'match', v: null, ref: null, pid: null, country: 'GB', bot: 0 }]);
+  assert.equal((await app([['cta', 'play']])).status, 403);
+  assert.equal((await beacon(env, { e: [['ios', 'load', 0]] })).status, 204);
+  assert.equal(events(env).length, 2);
 });

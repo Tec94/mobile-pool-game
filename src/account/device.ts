@@ -12,8 +12,10 @@ import { syncer } from './sync';
 import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker, WEEK } from './unlock';
 import { screens } from './screens';
-import { walls } from './walls';
-import { card, funnel, logged } from './funnel';
+import { type Screens, walls } from './walls';
+import { card, deviceOf, funnel, logged, toApp } from './funnel';
+import { counter, LIVE } from './counts';
+import { dayKey } from '../daily/daily';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
@@ -24,6 +26,12 @@ export const cloud = syncer({
   idChanged: id => { unlock.adopted(id); },
 });
 onStale(cloud.stale);
+
+// The iPhone app's play counts (counts.ts). A phone keeps the app open for days, so coming back to it counts as opening it.
+export const counts = counter({ on: LIVE && Platform.OS === 'ios' && !CLIP && !__DEV__, load: () => loadJson('counts'), save: o => saveJson('counts', o, false), drop: () => dropJson('counts'), today: () => dayKey(new Date()),
+  post: body => fetch(`${BASE}/api/e`, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', body }).then(r => r.ok, () => false) }); // omit: a cookie would be an id
+toApp(counts.step);
+AppState.addEventListener('change', a => { if (a === 'active') counts.step('load'); });
 
 // A menu or a table is on screen (App.tsx). On the web a stale tab reloads on a menu while visible (src/account/tab.ts).
 const tab = staleTab(() => location.reload(), () => document.visibilityState === 'visible');
@@ -104,7 +112,9 @@ export const unlock = unlocker({
 });
 // RevenueCat's paywalls by placement on iOS and Android (walls.ts); the web, the App Clip and the QA fake use Paywall.tsx.
 export const native = unlock.sells && !fake && !!screens; // RevenueCat's paywalls open here
-export const sell = walls(native ? screens : null, unlock);
+// Each one shown, and a purchase made in it, is a step of the counts (counts.ts): it only watches.
+const watch = <O,>(s: Screens<O>): Screens<O> => ({ ...s, present: async o => { funnel('paywall'); const r = await s.present(o); if (r === 'PURCHASED') funnel('bought'); return r; } });
+export const sell = walls(native ? watch(screens!) : null, unlock);
 const buy = unlock.buy; // the web funnel (funnel.ts): a Buy, and a purchase done or cancelled
 unlock.buy = async o => { funnel('buy'); const r = await buy(o); if (r === 'done' || r === 'charged') funnel('bought'); else if (r === 'cancel') funnel('cancel'); return r; };
 
@@ -113,7 +123,9 @@ unlock.buy = async o => { funnel('buy'); const r = await buy(o); if (r === 'done
 export const APPLE = Platform.OS === 'ios' && !CLIP; // Sign in with Apple: iOS only (not Android or the web, #258), never the App Clip
 // Google: the web only (Google Identity Services, src/ui/screens/SignIn.tsx), once its client id is set. The apps need a
 // native Google module and a dev build that proves it (#258 follow-up); the server already checks their tokens.
-export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web;
+// Not in the desktop app (deviceOf 3): Google refuses to sign in inside an app's own browser window, so its button is a dead end there.
+// shortcut: hidden until sign-in from the desktop app is tried with a real Google account, then show it or send it to the player's browser.
+export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web && deviceOf(navigator.userAgent, true) !== 3;
 // The authorization code goes with it: the server swaps it for the token it revokes when the account is deleted (#259).
 export async function appleToken() {
   const A = require('expo-apple-authentication') as typeof import('expo-apple-authentication');

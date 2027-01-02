@@ -6,7 +6,7 @@
 // 3.8 push shot, 3.9 balls still moving (the screen does not let a shot start), 3.12, 3.14, 3.15, stalemate.
 // shortcut: no called safety (1.7), no three-ball break rule (5.3c is a tournament regulation), a ball frozen to a
 // rail counts as driven to it (2.7), and on an open table the 8 may not be hit first even when a whole group is
-// already down (4.4, last sentence); a call names a pocket only, so any legal ball in the called pocket counts (1.7
+// already down (4.4, last sentence), so with the 8 alone there every shot is a foul; a call names a pocket only, so any legal ball in the called pocket counts (1.7
 // asks for ball and pocket), and no shot is obvious enough to need no call; no spotting of the nearest ball when every legal ball is above the head string (1.6).
 // Add them when a real game shows the need.
 import { asin, atan2, type Ball, cos, type Cue, type Ev, type Game, HOLES, hyp, P, POCKET, RAISED, type Shot, sin, step, strike } from '../physics/engine.ts';
@@ -58,9 +58,10 @@ export function nose(k: number) {
   return [[cc, 0, m - sc, 0], [m + sc, 0, L - cc, 0], [L, cc, L, W - cc], [L - cc, W, m + sc, W], [m - sc, W, cc, W], [0, W - cc, 0, cc]][k];
 }
 export const ENDS = [[0, 4], [4, 1], [1, 3], [3, 5], [5, 2], [2, 0]]; // the pockets at the two ends of each cushion
-// The cushion whose nose a ball centred at (x, y) touches (within `near` of the nose line), or -1: a pocket jaw or point
+// The cushion whose nose a ball centred at (x, y) touches (centre within `within`, a radius when left out, of the nose line), or -1: a pocket jaw or point
 // is no cushion to bank off.
-export function cushionAt(x: number, y: number, near = P.R) {
+export function cushionAt(x: number, y: number, within?: number) {
+  const near = within ?? P.R;
   for (let k = 0; k < 6; k++) {
     const [a, b, c, d] = nose(k), ex = c - a, ey = d - b, l = Math.sqrt(ex * ex + ey * ey), t = ((x - a) * ex + (y - b) * ey) / (l * l);
     if (t >= 0 && t <= 1 && Math.abs((x - a) * ey - (y - b) * ex) / l < near) return k;
@@ -156,7 +157,7 @@ function rule(s: State, r: Rec, push: boolean): State {
     : pots.length ? '' : brk ? (G === 9 && r.rails.length < 4 ? 'fewer than four balls to a rail' : '') : r.railAfter ? '' : 'no rail after contact';
   const n: State = { ...s, phase: 'play', balls: s.balls.filter(id => !gone(id)), hand: false, call: -1, push: false, choice: null, spot: [], note: foul && `Foul: ${foul}.`, foul: !!foul, early: false, fouls: [s.fouls[0], s.fouls[1]] };
   const spot = (id: number) => { n.balls.push(id); n.spot.push(id); };
-  const pass = (hand: Hand = false) => { n.turn = opp; n.hand = hand; };
+  const pass = (hand: Hand = false) => { n.turn = opp; n.hand = hand; n.note ||= `${pots.length ? 'Not your ball' : 'No pot'}: the turn passes.`; }; // a turn never passes without a reason
   const over = (w: Player, why: string) => { n.phase = 'over'; n.winner = w; n.hand = false; n.note = why; };
 
   if (G === 9) {
@@ -258,4 +259,37 @@ export function spotBall(B: Ball[], i: number) {
   let x = x0; while (x <= P.L - P.R && !ok(x)) x += 5e-4;
   if (x > P.L - P.R) { x = x0; while (x > P.R && !ok(x)) x -= 5e-4; }
   Object.assign(B[i], { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, z: 0, vz: 0, on: true });
+}
+
+// --- The free table: places on the grid of docs/workshop-format.md -------------------------------------------------
+export const GRID = 1e-4; // m: a place in a layout is whole steps of 0.1 mm from the head-left corner of the playing surface
+export type Spot = [id: number, x: number, y: number]; // a ball of a layout: its number (0 = the cue ball), and its place in steps
+const snap = (v: number) => Math.round(v / GRID), held = (v: number, hi: number) => Math.max(P.R, Math.min(hi - P.R, v));
+// May ball i of layout T (T.length = a new one) lie at grid place (x, y)? Tested in whole steps, so a legal layout is still legal once saved and read.
+export const maySit = (T: Spot[], i: number, x: number, y: number) =>
+  x * GRID >= EDGE && x * GRID <= P.L - EDGE && y * GRID >= EDGE && y * GRID <= P.W - EDGE && T.every(([, a, b], k) => k === i || sq(a - x) + sq(b - y) >= sq(2 * P.R / GRID));
+// Drag ball i towards the finger at (x, y) metres, as moveCue moves the cue ball. T itself = it cannot go there and stays.
+export function slideBall(T: Spot[], i: number, x: number, y: number): Spot[] {
+  x = held(x, P.L); y = held(y, P.W);
+  for (let k = 0; k < T.length; k++) { const bx = T[k][1] * GRID, by = T[k][2] * GRID, dx = x - bx, dy = y - by, d = Math.sqrt(dx * dx + dy * dy), m = 2 * P.R + 1e-4;
+    if (k !== i && d < m && d > 0) { x = bx + dx / d * m; y = by + dy / d * m; break; } }
+  const gx = snap(x), gy = snap(y);
+  return maySit(T, i, gx, gy) ? T.map((b, k) => (k === i ? [b[0], gx, gy] : b)) : T;
+}
+// The place nearest (x, y) that is ok, in metres: rings half a radius apart, a point each quarter radius or so. Farther than the table is long and wide there is none.
+function freeSpot(x: number, y: number, ok: (x: number, y: number) => boolean): [number, number] | undefined {
+  for (let k = 0; k * P.R / 2 <= P.L + P.W; k++) for (let j = 0, n = Math.max(1, 12 * k); j < n; j++) {
+    const a = 2 * Math.PI * j / n, r = k * P.R / 2, px = x + r * cos(a), py = y + r * sin(a);
+    if (ok(px, py)) return [px, py];
+  }
+}
+// The grid place for a new ball tapped at (x, y) metres: there, held on the table, else the nearest free place, or none.
+export function nearSpot(T: Spot[], x: number, y: number): [number, number] | undefined {
+  const at = freeSpot(held(x, P.L), held(y, P.W), (a, b) => maySit(T, T.length, snap(a), snap(b)));
+  return at && [snap(at[0]), snap(at[1])];
+}
+// After a scratch on the free table: the cue ball back at (x, y), where it was struck from, or on the nearest free place when a ball lies there.
+export function cueBack(B: Ball[], x: number, y: number) {
+  if (!clear(B, 0, x, y)) [x, y] = freeSpot(x, y, (a, b) => legalSpot(B, a, b, 'any')) ?? [x, y];
+  Object.assign(B[0], { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, z: 0, vz: 0, on: true });
 }

@@ -22,6 +22,7 @@ const BY = {
   saves: ['id'], codes: ['id'], gifts: ['id'], push: ['id'], logins: ['id'], players: ['id', 'pid'], email_codes: ['email'],
   friends: ['a', 'b'], blocks: ['pid', 'blocked'], reports: ['pid', 'by'], scores: ['pid'], clears: ['pid'], zones: ['pid'],
   ratings: ['pid'], badges: ['pid'], accuracy: ['pid'], rated: ['a', 'b'], matches: ['host', 'guest'], cups: ['host'], cup_players: ['pid'],
+  tables: ['pid'], table_reports: ['by'],
 };
 // The waitlist and site events (no link to a player), merged (a dropped id, which names no kept one), deleted (the id
 // only, so the player's other devices cannot bring the account back), buckets (counts), costs (the bill) and bans (#260: a
@@ -62,14 +63,17 @@ test('forget deletes every row of the account in every table, and none of anothe
   ins('INSERT INTO cups (code, host, game, race, call_all, seed, created) VALUES (?, ?, 8, 1, 0, 1, ?)', 'CUP00001', p, Date.now());
   ins('INSERT INTO cups (code, host, game, race, call_all, seed, created) VALUES (?, ?, 8, 1, 0, 1, ?)', 'CUP00002', q, Date.now());
   for (const [cup, pid] of [['CUP00001', p], ['CUP00001', q], ['CUP00002', q], ['CUP00002', p]]) ins('INSERT INTO cup_players (cup, pid, accepted) VALUES (?, ?, 1)', cup, pid);
+  for (const [t, pid] of [['X', p], ['Y', q]]) ins("INSERT INTO tables VALUES (?, ?, 'code', ?, 1, 2, 1, 1, 1, 1, 1, 1)", `TABLE${t}`, pid, `hash${t}`);
+  for (const [t, by] of [['X', q], ['Y', p], ['Y', 'R'.repeat(12)]]) ins('INSERT INTO table_reports VALUES (?, ?, 1)', `TABLE${t}`, by);
   ins("INSERT INTO bans VALUES ('id', ?, 1)", X);
   const theirs = holding(db, Y, q, 'y@example.com');
 
   assert.deepEqual(await call(env, '/api/forget', { id: X.toLowerCase() }), [200, { ok: true }]);
   assert.deepEqual(holding(db, X, p, 'x@example.com'), Object.fromEntries(Object.keys(BY).map(t => [t, 0])), 'nothing of the account is left');
-  assert.deepEqual(holding(db, Y, q, 'y@example.com'), { ...theirs, friends: 0, reports: 0, rated: 0, matches: 1, cup_players: 1 },
+  assert.deepEqual(holding(db, Y, q, 'y@example.com'), { ...theirs, friends: 0, reports: 0, rated: 0, matches: 1, cup_players: 1, table_reports: 0 },
     'the other player keeps theirs; only what they shared with the account goes (and the cup it hosted)');
   assert.deepEqual(db.prepare("SELECT score, n FROM buckets WHERE board = 'daily' ORDER BY score").all().map(r => ({ ...r })), [{ score: 3, n: 1 }, { score: 5, n: 0 }], 'the ranks count it out');
+  assert.deepEqual(db.prepare('SELECT id, by FROM table_reports').all().map(r => ({ ...r })), [{ id: 'TABLEY', by: 'R'.repeat(12) }], 'the reports of its tables and the ones it made');
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM bans WHERE key = ?").get(X).n, 1, 'a ban outlives the account');
   assert.equal((await call(env, '/api/player', { pid: p }))[0], 404, 'the public profile is gone');
   assert.deepEqual((await call(env, '/api/friends', { id: Y }))[1], { friends: [] });
@@ -77,16 +81,18 @@ test('forget deletes every row of the account in every table, and none of anothe
 });
 
 const DATA = { profile: '{"xp":5}', scenarios: null, daily: null, learn: null, tournament: null };
-test('another device of a deleted account makes nothing again (410 deleted) until the player taps for it (again)', async () => {
+test('another device of a deleted account makes nothing again (410 deleted) until the player taps for it (again)', async t => {
   const { db, env } = setup(); await player(env, X, 'Xena');
-  await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  const [, { rev: first }] = await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 1000 }); // a second later
   await call(env, '/api/forget', { id: X });
   const stale = [['/api/save', { id: X, rev: 1, data: DATA }], ['/api/profile', { id: X, terms: TERMS, band: 'adult' }],
     ['/api/push', { id: X, token: 'ExponentPushToken[x]', platform: 'ios' }]];
   for (const [path, body] of stale) assert.deepEqual(await call(env, path, body), [410, { error: 'deleted' }], path);
   assert.deepEqual(holding(db, X), Object.fromEntries(Object.keys(BY).map(t => [t, 0])), 'nothing made');
   assert.equal((await call(env, '/api/profile', { id: X, terms: TERMS, band: 'adult', again: true }))[0], 200, 'Online agreed to again');
-  assert.deepEqual(await call(env, '/api/save', { id: X, rev: 0, data: DATA }), [200, { rev: 1 }], 'back: no again needed');
+  const [status, { rev }] = await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  assert.deepEqual([status, rev > first], [200, true], 'back: no again needed, and past every rev the deleted save had');
   assert.deepEqual(await call(env, '/api/push', stale[2][1]), [200, { ok: true }]);
   assert.deepEqual(db.prepare('SELECT COUNT(*) AS n FROM deleted').get().n, 0);
 });

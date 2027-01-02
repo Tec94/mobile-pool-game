@@ -24,19 +24,22 @@ const put = (env, rev, data = DATA, id = ID) => call(env, 'PUT', '/api/save', { 
 const load = (env, id = ID) => call(env, 'POST', '/api/load', { id });
 const count = (db, table) => db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
 
-test('a save is made at rev 1, the same rev stores and goes up by one, another rev gets 409 and the server copy', async () => {
+// The first rev of a save is the time it was made: the clock stands still here.
+const T = Date.now(); Date.now = () => T;
+
+test('a save is made at the time\'s rev, the same rev stores and goes up by one, another rev gets 409 and the server copy', async () => {
   const { env, db } = setup();
   let r = await put(env, 0, DATA, ID.toLowerCase()); // lower case is the same id
-  assert.equal(r.status, 200); assert.deepEqual(await r.json(), { rev: 1 });
+  assert.equal(r.status, 200); assert.deepEqual(await r.json(), { rev: T });
   assert.equal(r.headers.get('cache-control'), 'no-store'); assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   const two = { ...DATA, profile: '{"xp":20}', daily: '[1,2]', stash: null }; // stored with every file, the stash too
-  r = await put(env, 1, two); assert.deepEqual([r.status, await r.json()], [200, { rev: 2 }]);
-  r = await put(env, 1, DATA); // a device that missed rev 2
-  assert.equal(r.status, 409); assert.deepEqual(await r.json(), { rev: 2, data: two });
+  r = await put(env, T, two); assert.deepEqual([r.status, await r.json()], [200, { rev: T + 1 }]);
+  r = await put(env, T, DATA); // a device that missed the second rev
+  assert.equal(r.status, 409); assert.deepEqual(await r.json(), { rev: T + 1, data: two });
   r = await put(env, 0, DATA); // a second device that made no save yet
-  assert.deepEqual([r.status, await r.json()], [409, { rev: 2, data: two }]);
+  assert.deepEqual([r.status, await r.json()], [409, { rev: T + 1, data: two }]);
   r = await load(env, ID.toLowerCase());
-  assert.deepEqual([r.status, await r.json()], [200, { rev: 2, data: two }]);
+  assert.deepEqual([r.status, await r.json()], [200, { rev: T + 1, data: two }]);
   assert.equal((await load(env, 'Z'.repeat(26))).status, 404);
   assert.match(db.prepare('SELECT updated_at FROM saves').get().updated_at, /^\d{4}-\d\d-\d\dT/);
 });
@@ -46,10 +49,10 @@ test('a null file keeps the stored one; a string replaces it', async () => {
   const full = { profile: '{"xp":1}', scenarios: '{"a":1}', daily: '[3]', learn: '"l"', tournament: '{"t":true}', stash: '{"diamonds":1}' };
   await put(env, 0, full);
   const some = { profile: '{"xp":2}', scenarios: null, daily: null, learn: null, tournament: null };
-  assert.deepEqual(await (await put(env, 1, some)).json(), { rev: 2 });
-  assert.deepEqual(await (await load(env)).json(), { rev: 2, data: { ...full, profile: '{"xp":2}' } });
-  const stale = await put(env, 1, { ...some, daily: '[9]' }); // a refused write changes nothing
-  assert.deepEqual(await stale.json(), { rev: 2, data: { ...full, profile: '{"xp":2}' } });
+  assert.deepEqual(await (await put(env, T, some)).json(), { rev: T + 1 });
+  assert.deepEqual(await (await load(env)).json(), { rev: T + 1, data: { ...full, profile: '{"xp":2}' } });
+  const stale = await put(env, T, { ...some, daily: '[9]' }); // a refused write changes nothing
+  assert.deepEqual(await stale.json(), { rev: T + 1, data: { ...full, profile: '{"xp":2}' } });
 });
 
 test('data is exactly the game\'s files (the stash may be left out), each null or JSON text; rev is a whole number from 0', async () => {
@@ -65,12 +68,12 @@ test('data is exactly the game\'s files (the stash may be left out), each null o
 
 test('the stash (src/progress/stash.ts): a new app syncs it both ways; an app from before it still saves and loads, and never wipes it', async () => {
   const { env } = setup(), STASH = '{"diamonds":5,"paid":2}', six = { ...DATA, stash: STASH };
-  assert.deepEqual([(await put(env, 0, six)).status, await (await load(env)).json()], [200, { rev: 1, data: six }], 'a new app: stored and loaded');
-  assert.equal((await put(env, 1, { ...six, stash: null, profile: '{"xp":11}' })).status, 200);
+  assert.deepEqual([(await put(env, 0, six)).status, await (await load(env)).json()], [200, { rev: T, data: six }], 'a new app: stored and loaded');
+  assert.equal((await put(env, T, { ...six, stash: null, profile: '{"xp":11}' })).status, 200);
   assert.deepEqual((await (await load(env)).json()).data, { ...six, profile: '{"xp":11}' }, 'a null stash keeps the stored one');
-  const r = await put(env, 2, { ...DATA, profile: '{"xp":12}' }); // an app from before the stash: the five files only
+  const r = await put(env, T + 1, { ...DATA, profile: '{"xp":12}' }); // an app from before the stash: the five files only
   assert.deepEqual([r.status, (await (await load(env)).json()).data], [200, { ...six, profile: '{"xp":12}' }], 'an old app\'s push is taken and keeps the stash');
-  assert.deepEqual((await (await put(env, 1, DATA)).json()).data.stash, STASH, 'its 409 holds the stash, a key an old app passes over');
+  assert.deepEqual((await (await put(env, T, DATA)).json()).data.stash, STASH, 'its 409 holds the stash, a key an old app passes over');
   const other = 'Z'.repeat(26);
   assert.deepEqual([(await put(env, 0, DATA, other)).status, (await (await load(env, other)).json()).data], [200, { ...DATA, stash: null }], 'an old app\'s first save: stored with no stash');
   for (const data of [{ ...DATA, stash: '{nope' }, { ...DATA, stash: 5 }]) assert.equal((await put(env, 3, data)).status, 400, JSON.stringify(data));
@@ -142,11 +145,11 @@ test('link for an id with no save gives no code', async () => {
   assert.equal(count(db, 'codes'), 0);
 });
 
-const each = [['PUT', '/api/save', { id: ID, rev: 1, data: DATA }], ['POST', '/api/load', { id: ID }], ['POST', '/api/forget', { id: ID }], ['POST', '/api/link', { id: ID }], ['POST', '/api/redeem', { code: 'ABCDEFGH' }]];
+const each = [['PUT', '/api/save', { id: ID, rev: T, data: DATA }], ['POST', '/api/load', { id: ID }], ['POST', '/api/forget', { id: ID }], ['POST', '/api/link', { id: ID }], ['POST', '/api/redeem', { code: 'ABCDEFGH' }]];
 test('a post from another site is refused; the same site and no Origin (the apps) are not', async () => {
   const { env, db } = setup();
   assert.equal((await put(env, 0)).status, 200);
-  assert.equal((await call(env, 'PUT', '/api/save', { id: ID, rev: 1, data: DATA }, { origin: 'https://runout.win' })).status, 200);
+  assert.equal((await call(env, 'PUT', '/api/save', { id: ID, rev: T, data: DATA }, { origin: 'https://runout.win' })).status, 200);
   for (const [m, p, b] of each) assert.equal((await call(env, m, p, b, { origin: 'https://evil.test' })).status, 403, p);
   assert.equal(count(db, 'saves'), 1);
 });
@@ -178,7 +181,7 @@ test('a save body is cut at 256 KB and the others at 1 KB, with or without Conte
   assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 0, data: DATA }, 256 * 1024 + 1))).status, 413);
   assert.equal(count(db, 'saves'), 0);
   assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 0, data: DATA }, 256 * 1024))).status, 200);
-  assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 1, data: { ...DATA, stash: '{"diamonds":5}' } }, 256 * 1024 + 1))).status, 413, 'the stash counts in the cap');
+  assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: T, data: { ...DATA, stash: '{"diamonds":5}' } }, 256 * 1024 + 1))).status, 413, 'the stash counts in the cap');
   for (const p of ['/api/load', '/api/forget', '/api/link']) assert.equal((await chunked(env, p, pad({ id: ID }, 1025))).status, 413, p);
   assert.equal((await chunked(env, '/api/redeem', pad({ code: 'ABCDEFGH' }, 1025))).status, 413);
   assert.equal((await chunked(env, '/api/link', pad({ id: ID }, 1024))).status, 200);

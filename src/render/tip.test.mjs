@@ -1,7 +1,9 @@
 // Run: npm test   (checks the tip and cue elevation control: what a touch sets, and that the engine gets the same shot)
 import assert from 'node:assert';
+import { forAll } from '../forall.mjs';
 import { CUE, P, predict } from '../physics/engine.ts';
-import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, shotTip, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
+import { roundShot } from '../workshop/format.ts';
+import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, shotTip, tipOf, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -37,6 +39,14 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   near(ringTurn(ringAt(c - r, c + 1, D)[0], ringAt(c - 5, c + r, D)[0]), -58, 3, 'down past 6 o\'clock lowers the cue, it does not jump to 80');
   ok('touches map to the ring and the pad');
 }
+{ // Any drag round the ring, over the cut at 6 o'clock too, adds up to how far the finger went (78b7bd3).
+  const D = 190, at = rad => [D / 2 + 80 * Math.cos(rad), D / 2 + 80 * Math.sin(rad)];
+  forAll(500, d => {
+    let rad = d.real(0, 7), went = 0, sum = 0, was = ringAt(...at(rad), D)[0];
+    for (let i = 0; i < 40; i++) { const by = d.real(-2.5, 2.5), a = ringAt(...at(rad += by), D)[0]; went += by * 180 / Math.PI / 1.5; sum += ringTurn(was, a); was = a; near(sum, went, 1e-9, `after ${i + 1} moves`); }
+  });
+  ok('a drag round the ring adds up, also across the cut');
+}
 { // What the control shows is what the engine plays.
   const s = shotTip({ x: 1, y: -1, elev: 40 });
   near(s.a, CUE.tipLimit, 1e-12, 'full right is the miscue limit'); near(s.b, -CUE.tipLimit, 1e-12, 'full low'); near(s.elev, 40 * Math.PI / 180, 1e-12, 'radians');
@@ -47,6 +57,15 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert(Math.abs(masse.cue[Math.min(masse.cue.length - 1, 200)][1] - P.W / 2) > P.R, 'and curves off the aim line');
   assert(spinLabel(LEVEL) === 'Center ball. No spin' && spinLabel({ x: 0.5, y: -0.5, elev: 0 }) === 'Bottom, draws back with right side · 71%', 'label');
   ok('presets give the engine a jump and a masse');
+}
+{ // A stroke taken back on the free table: the control shows its spin and angle, and strikes the very same stroke again.
+  const read = d => { const t = d.real(0, 7), r = d.of([0, 1, d.real(0, 1)]); return { x: r * Math.cos(t), y: r * Math.sin(t), elev: d.int(0, 80) }; };
+  forAll(300, d => {
+    const tip = read(d), cue = { ...CUE, tipLimit: d.real(0.33, 0.5) }, shot = roundShot({ ang: 1, speed: 2, ...shotTip(tip, cue) }), back = tipOf(shot, cue);
+    assert(back.elev === tip.elev && Math.hypot(back.x - tip.x, back.y - tip.y) < 0.003, 'the control is where it was');
+    assert.deepStrictEqual(roundShot({ ang: 1, speed: 2, ...shotTip(back, cue) }), shot, 'the same stroke');
+  });
+  ok('the tip of a stroke taken back is the tip that struck it');
 }
 { // The side picture: the cue stays inside the picture at every elevation, its ends 4 pt from the top and left edges,
   // so the sheet never cuts it flat.
