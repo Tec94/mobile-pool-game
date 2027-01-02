@@ -1,0 +1,17 @@
+"""A 4-6 combo against a plain cut on the 2, both hit half a degree off their perfect line: the 6 meets the rail 15.6 inches from the hole, the 2 drops 1.0 inch off centre. 200 noisy tries (Regular tier, hunt/quiz-three-dress.mjs combo): combo 49, cut 195."""
+m = lambda x, y: ((1595.6 - y) / 601, (779.9 - x) / 601)
+B = {0: [0.7664, 0.4006], 2: [0.2073, 0.2385], 4: [1.2733, 0.66], 6: [1.5722, 0.7982], 8: [2.1009, 0.2568], 9: [0.1605, 1.0591], 11: [1.1058, 0.0789], 14: [1.1454, 0.2235]}; A, G = 27.843, -166.779
+S = dict(balls=B, power=0.5, tip=[0, 0], rules={'solids': 0}, settings={'names': ['You', 'Nate']}, dt=16, frameMs=16, pull_s=0.5)
+SIX, TWO, P3, P0 = m(300, 651), m(637, 1471), m(90, 234), m(798, 1614); COMBO, CUT = [(m(383, 830), SIX, 'white'), (SIX, P3, 'white')], [(TWO, P0, 'white')]; W = (610, 620); N = (0, 0)
+say = lambda a, b, x, sz=80, at=W, st='mid': (a, b, x, st, dict(at=at, size=sz))
+R = dict(takes={'a': dict(S, aim=A, pre=2.4, aims=[[0, A], [0.5, A], [0.95, G], [1.45, G], [1.9, A]], post=0.4, max=14), 'b': dict(S, aim=G, pre=1.2, post=0.6, max=16)},
+    film=[
+        dict(t='a', T=[(0, 0.0), (2.95, 'strike')], beat='tick', dashes=COMBO + CUT, rings=[('P3', 'yellow', -1, None), ('P0', 'yellow', -1, None)], chips=[('A', 3, [(0, 0.72), (1.68, None)], N), ('B', 0, [(0.72, 1.68)], N)], say=[say(0, 1.95, 'Combo or cut?\n*Count*\n*the inches.*', 60, (275, 1305), 'hook'), say(1.97, None, '*A.* The combo.', 72, (300, 1290))]),
+        dict(t='a', T=[(0, 'strike+0.05'), (0.6, 'hit6'), (0.8, 'hit6+0.06'), (2.0, 'strike+2.64'), (3.45, 'strike+2.72')], loose=True, hud=False, cam=(345, 580, 1.55), beat='low', trails=[(6, 'red')], rings=[('P3', 'yellow', -1, None)], dashes=[(SIX, P3, 'white'), (m(125, 469), P3, 'red', '@strike+2.64')], say=[say(0, 1.45, 'Half a degree\n*off.*', 72, (800, 850)), say('@strike+2.64', None, '*15.6 inches*\noff.', 92, (780, 1110))]),
+        dict(t='a', T=[(0, 'strike+2.72'), (1.5, 'rest')], beat='low', trails=[(6, 'red')], say=[say(0, None, '200 tries.\nIt went *49.*', 88, (320, 1260))]),
+        dict(t='a', T=[(0, 'rest'), (1.0, 'strike-0.05')], beat='low', say=[say(0, None, '<< *Now the cut.*', 64, (300, 1290))]),
+        dict(t='b', T=[(0, 'strike-0.9'), (1.3, 'strike')], beat='low', dashes=CUT, rings=[('P0', 'yellow', -1, None)], chips=[('B', 0, [(0, None)], N)], say=[say(0, None, '*B.* Same\n*half degree.*', 76, (300, 1270))]),
+        dict(t='b', T=[(0, 'strike+0.05'), (1.25, 'pot2-0.02'), (2.8, 'pot2+0.06')], loose=True, hud=False, cam=(590, 1400, 1.7), beat='full', jolt='@pot2', trails=[(2, 'yellow')], rings=[('P0', 'yellow', -1, None)], dashes=[(TWO, P0, 'white')], say=[say(1.25, None, '*1 inch* off.\n*It drops.*', 96, (400, 640))]),
+        dict(t='b', T=[(0, 'pot2+0.06'), (3.6, 'rest'), (3.9, 'rest')], beat='full', rack='0', trails=[(0, 'white')], say=[say(0, 1.6, '200 tries.\nIt went *195.*', 80, (625, 620)), say(1.6, None, 'Which friend\nshoots *every*\n*combo?*', 72, (625, 610), st='hook')])],
+    line=(15.0, 1290), cover=dict(shot=0, at=0.3, text='Combo\nor cut?', xy=(600, 620), size=110),
+    caption='The 4 into the 6, or the 2 in the corner.\nBoth shots here are hit half a degree off the perfect line. The 6 hits the rail 15.6 inches from the hole. The 2 is 1 inch off center and drops.\nWe ran each one 200 times in the game with the same shaky aim: combo 49, cut 195.\nWhich friend shoots every combo?\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #poolquiz #poolleague', comment='Combo or cut: which do you shoot?')
