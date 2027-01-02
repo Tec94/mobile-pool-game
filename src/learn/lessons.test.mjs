@@ -37,6 +37,12 @@ for (const l of LESSONS) {
 assert.match(play(at('kick'), 0, 0.45, { x: 0, y: 0, elev: 0 }).say, /cushion first/, 'kick: straight at the 2 is no kick');
 assert.match(play(at('jump'), 0, 0.5, { x: 0, y: 0, elev: 0 }).say, /hit the 2 first/, 'jump: a level shot hits the blocker');
 assert.match(play(at('safety'), at('safety').ref.ang, 0.02, { x: 0, y: 0, elev: 0 }).say, /hit nothing|cushion after/, 'safety: too soft is a foul');
+{ // Nothing hit: more power only for a cue ball that was too soft to get there, never for a jump or a kick struck too hard.
+  const say = (id, d, power) => { const l = at(id); return play(l, l.ref.ang + d, power, l.ref.tip).say; }, no = 'The cue ball hit nothing. ', aim = `${no}Follow the aim guide to the ghost ball.`;
+  assert.deepStrictEqual([say('aim', 0, 0.05), say('aim', 0.3, 0.4), say('kick', 0, 0.1), say('kick', -0.15, 1), say('jump', 0.3, 1)], [`${no}Use more power.`, aim, `${no}Use more power.`, aim, aim]);
+  const t = [at('kick'), ...VARIANTS.kick.map(v => ({ ...at('kick'), ...v }))].map(l => play(l, l.ref.ang, 1, l.ref.tip).say).filter(s => s.startsWith(no));
+  assert(t.length && t.every(s => s === `${no}Hit softer.`), `a kick on its line, too hard: ${t}`);
+}
 { // A bank lights two cushions next to each other round the table (six: the end rails, and each long rail either side
   // of its side pocket, numbered from the head half of the y = 0 rail), one of them the cushion the reference banks off.
   const l = at('bank'), lit = litCushions(l);
