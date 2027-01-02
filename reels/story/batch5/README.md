@@ -118,3 +118,6 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - Say "US league rules", or name APA or BCA: UK league players play blackball with other foul rules.
 - Never cut within 0.5 s of a ball at a pocket lip or of balls still rolling: show where they stop, since players look for the scratch. On the winning shot the cue ball stops well clear of a pocket.
 - Every option the question offers is shot or ruled out on screen. Two options that share one line are drawn one after the other, never on top of each other.
+- A named good player misses by a jaw rattle, never by a visible aim error. The last line adds a fact the hook did not give. A number in a hook must not read as a game ("nine").
+- When leagues differ, name the rule set (BCA or APA) at the moment of the ruling.
+- In a zoom or slow motion the target ball and its pocket stay in frame with the moving ball. No unmarked cue ball jump between two shots: show the roll.
