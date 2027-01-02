@@ -85,3 +85,7 @@ A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper
 `spins` in a shot: `[(ball, [(s after strike, roll), ...], (back colour, forward colour))]` draws the spin as a curved arrow beside a ball; roll -1 back, 0 slide, 1 rolling, taken from the engine.
 
 Closing line on another machine: copy `/mnt/project-files/reels/batch-5/takes/<stem>/` to `reels/work/<stem>/takes/`, then `film <stem> line "..."`; no web build is needed, the takes are filmed already.
+
+`rack='@pot5~+0.2'` in a shot shows the app's own score row of after the shot (ball gone, "On the 8") from that moment; without it the row stays wrong until the last ball stops. Use it on every made ball that ends a scene. Not for a miss or a foul: the turn would change too early.
+
+- A "what if" ruling (8 first, a scoop) needs its own shot or is left out: never over another live shot. When the ball can't be hit directly, draw the blocked line in the first picture.

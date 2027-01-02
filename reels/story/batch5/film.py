@@ -176,9 +176,11 @@ class Seg:
         d, t = self.d, self.t; rd = Reader(t); k = t.sc; q = 0.5 if half else 1; OW, OH = int(W * q), int(H * q); fol = None; cam = d.get('cam', FULL)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if half else '11', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
         gh = []; self.cov = {}
+        r2 = Reader(t); top = r2.get(round(t.rest) + 4)[:round(APP[1] * k)].copy() if 'rack' in d else None; r2.close()     # the app's own score row after the shot: the app shows it only when every ball has stopped
         for g in d.get('ghosts', ()): tk = take(self.R, g[0]); gh.append((points(tk, str(g[1]), (tk.s(g[3]) * FPS if len(g) > 3 else tk.rest)), COL[g[2]]))
         for i in range(self.n):
             s = i / FPS; tf, rate = self.tf(s); im = rd.get(round(tf))
+            if top is not None and s >= self.o(d['rack']): im = im.copy(); im[:len(top)] = top
             if isinstance(cam, dict):
                 b = cam.get('box', (300, 480, 560, 1400)); z = float(keyed([(self.o(r[0]), r[1]) for r in cam['z']], s)[0]) if isinstance(cam['z'], list) else cam['z']
                 p = np.clip(t.ball_at(str(cam['ball']), tf), b[:2], b[2:]); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
