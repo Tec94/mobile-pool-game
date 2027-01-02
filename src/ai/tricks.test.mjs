@@ -5,7 +5,7 @@ import { aiShot, ROLLOUTS, tricksTail } from './aim.ts';
 import { holeOf, kindOf, onLit } from './turn.ts';
 import { judge, newGame, newRec, record } from '../rules/rules.ts';
 import { stick } from '../progress/cues.ts';
-import { decide, enumerate, fancy, MASTERS, NINE, norm, plan, POCKETS, R, randomLayout, rng, SOLIDS, STRIPES, sub, TIERS, W, H } from './shot-ai.ts';
+import { decide, enumerate, escape, fancy, MASTERS, NINE, norm, plan, POCKETS, R, randomLayout, rng, SOLIDS, STRIPES, sub, TIERS, W, H } from './shot-ai.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const table = ({ cue, balls }) => ({ B: [cue, ...balls].map(b => mk(b.x / 1000, b.y / 1000)), ids: [0, ...balls.map(b => b.id)] });
@@ -97,6 +97,11 @@ for (const [type, rails] of [['bank', 2], ['bank', 3], ['kick', 2], ['kick', 3]]
   const { B, ids } = table({ cue, balls });
   for (let i = 0; i < 3; i++) { const r = aiShot(B, ids, SOLIDS, STRIPES, M, rng(i)), s = simulate(B, r.shot, undefined, 30000); assert(ids[s.first] === 1 && !s.scratch, `escape ${i} hits the 1 first`); }
   ok(`a hooked Masters escapes with a legal hit (${pick.rails ? `kick off ${pick.rails}` : 'jump'})`);
+}
+{ // The cue ball frozen on its own ball, another ball up: there is no lane to jump, so no jump with an aim that is no number.
+  const e = [1000, 1024, 1100].map(x => escape({ x, y: 600 }, [{ id: 1, x: x + 2 * R, y: 600 }, { id: 9, x: 1500, y: 900 }], SOLIDS));
+  assert(e.every(s => !s || Number.isFinite(s.aim)), `aims ${e.map(s => s?.aim)}`);
+  ok('a cue ball frozen on its ball gives no jump');
 }
 { // At the hard stop (0 ms: no clock either) the Masters plays the pot it planned, as Legend would: never a safety for
   // want of time.

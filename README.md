@@ -148,5 +148,9 @@ provisioning profile, and the App Store Connect app if it doesn't exist: say yes
 itself (`eas.json`). The build reaches TestFlight about 10 to 30 min after the upload. Bump `version` in `app.json`
 for each new App Store version.
 
+Without a computer at hand, GitHub starts the same build (`.github/workflows/testflight.yml`). Push the commit to a branch
+named for its version: `git push origin origin/dev:refs/heads/testflight-1.5.2`. It refuses a commit that has not passed
+the `launch` job of the iOS build workflow, which wins a match, opens each case and opens the App Clip on a simulator.
+
 Store answers: no encryption beyond Apple's (`usesNonExemptEncryption: false`). Data collected for online play,
 sign-in and purchases: [store/privacy-answers.md](store/privacy-answers.md) (privacy policy: [PRIVACY.md](PRIVACY.md)).

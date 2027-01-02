@@ -8,6 +8,7 @@ import type { Live } from '../online/device.ts';
 import type { Net } from '../online/match.ts';
 import type { Play } from '../online/protocol.ts';
 import { shown } from '../progress/rival.ts';
+import { choose, type State } from '../rules/rules.ts';
 import type { Scenario } from '../scenarios/scenarios.ts';
 import { RIVAL, type Settings } from '../settings/settings.ts';
 import type { TourMatch } from './GameScreen.tsx';
@@ -79,3 +80,8 @@ export function setupOf(m: Mode, { set, live, tour, rating }: { set: Settings; l
     }
   }
 }
+
+// The 8 alone on an open 8-ball table: rules.ts has every shot there as a foul, so both players are put on the 8 (WPA 4.4).
+// shortcut: for the offline tables only. Move it into rules.ts with the next change that raises PROTOCOL.
+export const onlyEight = (s: State): State =>
+  s.game === 8 && s.phase === 'play' && s.solids < 0 && !s.choice && s.balls.join() === '8' ? choose({ ...s, solids: s.turn, choice: [{ label: '' }] }, 0) : s; // choose() lights the cushions of Bank shots

@@ -2,16 +2,16 @@
 // table, and the player's aim goes to them. Game (GameScreen.tsx) makes the player's own strikes and rulings, and says each
 // step back to the server as it is ruled.
 import { type RefObject, useEffect, useRef } from 'react';
-import { type Shot, strike } from '../physics/engine';
+import { type Ball, type Shot, strike } from '../physics/engine';
 import { newLook } from '../render/balls';
 import { LEVEL } from '../render/tip';
 import { choose, legalFirst, newGame, newRec, type Rec, setCall, type State, timeUp } from '../rules/rules';
 import { nearest, wrap } from '../shot/aim';
 import type { Settled } from '../progress/pay';
 import type { Live } from '../online/device';
-import { glide, next } from '../online/match';
+import { glide, next, onScreen } from '../online/match';
 import { AIM_SEND } from '../online/protocol';
-import { cueAt, endsAt, placeCue, type Table as Official } from '../online/replay';
+import { cueAt, endsAt, matchOver, placeCue, type Table as Official } from '../online/replay';
 import type { ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import type { Table } from './GameScreen';
@@ -20,16 +20,17 @@ import type { Table } from './GameScreen';
 export const laid = (t: Pick<Official, 'B' | 'ids' | 's'>) => { const B = t.B.map(b => ({ ...b })); return { B, ids: [...t.ids], look: newLook(B), rules: t.s, rec: null as Rec | null, push: false }; };
 
 // The refs and calls of Game that the friend's steps play through. live and seat = the match's setup and the player's seat,
-// fixed for the life of the screen; stepping = the step on the table now (-1 none), which Game reports once ruled.
+// fixed for the life of the screen; stepping = the step on the table now (-1 none), which Game reports once ruled; pre =
+// the balls at the strike, for the pay.
 export interface LiveCtx {
   net?: Live; live?: ReturnType<Live['now']>['setup']; seat: number; game: 8 | 9; callAll: boolean;
-  table: RefObject<Table>; score: RefObject<[number, number]>; end: RefObject<Settled | null>; moving: RefObject<boolean>; lining: RefObject<boolean>; stepping: RefObject<number>;
+  table: RefObject<Table>; score: RefObject<[number, number]>; end: RefObject<Settled | null>; moving: RefObject<boolean>; lining: RefObject<boolean>; stepping: RefObject<number>; pre: RefObject<Ball[]>;
   shot: ShotStore; tip: TipStore; shut: () => boolean; shotOf: (power: number) => Shot; apply: RefObject<(s: State) => void>; payLive: (s: State) => void;
   paint: (again?: boolean) => void; redraw: () => void; wake: RefObject<() => void>;
 }
 
 // follow = show the friend's aim from here (a rack just laid); aimMoved = the player dragged the cue ball in hand.
-export function useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake }: LiveCtx) {
+export function useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, pre, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake }: LiveCtx) {
   // A live match: the friend's cue as they aim (#251), shown as the AI lines up (useAiTurn.ts lineUp): the stick and its
   // guide, the rail and the tip, locked, and the cue ball in hand where they hold it. Each aim heard glides on from where
   // the cue is drawn (match.ts glide).
@@ -91,16 +92,19 @@ export function useLiveMatch({ net, live, seat, game, callAll, table, score, end
     if (st.t === 'timeout') { if (!t.rules.choice) { stepping.current = st.turn; apply.current(timeUp(t.rules)); } return; } // the shooter's shot clock ran out
     if (st.at && !placeCue(t.B, st.at[0], st.at[1], t.rules.hand)) return;
     if (st.call !== undefined) t.rules = setCall(t.rules, st.call);
+    pre.current = t.B.map(b => ({ ...b })); // as fire (GameScreen.tsx): a step can be the player's own, struck again after a sync or a start of the app, and its pots are priced from here
     stepping.current = st.turn; t.push = !!st.push; t.rec = newRec(st.shot); strike(t.B[0], st.shot, cueAt(live, t.rules.turn));
     moving.current = true; shot.set({ aim: st.shot.ang, power: 0, locked: true }); paint(); redraw(); wake.current();
   };
   // The server's table is laid when this one is not it (the reducer raised reset), then the steps after it play.
   const resets = useRef(net?.net.reset);
+  // The match the app was killed in was played out meanwhile: it pays now (awardLive pays a match once).
+  useEffect(() => { const o = net?.rejoined && onScreen(net.now()); if (o && matchOver(live!, o)) { payLive(o.s); paint(); } }, []);
   useEffect(() => {
     if (!net) return;
     if (resets.current === net.net.reset) { pull(); follow(); return; } // an aim heard while this table moved shows once it rests
     resets.current = net.net.reset; stepping.current = -1; moving.current = false; unline();
-    const o = net.now().official!, was = score.current; table.current = laid(o); score.current = [...o.score];
+    const o = onScreen(net.now()), was = score.current; table.current = laid(o); score.current = [...o.score];
     if (endsAt(live!, was, o) && !end.current) payLive(o.s); // the last step came in the sync
     paint(); redraw(); shot.set({ aim: nearest(o.B, shot.get().aim, i => legalFirst(o.s, o.ids[i])), power: 0, fine: false, locked: shut() }); pull(); follow();
   }, [net?.net.reset, net?.net.steps.length, net?.net.shown]); // shown: a step that came in while this table moved plays once it rests

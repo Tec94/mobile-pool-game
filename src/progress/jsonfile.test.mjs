@@ -3,15 +3,15 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { jsonFiles } from './jsonfile.ts';
 
-// Files in a Map; fail = a name whose writes throw, failMove = a name that moves onto it throw.
+// Files in a Map; fail = a name whose writes and deletes throw, failMove = a name that moves onto it throw.
 function fake(fail = '', failMove = '') {
   const m = new Map();
   const file = name => ({
     get exists() { return m.has(name); },
     textSync() { if (!m.has(name)) throw Error('none'); return m.get(name); },
     writeSync(s) { if (name.startsWith(fail + '.')) throw Error('disk full'); m.set(name, s); },
-    moveSync(to) { if (to.name === failMove) throw Error('disk full'); m.set(to.name, m.get(name)); m.delete(name); },
-    delete() { m.delete(name); },
+    moveSync(to, { overwrite }) { if (to.name === failMove) throw Error('disk full'); if (m.has(to.name) && !overwrite) throw Error('exists'); m.set(to.name, m.get(name)); m.delete(name); },
+    delete() { if (name === fail + '.json') throw Error('locked'); m.delete(name); },
     name,
   });
   return { m, fs: jsonFiles(file) };
@@ -35,6 +35,8 @@ test('dropJson removes the file and its backups', () => {
   assert(m.has('tournament.bak.json'));
   assert(fs.dropJson('tournament')); assert.strictEqual(fs.loadJson('tournament'), null);
   assert(fs.dropJson('scenarios'), 'nothing there: still true');
+  const held = fake('tournament'); held.m.set('tournament.json', '{"v":1}');
+  assert(!held.fs.dropJson('tournament'), 'a file that could not be deleted: false, so the caller does not take it as gone');
 });
 
 test('a save over a damaged file keeps it as <base>.damaged.json (latest only), and loadJson never loads that copy', () => {

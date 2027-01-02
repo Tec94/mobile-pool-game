@@ -4,6 +4,7 @@ import type { Pay } from '../progress/pay.ts';
 
 export const GEN_VERSION = 1; // bumping changes every pick, past days too; stars stay keyed by date
 export const CHALK_CAP = 7;
+const BORN = '2026-10-01'; // no day before it is real: the Daily Table came after it
 export const DAILY_XP = 100, STAR_COINS = 30; // XP on the first clear of a day, coins per first-time star
 
 // Stars, as bits like the scenarios: 1 clear, 2 within par, 4 guide off.
@@ -60,9 +61,11 @@ export function readDaily(text: string | null, today: string): Daily {
   let o: any = null;
   try { o = JSON.parse(text ?? 'null'); } catch {}
   if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
-  const firstDay = isDay(o.firstDay) && o.firstDay < today ? o.firstDay : today; // today is always playable
+  // Today is always playable. But a clock that fell back to before BORN (1970 after a dead battery) leaves the saved first day.
+  let firstDay = isDay(o.firstDay) && (o.firstDay < today || today < BORN) ? o.firstDay : today;
+  if (firstDay < BORN && today >= BORN) firstDay = [today, ...Object.keys(o.stars ?? {})].filter(k => isDay(k) && k >= BORN).sort()[0]; // saved by such a clock: 20,000 days on the Daily screen
   const stars: Record<string, number> = {};
-  for (const [k, v] of Object.entries(o.stars ?? {})) if (isDay(k) && k >= firstDay && Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 7) stars[k] = v as number;
+  for (const [k, v] of Object.entries(o.stars ?? {})) if (isDay(k) && (k >= firstDay || k < BORN) && Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 7) stars[k] = v as number;
   const c = o.chalk ?? {}, charges = Number.isInteger(c.charges) ? Math.max(0, Math.min(CHALK_CAP, c.charges)) : 0;
   return { firstDay, stars, chalk: { charges, lastGrantDay: isDay(c.lastGrantDay) ? c.lastGrantDay : addDays(today, -1), armed: c.armed === true && charges >= 1 } };
 }
