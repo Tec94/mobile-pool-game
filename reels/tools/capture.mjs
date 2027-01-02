@@ -54,6 +54,7 @@ for (const ld of career ? spec.lead || [] : []) {
   await p.waitForTimeout(1500);
 }
 if (career && spec.rules) await p.evaluate((r) => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, ...r }; g.paint(); g.redraw(); g.dirty(); }, spec.rules);
+if (spec.tipSheet) await p.getByLabel('Set spin and cue elevation').click(); // spec.tipSheet: the spin and cue angle sheet is open in the pre-roll, and the cue rises to spec.elev in its first half
 await p.clock.pauseAt(await p.evaluate(() => Date.now()) + 1000); // from here app time only moves when we say
 
 // the layout: listed balls on at their spots, every other object ball off; rules: open table in play, shooter's turn
@@ -117,7 +118,7 @@ const pre = Math.round((spec.pre ?? 1.0) * FPS), post = Math.round((spec.post ??
 const aimAt = (t) => { const k = spec.aims; if (!k?.length) return null; if (t <= k[0][0]) return k[0][1]; for (let j = 1; j < k.length; j++) if (t <= k[j][0]) return k[j - 1][1] + (k[j][1] - k[j - 1][1]) * (t - k[j - 1][0]) / (k[j][0] - k[j - 1][0]); return null; };
 // spec.aimRules = rules laid over the table's during the pre-roll only, without a repaint of the HUD: a quiz that aims at a trap sets {solids: -1}, or the guide marks the foul in red before the answer
 const aimRules = (r) => p.evaluate((r) => { const g = globalThis.__g, t = g.table.current, was = t.rules; t.rules = { ...was, ...r }; g.dirty(); return was; }, r), was = spec.aimRules && await aimRules(spec.aimRules);
-for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); await frame(); }
+for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); if (spec.tipSheet) await p.evaluate((e) => { const g = globalThis.__g; g.tip.set({ ...g.tip.get(), elev: e }); }, Math.round((spec.elev || 0) * Math.min(1, 2 * i / pre))); await frame(); }
 const late = spec.hideCall && spec.callLate === undefined; // the real rules come back at the pull, or only at the stroke
 if (was && !late) await aimRules(was);
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
@@ -125,6 +126,7 @@ if (!ai) { // the pull on the rail, then the strike with the spec's exact engine
   const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
   // spec.callLate = pocket: the 8's pocket is called only now, as the pull starts. Until then the app asks ("Call a pocket.") and rings no pocket red: a quiz must not show the answer
   if (spec.callLate !== undefined) await p.evaluate((k) => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, call: k }; g.paint(); g.redraw(); g.dirty(); }, spec.callLate);
+  if (spec.push) await p.evaluate(() => { const g = globalThis.__g; g.table.current.push = true; g.redraw(); }); // 9-ball: the same flag the app's own Push out button sets
   for (let i = 1; i <= n; i++) { await pose(pull * i / n); await frame(); }
   if (was && late) await aimRules(was); // the 8's call only for the stroke itself: no pocket ring in the pull
   await p.evaluate((sh) => { globalThis.__forceShot = sh; globalThis.__g.fire(0.5); globalThis.__forceShot = undefined; }, sh);
