@@ -646,7 +646,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       </Canvas>
       {hud && <Text pointerEvents="none" style={[styles.rates, { top: pad.top + HUD, left: pad.left + 8 }]}>{rates}</Text>}
       <View {...layer}>
-      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S?.title} line={S && `Try ${tries} · ${tries > par(S) ? `the star was within ${par(S)} tries` : `a star within ${par(S)} tries`}`} hint={fresher && !S && !n && view.land ? taught ? FIRST_SHOT : '\u00a0' : undefined}>
+      {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S?.title} line={S && `Try ${tries} · ${tries > par(S) ? `the star was ${par(S)} tries` : `star within ${par(S)} tries`}`} hint={fresher && !S && !n && view.land ? taught ? FIRST_SHOT : '\u00a0' : undefined}>
         {S && <Btn label={guideOff ? 'Aim guide\noff' : 'Aim guide\non'} name="Aim guide" on={!guideOff} onPress={() => showGuide(guideOff)} />}
       </LessonHud>}
       {(taught || unshot && !lay.note) && !view.land && <FirstShot rules={rules} view={view} band={lay.note} calm={calm} />}

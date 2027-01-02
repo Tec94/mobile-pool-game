@@ -7,7 +7,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { guidedLine, type Lesson, SOLO_RUN, type Stage } from '../learn/lessons';
 import { BAR } from '../render/table';
 import { C, DARK, FONT } from '../theme';
-import { Slab } from './slab';
+import { FitTxt, Slab } from './slab';
 
 export const LESSON_HUD = 92; // screen units above the table: the step, the goal on up to two lines, one line of help
 
@@ -22,7 +22,7 @@ export function LessonHud({ lesson, n, stage, run, land, pad, head, line: said, 
       <View style={styles.slab} accessible accessibilityLiveRegion="polite"><Slab paint={DARK} lip={3} radius={3} style={{ flex: 1 }} face={styles.text}>
         <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.eyebrow}>{head ?? `Lesson ${n + 1} · ${STEP[stage]}`}</Text>
         <Text maxFontSizeMultiplier={1.1} numberOfLines={2} style={styles.say}>{lesson.say}</Text>
-        <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.line}>{line}</Text>
+        <FitTxt maxFontSizeMultiplier={1.1} style={styles.line}>{line}</FitTxt>
         {!!hint && <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.line}>{hint}</Text>}
       </Slab></View>
       {!!children && <View style={styles.key}>{children}</View>}
