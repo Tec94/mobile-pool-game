@@ -89,3 +89,16 @@ Closing line on another machine: copy `/mnt/project-files/reels/batch-5/takes/<s
 `rack='@pot5~+0.2'` in a shot shows the app's own score row of after the shot (ball gone, "On the 8") from that moment; without it the row stays wrong until the last ball stops. Use it on every made ball that ends a scene. Not for a miss or a foul: the turn would change too early.
 
 - A "what if" ruling (8 first, a scoop) needs its own shot or is left out: never over another live shot. When the ball can't be hit directly, draw the blocked line in the first picture.
+
+- "Has to", "no straight pot", "hooked" = checked for all six pockets: blocked, or a cut over 75 degrees, and the dead lines are drawn. One number counts one thing: beside a skill level say "balls left", or it reads as games. After a zoom crops the score row, the caption names who shoots at every change of turn. No full-screen frame between the last ball and the end card.
+
+- A word that settles the money or the game stays 1.2 s or more; a miss stops with the ball clear of the hole. One event per caption: the second half comes with the shot it names. The deciding shot is never shown at full-screen size.
+
+- The opening question holds the answer as one of its options, in the payoff's words. Never a bare ball number beside another number ("3 hits, 5 drops"): "the 5-ball". The cue ball never moves across a cut: a follow-on shot starts where it stopped. The 8 is on every table.
+
+- Two takes that differ in speed must look different: real speed for the roll, slow only at the moment of truth, and the numbers big on screen. One colour, one meaning in the whole reel. Turn tab, tally and caption agree in every frame (`rack` also works for a foul, from the moment the caption gives the turn away).
+
+Reference for quizzes, skills and rules since review 20: `/mnt/project-files/reels/v2/17-call-it/17-call-it.mp4` (72k views, our best posted reel, same bytes as posted). The old one, spare-quiz-which-pocket, has no 8-ball on the table. Blind reviewers score the 72k reel LOW (4.7 in r21): the blind score finds faults, it does not foretell views.
+
+- OPENING OF EVERY CHOICE QUIZ (data + reviews 20, 21): full table, and the app's own aim line swings from one option to the other in the first 1.8 to 2 s (`aims` in the take: `[[t, deg], ...]`), with both routes lettered or dashed; only then the shot. Our two best quizzes ever (72k and 21k views, 22 to 23% skip) open exactly so; the copies that opened on a card or a still table had 37 to 51% skip. A quiz that fires at 0.75 to 1.5 s gives no time to guess.
+- The right answer finishes clean: the cue ball never comes within a ball of a pocket. A measure on the claim ("2 inches / 2.25", "five feet") and the name of the ball that moves ("Cue ball: two rails.").
