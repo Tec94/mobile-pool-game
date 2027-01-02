@@ -79,7 +79,7 @@ export function StageHud({ name, hud: { flag, run: worth, bonus, sub, unit, live
 export function StageResult({ st, unit, rules, over, next, exit, again, home }: { st: Stage; unit: Hud['unit']; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: (() => void) | null; exit: () => void; again: () => void; home: () => void }) {
   const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = resultsRow(p.drops, p.saved ? p : null);
   return (
-    <Results rules={{ ...rules, note: pass || st.play.kind !== 'run' ? '' : missed(st.play, run, rules.balls.length) }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1} · ${st.name}`} title={pass ? 'Cleared' : 'Not cleared'} gold={pass} names={[]}
+    <Results rules={{ ...rules, note: pass || st.play.kind !== 'run' ? '' : missed(st.play, run, rules.balls.length) }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1} · ${st.name}`} title={pass ? 'Cleared' : p.replay ? 'Not this time' : 'Not cleared'} gold={pass} names={[]}
       pay={p.saved ? { rows: [{ label: p.replay ? 'Replay pay' : pass ? 'Stage pass' : 'Try', ...p.paid }], total: p.paid } : undefined}
       level={p.saved ? { from: over.xp0, to: p.profile.xp } : undefined} drops={row.tiles} why={p.saved ? paidFor(p) : []}
       onSlab={<View style={styles.goals}>
