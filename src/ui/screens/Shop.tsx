@@ -77,7 +77,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
         <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.cardName}>{nameOf(c).replace(' ', '\n')}</Txt>
         {/* a line every card keeps, so the names stand level: the Tour Case's pity count */}
         <FitTxt style={styles.pity}>{c === 'tour' ? `Legendary in ${pityLeft(s)}` : ''}</FitTxt>
-        <View style={styles.chip}>{c === 'daily' ? <Txt style={styles.chipText}>{dayChip}</Txt> : <><Mark id={pr.unit === 'coins' ? 'coin' : 'diamond'} size={14} /><Txt style={styles.chipText}>{num(pr.n)}</Txt></>}</View>
+        <View style={styles.chip}>{c === 'daily' ? <FitTxt style={styles.chipText}>{dayChip}</FitTxt> : <><Mark id={pr.unit === 'coins' ? 'coin' : 'diamond'} size={14} /><Txt style={styles.chipText}>{num(pr.n)}</Txt></>}</View>
         {badge && <View style={styles.badge}><Txt style={styles.badgeText}>{`×${n}`}</Txt></View>}
       </Slab>
     );
@@ -95,7 +95,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1, minHeight: 0 }} face={styles.panel} aria-hidden={odds}>
       <View style={styles.head}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{name}</Txt>
+        <FitTxt accessibilityRole="header" style={styles.title}>{name}</FitTxt>
         <View style={styles.tag}><Txt style={styles.tagText}>{`${rows.drops} drops`}</Txt></View>
       </View>
       {/* the alert lies over the picture's foot, so the keys stay where they are under a finger
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   cardName: { fontFamily: FONT.display, fontSize: 17, lineHeight: 19, color: C.chalk, textAlign: 'center' },
   pity: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, height: 13, color: C.chalk, opacity: 0.8, marginTop: -4, marginHorizontal: -3 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#0006', borderRadius: 3, paddingHorizontal: 8, height: 28, maxWidth: '100%' },
-  chipText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
+  chipText: { flexShrink: 1, fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
   badge: { position: 'absolute', top: 6, right: 6, backgroundColor: CREAM[0], borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1 },
   badgeText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.ink },
   fit: { flex: 1, minHeight: 0, minWidth: 0, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
