@@ -267,7 +267,7 @@ function Root({ full }: { full: boolean }) {
     const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
     setRoute({ at: 'stage', tries: ++tries.current, career: { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) } }); // beaten: the stages passed (Vesper's pick card offers the bosses among them)
   }); };
-  if (opener.current) { opener.current = false; playStage('garage-1'); } // in the render, not an effect: no menu is drawn first, and none turns the screen to its own way up
+  if (opener.current) { opener.current = false; if (route.at === 'home') playStage('garage-1'); } // in the render, not an effect: no menu is drawn first, and none turns the screen to its own way up. Only over Home: a live match or a link that the app opened on comes first
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p, ...('callAll' in p && { callUp: false }) }));
   const table = playing(route);
   // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
