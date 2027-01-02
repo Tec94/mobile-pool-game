@@ -110,3 +110,5 @@ Reference for quizzes, skills and rules since review 20: `/mnt/project-files/ree
 BAR since review 23: above the reference in the same sitting AND 6.5 or more. The 72k quiz scores 4.2 to 5.0 with blind reviewers, so beating it alone is too easy.
 
 `rack` copies only the two cards (y 12 to 143), since the next cue sticks out above and below them. In 9-ball the ball row lies at y 165 to 219: `rack=('@pot9~+0.2', 165, 219)`.
+
+- A caption that claims a contact (a rail, ball first, over) stands on a freeze of that contact with a mark at the spot, never on other film. A quiz survives the stop shot: speed and spin are fixed in the words, or the wrong option fails at any speed. Frame 0 carries the whole question: every label there, the aim line on a ball.
