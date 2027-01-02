@@ -176,7 +176,7 @@ class Seg:
         d, t = self.d, self.t; rd = Reader(t); k = t.sc; q = 0.5 if half else 1; OW, OH = int(W * q), int(H * q); fol = None; cam = d.get('cam', FULL)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if half else '11', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
         gh = []; self.cov = {}
-        rk = d.get('rack'); rk = (rk, 12, 143) if isinstance(rk, str) else rk; r2 = Reader(t); top = r2.get(round(t.rest) + 4)[:round(rk[2] * k)].copy() if rk else None; r2.close()     # the app's own score row after the shot: the app shows it only when every ball has stopped; 9-ball: ('@pot9~+0.2', 165, 219) takes the ball row instead
+        rk = d.get('rack'); rk = rk if rk is None or isinstance(rk, tuple) else (rk, 12, 143); r2 = Reader(t); top = r2.get(round(t.rest) + 4)[:round(rk[2] * k)].copy() if rk else None; r2.close()     # the app's own score row after the shot: the app shows it only when every ball has stopped; 9-ball: ('@pot9~+0.2', 165, 219) takes the ball row instead
         for g in d.get('ghosts', ()): tk = take(self.R, g[0]); gh.append((points(tk, str(g[1]), (tk.s(g[3]) * FPS if len(g) > 3 else tk.rest)), COL[g[2]]))
         for i in range(self.n):
             s = i / FPS; tf, rate = self.tf(s); im = rd.get(round(tf))
