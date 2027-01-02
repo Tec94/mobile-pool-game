@@ -82,7 +82,7 @@ import { type Carry, useCareerRun } from './useCareerRun';
 import { type Bench, useSandbox } from './useSandbox';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
-import { foePts } from '../online/match';
+import { foePts, onScreen } from '../online/match';
 import { ratedLine } from '../online/rating';
 import { cueAt, placeCue, rackAt, stateHash } from '../online/replay';
 import { STICK } from './stick';
@@ -177,7 +177,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const L: Lesson | undefined = S ?? LESSONS[n];
   const at = useRef(L); // the table up: in a lesson's solo step, a new one every shot
   const [bench0] = useState(() => sb?.table()); // once: it hands its balls to the frame loop, and a render while they roll must not
-  const table = useRef(sr ? sr.table() : bench0 ? bench0 : L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
+  const table = useRef(sr ? sr.table() : bench0 ? bench0 : L ? newLesson(L) : net ? laid(onScreen(net.now())) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
   useState(() => { const t = table.current; if (career && !sr && !saved0 && !t.rules.note) t.rules = { ...t.rules, note: career.stage.line }; }); // a stage's match opens on its rule line: Next goes past the map's panel that says it
   // The lesson's step, the passes in a row in the solo step, and the verdict on the last shot (a card over the table).
   const [stage, setStage] = useState<Stage>('watch'), [run, setRun] = useState(0), [said, setSaid] = useState<Said | null>(null);
@@ -191,7 +191,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // The table never changes during play: one picture, drawn again only when the window does.
   const felt = useMemo(() => { const rec = Skia.PictureRecorder(); drawTable(Skia, rec.beginRecording(), view, CLOTHS[cloth]); return rec.finishRecordingAsPicture(); }, [...where, cloth]);
 
-  const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
+  const score = useRef<[number, number]>(net ? [...onScreen(net.now()).score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
   const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
   const drops = useRef<Drop[]>([]), why = useRef<string[]>([]); // what the match's other pays saved (progress.ts featsDone, dayCase, dayWin), for the drops row with the award's; why = what they were for, in two words each
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
