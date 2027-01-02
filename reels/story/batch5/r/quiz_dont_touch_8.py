@@ -6,8 +6,8 @@ A_, B_ = ('A', 1, [(0, 0.6), (1.5, 2.25)], (-118, 4)), ('B', 3, [(0.6, 1.5)], (1
 R = dict(takes={'a': dict(S, aim=A, pre=1.9, pull_s=0.45, aims=[[0, A], [0.3, A], [0.9, C], [1.35, C], [1.8, A]], dt=16, frameMs=16, post=3.0, max=16), 'b': dict(S, aim=C, pre=0.5, pull_s=0.4, post=0.5),
                 'k': dict(balls={0: [1.6555, 0.824], 8: B[8], **P}, aim=149.14, power=0.3, tip=[0, -0.3], rules={'solids': 1, 'call': 'x'}, pre=0.5, pull_s=0.4, post=1.0)},
     film=[
-        dict(t='a', T=[(0, 0.0), (2.25, 'strike-0.1'), (2.35, 'strike'), (2.7, 'strike')], beat='tick', dashes=[(TEN, (2.17, 0.04), 'white'), (TEN, (2.17, 1.08), 'white')], rings=[(8, 'yellow', -1, None)], chips=[A_, B_],
-             say=[(0, 2.2, 'One of these\nsinks the 8 *early.*', 'hook', dict(at=(466, 420), size=54)), (2.2, None, 'Same speed.\nNo spin.', 'mid', dict(at=(466, 430), size=72))]),
+        dict(t='a', T=[(0, 0.0), (2.25, 'strike-0.1'), (2.35, 'strike'), (2.7, 'strike')], beat='tick', dashes=[(TEN, (2.17, 0.04), 'white'), (TEN, (2.17, 1.08), 'white')], rings=[(8, 'yellow', -1, 0.5), (8, 'yellow', 0.5, 1.0), (8, 'yellow', 1.0, None)], chips=[A_, B_],
+             say=[(0, 2.2, 'One of these\nsinks the 8 *early.*', 'hook', dict(at=(431, 440), size=70)), (2.2, None, 'Same speed.\nNo spin.', 'mid', dict(at=(466, 430), size=72))]),
         dict(t='a', T=[(0, 'strike+0.05'), (1.3, 'pot10'), (3.5, 'pot8'), (4.2, 'pot8+0.7'), (4.9, 'pot8+0.7')], loose=True, cam=[(0, 540, 960, 1.0), (2.4, 530, 950, 1.05), (3.1, 290, 905, 2.0), (4.9, 285, 905, 2.1)], beat='tick', trails=[(0, 'white'), (10, 'b2')], rings=[(8, 'yellow', -1, '@pot10')], chips=[('A', 1, [(0, None)], (-118, 4))],
              say=[('@pot10~+0.2', 2.9, 'The 10 is *in...*', 'mid', dict(at=(330, 560), size=70)), ('@pot8~+0.2', None, 'So is\n*the 8.*', 'mid', dict(at=(680, 560), size=120))]),
         dict(t='a', T=[(0, 'end-0.5'), (1.2, 'end')], loose=True, cam=[(0, 540, 330, 1.0), (1.2, 540, 340, 1.04)], beat='low', say=[(0, None, 'You *lose.*', 'mid', dict(at=(540, 480), size=140))]),
