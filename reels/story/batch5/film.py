@@ -197,7 +197,7 @@ class Seg:
             img = cv2.warpAffine(im, A, (OW, OH), flags=cv2.INTER_LINEAR if half else cv2.INTER_LANCZOS4 if z > k else cv2.INTER_AREA, borderValue=GROUND); clear = img; w = max(2, round((5 + 1.6 * z) * q)); sc = lambda p: scr(p) * q
             any_ = False
             for x in d.get('dashes', ()):
-                if len(x) < 4 or s >= self.o(x[3]): img = line(img, [sc(t.m2w(*x[0])), sc(t.m2w(*x[1]))], COL[x[2]], max(2, w - int(3 * q)), True); any_ = True
+                if len(x) < 4 or s >= self.o(x[3]): img = line(img, [sc(t.m2w(*x[0])), sc(t.m2w(*x[1]))], COL[x[2]], max(2, round(x[4] * q)) if len(x) > 4 else max(2, w - int(3 * q)), len(x) < 5); any_ = True
             for p, c in gh: img = line(img, sc(p), c, w, a=0.85); any_ = True
             for x in d.get('marks', ()):
                 if s >= self.o(x[2]): u, v = sc(t.m2w(*x[0])); cv2.circle(img, (int(u * 16), int(v * 16)), int(t.ball_r * z * q * 16), COL[x[1]], max(2, w - 3), cv2.LINE_AA, 4)

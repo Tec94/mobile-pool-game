@@ -139,3 +139,4 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - The wrong option looks makeable in frame 0: the drawn line does not touch the blocker yet. A wrong pick is punished within 2 s by the other player's shot, not by a turn change alone.
 - League words: "tied up", not "stuck"; "center", not "stop", for a tip.
 - After the last ship run `python -m reels.story.batch5.ship sums`: the shared drive adds a provenance record (C2PA, "Claude provided this file") to every video and cover, so the copy there has another md5 than the work file; picture and sound are the same.
+- `dashes` takes an optional 5th item, a width in screen px: the line is then thin and solid (ticks across a small gap).
