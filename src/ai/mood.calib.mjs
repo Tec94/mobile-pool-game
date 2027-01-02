@@ -64,8 +64,9 @@ async function sal() { // Sal coasts, then wakes: on the same seeded racks, his 
 // asks, and her mood must move in 5% of racks. Fit on these 400 racks (#330 DESIGN-CALLS.md): Rhea against the wall,
 // off 60.3%, nerves 2 shots -0.5 60.3%, -1 60.3% (moved in 38); against the plain tier off 50.8%, -1 50.8% (moved in 19).
 // Viv against the plain tier: off 44.0%, hot +0.15 a pot up to +0.45 51.8%, +0.1 up to +0.3 47.3% (moved in 393).
-// Since the aim errors of 2027-01-02 Viv and Isla play 1600 racks: the gap of two runs of 400 moves by 7 points on luck alone,
-// past the limit of 6. Viv: 8.8 on the first 400, 2.6 on 1600; Isla: -6.5 and 0.1.
+// Since the aim errors of 2027-01-02 Viv, Isla and Dov play 1600 racks: the gap of two runs of 400 moves by 7 points on luck
+// alone, past the limit of 6. Viv: 8.8 on the first 400, 2.6 on 1600; Isla: -6.5 and 0.1; Dov: 5.6 and 4.1. On 1600 racks
+// Viv at +0.15 up to +0.45 is 2.9, so the 51.8% above was mostly luck; at +0.3 up to +0.9 she is 7.0 and fails.
 const rheaViv = () => Promise.all([['bar-5', 'Rhea, rattled when hooked', 'wall', 0.05], ['club-5', 'Viv, sharper with each pot', undefined, 0.1, 1600]].map(async ([id, name, me, some, N = 400]) => {
   const { off, on } = await moodRates(id, N, me);
   assert(on.moved > some * N, `${name}: the mood moves in some racks (${on.moved} of ${N})`);
@@ -78,7 +79,7 @@ const rheaViv = () => Promise.all([['bar-5', 'Rhea, rattled when hooked', 'wall'
 // style: off 50.2%, nerves 2 shots -1 49.5%, moved in 67 racks (against the plain tier: 50.2%, 51.7%, 61). Dov wakes at two
 // up, so in two racks of three: off 47.5%, -0.3/+0.5 52.3% (woke in 267), -0.4/+0.4 51.0% (woke in 272). Isla against the plain tier: off 49.5%, hot +0.1 a
 // pot up to +0.3 51.5%, moved in 335. About 4 to 25 minutes of one core each: the ratings are 3.8 to 5.1.
-const nedDovIsla = () => Promise.all([['hall-5', 'Ned, rattled when hooked (9-ball)', 'wall', 0.05], ['floor-5', 'Dov, the coaster who wakes at two up', undefined, 0, true], ['penthouse-5', 'Isla, sharper with each pot', undefined, 0.1, false, 1600]].map(async ([id, name, me, some, wake, N = 400]) => {
+const nedDovIsla = () => Promise.all([['hall-5', 'Ned, rattled when hooked (9-ball)', 'wall', 0.05], ['floor-5', 'Dov, the coaster who wakes at two up', undefined, 0, true, 1600], ['penthouse-5', 'Isla, sharper with each pot', undefined, 0.1, false, 1600]].map(async ([id, name, me, some, wake, N = 400]) => {
   const { off, on } = await moodRates(id, N, me);
   if (wake) assert(on.woke > 0.1 * N && on.woke < 0.9 * N, `${name}: the lead wakes him in some racks and not in others (${on.woke} of ${N})`);
   else assert(on.moved > some * N, `${name}: the mood moves in some racks (${on.moved} of ${N})`);
