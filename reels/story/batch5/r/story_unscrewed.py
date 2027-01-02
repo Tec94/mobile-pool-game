@@ -1,0 +1,18 @@
+"""Hill-hill: Pete shoots the 8 for the match while you take your cue apart. He rattles it and leaves you the 2 and the 8, both easy, but the BCA rule gave him the match when you unscrewed. One stroke (hunt/story-unscrewed.mjs)."""
+CUE, TWO, EIGHT = [0.906, 0.4919], [1.0607, 1.0411], [0.0149, 1.0977]      # where the balls stop
+P = dict(mode='pass', settings={'names': ['You', 'Pete']}, rules={'turn': 1, 'solids': 0, 'call': 2}, balls={0: [1.3833, 0.2233], 2: TWO, 8: [0.9106, 0.8037]}, aim=126.668, power=0.42, tip=[0, -0.1], dt=8, frameMs=8)
+R = dict(takes={'pete': dict(P, pre=0.9, pull_s=0.5, aims=[[0, 125.9], [0.5, 127.2], [0.8, 126.668]], post=0.3, max=26)},
+    film=[
+        dict(t='pete', T=[(0, 0.1), (1.1, 'strike'), (1.3, 'hit8'), (2.2, 'hit8+2.4')], loose=True, cam=[(0, 540, 960, 1.0), (1.3, 530, 960, 1.04), (2.2, 420, 1150, 1.3)], beat='tick', rings=[(8, 'yellow', 0, 1.2), ('P2', 'yellow', 0, None)],
+             say=[(0, None, 'Hill-hill. Pete shoots.\nYou *unscrew your cue.*', 'hook', dict(at=(435, 480), size=62))]),
+        dict(t='pete', T=[(0, 'hit8+2.4'), (0.9, 'rail8-0.5'), (1.4, 'rail8'), (2.3, 'rail8#3'), (3.1, 'rail8#3+2')], loose=True, cam=[(0, 420, 1150, 1.3), (0.9, 270, 1480, 2.6), (3.1, 250, 1500, 3.0)], beat='tick', rings=[('P2', 'yellow', 0, 0.9)], trails=[(8, 'yellow')], sfx=[('@rail8', 'rail', -8), ('@rail8#2', 'rail', -8), ('@rail8#3', 'rail', -10)],
+             say=[(0.1, '@rail8', 'For the\nmatch...', 'mid', dict(at=(790, 900), size=100)), ('@rail8~+0.05', None, 'He\n*rattles it.*', 'mid', dict(at=(690, 820), size=116))]),
+        dict(t='pete', T=[(0, 'rest-1.2'), (1.9, 'rest-0.1')], loose=True, cam=[(0, 330, 1330, 1.65), (1.9, 320, 1330, 1.85)], beat='low', rings=[(2, 'yellow', 0, None), (8, 'yellow', 0.7, None)], dashes=[(CUE, TWO, 'white'), (TWO, (1.1176, 1.15), 'white')],
+             say=[(0, None, 'Your shot.\n*Two easy balls.*', 'mid', dict(at=(600, 900), size=100))]),
+        dict(t='pete', T=[(0, 'rest-1.0'), (1.95, 'rest-0.1')], loose=True, cam=[(0, 330, 1050, 2.0), (1.95, 370, 1045, 2.2)], beat='low', say=[(0, None, 'But your cue is\n*in two pieces.*', 'mid', dict(at=(600, 440), size=104))]),
+        dict(t='pete', T=[(0, 'rest-1.0'), (2.3, 'rest-0.1')], loose=True, cam=[(0, 330, 1450, 1.7), (2.3, 340, 1420, 1.5)], beat='full', dim=0.45, jolt=0.05, say=[(0, None, 'BCA rule:', 'mid', dict(at=(600, 560), size=88)), (0.1, None, '*You lose*\n*the match.*', 'mid', dict(at=(600, 780), size=150, lit=(255, 84, 66)))]),
+        dict(t='pete', T=[(0, 'strike-0.3'), (0.3, 'strike'), (0.5, 'hit8'), (1.1, 'rail8-1.2'), (1.9, 'rail8'), (2.7, 'rail8#3')], loose=True, cam=[(0, 460, 960, 1.3), (0.5, 420, 1000, 1.4), (1.1, 290, 1430, 2.3), (2.7, 270, 1470, 2.6)], beat='low', trails=[(8, 'yellow')],
+             say=[(0, None, 'REPLAY', 'small', dict(at=(710, 1020), size=52)), (0, None, 'Pete was\n*on the hill,*\n*still shooting.*', 'hook', dict(at=(710, 1200), size=76))]),
+        dict(t='pete', T=[(0, 'rest-1.2'), (2.6, 'rest-0.1')], loose=True, cam=[(0, 200, 1560, 3.4), (2.6, 230, 1540, 3.0)], beat='full', rings=[(8, 'yellow', 0, None)], say=[(0, None, 'Who *packs*\n*up early?*', 'mid', dict(at=(620, 580), size=130))])],
+    line=(14.7, 1400), cover=dict(shot=1, at=2.9, text='Too\n*early*', xy=(600, 620), size=170),
+    caption='Hill-hill. Pete was on the 8, so you took your cue apart.\nHe rattled it and left you two easy balls.\nBCA league rules: unscrew your playing cue while he is on the hill and shooting, and you lose the match.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #poolleague #bcapool', comment='Ever packed up one ball too early?')
