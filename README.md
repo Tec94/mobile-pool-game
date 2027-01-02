@@ -117,7 +117,7 @@ workflow, `app.json` or the package files, and from Run workflow once it is on t
    `adb install -r Runout.apk`.
 
 The APK is signed with the debug keystore: a test build, not the one for the Play Store. The Play Store AAB (arm64
-only) comes from EAS: `npx eas-cli@latest build -p android --profile production`, then upload it in Play Console.
+phones, and x86_64 for Chromebooks and the machines Google tests on) comes from EAS: `npx eas-cli@latest build -p android --profile production`, then upload it in Play Console.
 
 ## Desktop app (Windows and Linux)
 
