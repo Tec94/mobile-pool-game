@@ -17,4 +17,11 @@ def ship(stem, slot, review):
     M['reels'] = dict(sorted(M['reels'].items(), key=lambda kv: kv[1]['slot_utc'])); json.dump(M, open(m, 'w'), indent=1, ensure_ascii=False); print('ready', stem, slot, len(M['reels']), 'in the manifest')
 
 
-if __name__ == '__main__': ship(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]))
+def sums():
+    """The shared drive adds a provenance record to each file, so the sum is taken from the copy there. Run it about 10 s after the last ship."""
+    m = os.path.join(OUT, 'manifest.json'); M = json.load(open(m))
+    for x in M['reels'].values(): x['md5'] = hashlib.md5(open(os.path.join(OUT, x['video']), 'rb').read()).hexdigest()
+    json.dump(M, open(m, 'w'), indent=1, ensure_ascii=False); print('sums', len(M['reels']))
+
+
+if __name__ == '__main__': sums() if sys.argv[1:] == ['sums'] else ship(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]))
