@@ -102,3 +102,11 @@ Reference for quizzes, skills and rules since review 20: `/mnt/project-files/ree
 
 - OPENING OF EVERY CHOICE QUIZ (data + reviews 20, 21): full table, and the app's own aim line swings from one option to the other in the first 1.8 to 2 s (`aims` in the take: `[[t, deg], ...]`), with both routes lettered or dashed; only then the shot. Our two best quizzes ever (72k and 21k views, 22 to 23% skip) open exactly so; the copies that opened on a card or a still table had 37 to 51% skip. A quiz that fires at 0.75 to 1.5 s gives no time to guess.
 - The right answer finishes clean: the cue ball never comes within a ball of a pocket. A measure on the claim ("2 inches / 2.25", "five feet") and the name of the ball that moves ("Cue ball: two rails.").
+
+- A question about a ball has its pocket, ringed, in the frame when the question appears. Bots are named as bots ("Rookie bot"). End on a callback to the hook ("He was already shaking hands." ... "Now we shake hands." scored 8.0, the best of the batch); the stake is on screen before the first ball stops.
+
+- When the lesson hangs on which ball is hit first: freeze on the contact and name it; a comparison (touching or gapped) needs both cases in one picture. The line that pays off holds 1.5 s on a picture that doesn't change. The losing rule is stated as exactly as the winning one, and played, not told. A rewind takes 1 s, moves backwards and has a caption ("Same table. World Rules.").
+
+BAR since review 23: above the reference in the same sitting AND 6.5 or more. The 72k quiz scores 4.2 to 5.0 with blind reviewers, so beating it alone is too easy.
+
+`rack` copies only the two cards (y 12 to 143), since the next cue sticks out above and below them. In 9-ball the ball row lies at y 165 to 219: `rack=('@pot9~+0.2', 165, 219)`.

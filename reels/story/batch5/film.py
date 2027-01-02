@@ -17,7 +17,7 @@ YEL = COL['yellow']; FULL = (540, 960, 1.0); TABLE = (431, 924, 1.2)           #
 APP = (0, 150, 862, 1740)
 POCK = {0: (2.2352 * 0, 0), 1: (2.2352, 0), 2: (0, 1.1176), 3: (2.2352, 1.1176), 4: (1.1176, 0), 5: (1.1176, 1.1176)}
 BASE = dict(game=8, hires=True, guide=True, pre=1.0, pull_s=0.5, post=0.6, max=14)
-BANNED = r'\bfree\b|\$|£|€|\bprice|download|comment (a|b|c|yes|map)\b'
+BANNED = r'\bfree\b(?! shot)|\$|£|€|\bprice|download|comment (a|b|c|yes|map)\b'
 
 
 @contextlib.contextmanager
@@ -176,11 +176,11 @@ class Seg:
         d, t = self.d, self.t; rd = Reader(t); k = t.sc; q = 0.5 if half else 1; OW, OH = int(W * q), int(H * q); fol = None; cam = d.get('cam', FULL)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if half else '11', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
         gh = []; self.cov = {}
-        r2 = Reader(t); top = r2.get(round(t.rest) + 4)[:round(APP[1] * k)].copy() if 'rack' in d else None; r2.close()     # the app's own score row after the shot: the app shows it only when every ball has stopped
+        rk = d.get('rack'); rk = (rk, 12, 143) if isinstance(rk, str) else rk; r2 = Reader(t); top = r2.get(round(t.rest) + 4)[:round(rk[2] * k)].copy() if rk else None; r2.close()     # the app's own score row after the shot: the app shows it only when every ball has stopped; 9-ball: ('@pot9~+0.2', 165, 219) takes the ball row instead
         for g in d.get('ghosts', ()): tk = take(self.R, g[0]); gh.append((points(tk, str(g[1]), (tk.s(g[3]) * FPS if len(g) > 3 else tk.rest)), COL[g[2]]))
         for i in range(self.n):
             s = i / FPS; tf, rate = self.tf(s); im = rd.get(round(tf))
-            if top is not None and s >= self.o(d['rack']): im = im.copy(); im[:len(top)] = top
+            if top is not None and s >= self.o(rk[0]): im = im.copy(); a, b = round(rk[1] * k), round(rk[2] * k); im[a:b] = top[a:b]      # the cards only: the next cue sticks out above and below them
             if isinstance(cam, dict):
                 b = cam.get('box', (300, 480, 560, 1400)); z = float(keyed([(self.o(r[0]), r[1]) for r in cam['z']], s)[0]) if isinstance(cam['z'], list) else cam['z']
                 p = np.clip(t.ball_at(str(cam['ball']), tf), b[:2], b[2:]); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
