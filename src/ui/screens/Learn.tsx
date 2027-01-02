@@ -35,7 +35,6 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   const top = 12 + (wide ? 0 : 30), gp = !land ? fitGrid(N, width - 2 * side, room - top, 8, 13, th, wide ? 84 : (width - 2 * side - 16) / 3 - 0.01) : null;
   const rowH = Math.min(200, (room - 13) / 2), tw = land ? W : gp ? gp.w : (width - 2 * side - 16) / 3, fit = g ?? gp, rows = fit && (g?.rows === 2 ? spread(room, 2, th(tw), 13, 160) : { ...stretch(g ? room : room - top, fit.rows, th(tw), 13, 160), top: 0 });
   const [bench] = useState(() => benchOf(loadTables()[0]?.t ?? freeTable(STARTER))), size = { width: tw, height: rows ? rows.th : land ? rowH : undefined };
-  const roomy = !!size.height && size.height >= th(tw) + 20; // the cue ball sits under the name's two lines, so the name takes the full width: narrower, "Follow" breaks inside the word
   const tile = (i: number) => {
     if (i === LESSONS.length) return (
       <Tile key="workshop" paint={DARK} name="Workshop" onPress={() => go('workshop')} style={size} face={[styles.tile, styles.outline]}>
@@ -48,7 +47,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
       <Tile key={l.id} paint={paint} name={`Lesson ${i + 1}, ${l.title}, ${passed ? 'passed' : lock ? 'locked' : 'not passed'}`} onPress={() => learn(i)}
         style={size} face={[styles.tile, paint === DARK && styles.outline]}>
         <MiniTable width={tw - 16} {...tableOf(l)} />
-        <View style={[styles.row, tw < 130 && { gap: 3, paddingRight: roomy ? 0 : 18 }]}>
+        <View style={[styles.row, tw < 130 && styles.rowSmall]}>
           <Txt style={[styles.num, tw < 130 && styles.numSmall, ink, i !== next && { opacity: 0.7 }]}>{passed ? '✓' : i + 1}</Txt>
           <Txt numberOfLines={2} maxFontSizeMultiplier={tw < 130 ? 1 : 1.3} style={[styles.name, tw < 130 && styles.nameSmall, ink]}>{short(l)}</Txt>
         </View>
@@ -87,6 +86,7 @@ const styles = StyleSheet.create({
   tile: { paddingVertical: 8, paddingHorizontal: 8 },
   outline: { borderWidth: 1.5, borderColor: MODE.learn[0] },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 7, paddingRight: 26 },
+  rowSmall: { gap: 3, paddingRight: 0 }, // the full width: narrower, "Position" breaks inside the word; the second words are short, so they stay clear of the cue ball
   num: { fontFamily: FONT.display, fontSize: 22, lineHeight: 22 },
   numSmall: { fontSize: 16 },
   name: { fontFamily: FONT.display, fontSize: 15, lineHeight: 17, paddingTop: 3, flexShrink: 1 },
