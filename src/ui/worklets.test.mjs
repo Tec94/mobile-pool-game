@@ -35,6 +35,13 @@ assert.deepStrictEqual(loose('function a(t,ease=lin){const[lin]=this.__closure;r
 assert.deepStrictEqual(codes.flatMap(({ file, code }) => loose(code).map(k => `${file}: ${code.match(/function\s*(\w*)/)[1]} uses ${k}`)), [], 'no parameter of a worklet uses a captured name');
 console.log(`ok 1 the parameters of ${codes.length} worklets in ${files.length} files stand on their own`);
 
+// A number that counts (Num, src/ui/loot/play.tsx) is a TextInput: once the count ends, React renders it again and makes its
+// text from defaultValue, so a worklet that gives text alone shows the first number again. Up to 1.5.2 the total of a won match did.
+const count = codes.filter(({ code }) => /\btext:/.test(code));
+assert(count.length > 0, 'the counting number is found');
+assert.deepStrictEqual(count.filter(({ code }) => !/\bdefaultValue:/.test(code)).map(({ file }) => file), [], 'a worklet that sets text sets defaultValue too');
+console.log(`ok a counted number (${count.length}) stays when its count ends`);
+
 // A plain function reaches the UI thread as a reference: to call it there throws and closes the app, and the web runs it.
 // Seen: a call by name of a function of the same file or of a named or default import, and a call through a namespace
 // (P.third(x)). Not seen: a renamed export or a re-export, a local alias (const f = third), a function inside an object
