@@ -4,6 +4,7 @@
 // first: the AI match starts only once the server says left (or the socket is gone), so a player the server found
 // before that always takes over; one with no answer in LEAVE_MS starts anyway (the app then closes the socket). The AI
 // match is never the queue's: it is the local game, against a named AI tier.
+import { DOWN } from './match.ts';
 import { AI_OFFER_MS, type Hello, type Msg } from './protocol.ts';
 
 export const LEAVE_MS = 5000;
@@ -33,7 +34,7 @@ export function step(q: Search, m: In): Out {
   if (q.phase === 'ai' || q.phase === 'match') return keep(q); // the search is over
   if (m.t === 'match') return keep({ ...q, phase: 'match', match: m.match }); // a human found: over the AI match too
   if (m.t === 'open') return keep({ ...q, up: true, say: '', error: '' }, [q.hello]);
-  if (m.t === 'closed') return keep({ ...q, up: false, stop: m.code === 4400, phase: q.phase === 'leaving' ? 'ai' : q.phase });
+  if (m.t === 'closed') return keep({ ...q, up: false, stop: m.code === 4400, phase: q.phase === 'leaving' ? 'ai' : q.phase, say: q.say || DOWN });
   if (m.t === 'tick') return keep({ ...q, offer: m.at - q.since >= AI_OFFER_MS, phase: q.phase === 'leaving' && m.at - q.asked >= LEAVE_MS ? 'ai' : q.phase });
   if (m.t === 'error') return keep({ ...q, say: m.message, error: m.error });
   if (m.t === 'left') return keep(q.phase === 'leaving' ? { ...q, phase: 'ai' } : q);

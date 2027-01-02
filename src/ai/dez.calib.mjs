@@ -21,10 +21,10 @@ import { line, tally } from './boss-rack.mjs';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
-{ // DEZCAL (200 racks)
-  const st = stage('hall-10'), boss = st.play.boss, foe = { style: st.play.foe.style, dial: boss.dial }, N = Number(process.env.DEZ_N ?? 200), t0 = Date.now();
-  const rated = tally(st.rating, {}, plain(1), N), on = tally(st.rating, foe, sheetOf(st), N, boss), blind = tally(st.rating, { style: foe.style }, sheetOf(st), N, boss), off = tally(st.rating, { style: foe.style }, sheetOf(st), N);
-  console.log(`# Dez (rating ${st.rating}, ${foe.style}, dead stop, off ${boss.off}) vs a fixed player at ${st.rating}, ${N} racks each, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+{ // DEZCAL (600 racks for the two sides compared: the limit of 6 points is then two standard errors of the gap; at 200 one is 5 points)
+  const st = stage('hall-10'), boss = st.play.boss, foe = { style: st.play.foe.style, dial: boss.dial }, N = Number(process.env.DEZ_N ?? 600), M = Math.min(N, 200), t0 = Date.now();
+  const rated = tally(st.rating, {}, plain(1), N), on = tally(st.rating, foe, sheetOf(st), N, boss), blind = tally(st.rating, { style: foe.style }, sheetOf(st), M, boss), off = tally(st.rating, { style: foe.style }, sheetOf(st), M);
+  console.log(`# Dez (rating ${st.rating}, ${foe.style}, dead stop, off ${boss.off}) vs a fixed player at ${st.rating}, ${N} racks each (${M} for the last two), ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   console.log(`# ${line('the plain tier', rated)}   ${line('Dez with his trick', on)} (${on.stops} dead stops; lost on three fouls: player ${on.outs[0]}, Dez ${on.outs[1]})   ${line('struck dead, not planned', blind)} (${blind.stops})   ${line('his style, no trick', off)}`);
   assert(on.stops >= N / 4, `his cue ball stops dead on straight shots (at 60 racks: 26): ${on.stops}`);
   assert(Math.abs(on.rate - rated.rate) < 0.06, `with his trick, his win rate stays near his rating's: ${on.rate.toFixed(3)} vs ${rated.rate.toFixed(3)}`);

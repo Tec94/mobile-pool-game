@@ -11,7 +11,7 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { startRun as newCup, tourMatch as tm } from './src/tournament/match';
-import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { award, bossCues, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
 import { followUp, leftRun, payable, picked } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
@@ -39,7 +39,7 @@ import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
 import { codeOf, dropCode } from './src/online/friends';
 import { dropLink, linkOf } from './src/online/shelf';
-import { scoreCall, sendClears } from './src/online/device';
+import { liveLeft, scoreCall, sendClears } from './src/online/device';
 import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
@@ -95,8 +95,9 @@ function Root({ full }: { full: boolean }) {
     const on = !began && Platform.OS === 'web' && !checkoutLink.state && !shelfLink && firstRun(); began = true;
     return on ? { ...FIRST, callAll: false } : null;
   });
+  const [left] = useState(() => (CLIP || locked('online', full) ? null : liveLeft())); // the app was killed in a live match: back to it, as away for a minute loses it
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
-  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [route, setRoute] = useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' }); // runout.win's Buy starts on the paywall
+  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [route, setRoute] = useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : left ? { at: 'live', ...left } : { at: 'home' }); // runout.win's Buy starts on the paywall
   useEffect(() => { if (route.at !== 'ai') setIntro(null); }, [route.at]);
   // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the
   // player set it, and the apps may ask for a rating (review.ts).
@@ -278,6 +279,7 @@ function Root({ full }: { full: boolean }) {
   useEffect(() => { if (done.length >= PENCIL_AT) unlockCue('surveyor'); }, []); // also at launch: lessons passed before cues existed still count
   useEffect(matchLeft, []); // the app was closed in a match that counts for the Unbeaten streak: a loss, as leaving it is
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
+  useEffect(() => { if (!table && !tabOld()) bossCues(); }, [table]); // at launch too: the app died on the results, or Home left them before the boss's reward
   useEffect(() => atMenu(!table), [table]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
   useEffect(() => { ScreenOrientation.lockAsync(table ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [table, set.orient, set.menus]);
   // A friend link opens Online, which shows Friends with the code once the unlock and the first run are done. Never in a
@@ -313,7 +315,7 @@ function Root({ full }: { full: boolean }) {
       : route.at === 'stage' ? <Game key={`stage${route.tries}`} set={set} change={change} career={route.career} onMatch={played} onQuit={() => goTo(quit(route))} />
       : route.at === 'week' ? <Game key="week" set={set} change={change} week={{ week: route.week.week, seed: route.week.seed, done: (plays, pts) => scoreCall({ week: route.week.week, plays }, pts) }} onQuit={() => goTo(quit(route))} />
       : route.at === 'sandbox' ? <Game key={typeof route.bench === 'object' ? route.bench.id : `bench${route.bench}`} set={set} change={change} sandbox={route.bench} onBench={bench} onWall={postWall} onQuit={() => goTo(quit(route))} />
-      : route.at === 'live' ? <Live key={route.code} code={route.code} friend={route.friend} stakes={route.stakes} set={set} change={change} onQuit={() => goTo(quit(route))} />
+      : route.at === 'live' ? <Live key={route.code} code={route.code} friend={route.friend} again={route.again} stakes={route.stakes} set={set} change={change} onQuit={() => goTo(quit(route))} />
       : route.at === 'quickAi' ? <Game key="quickAi" {...tableSet(route, set, intro)} change={change} onMatch={played} onQuit={() => goTo(quit(route))} />
       : route.at === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => goTo(quit(route))} />
       : <Menus screen={route.at} set={set} change={change} go={go} bench={bench} shelf={shelfLink} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open(whatOf({ at: 'tourMatch' }, set), () => { const tour = tourMatch(); if (tour) setRoute({ at: 'tourMatch', tour }); })} full={full} wall={open} leave={leave} what={route.at === 'paywall' ? route.what : undefined} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={route.at === 'online' && route.open === 'week'} cupped={route.at === 'online' && route.open === 'cups'} quickAi={playQuickAi} playStage={playStage} stowChalk={stowChalk} tab={tab.current} />}

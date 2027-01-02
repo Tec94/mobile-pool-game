@@ -79,7 +79,8 @@ function Bar({ sb, show, style }: { sb: Sb; show: Put; style: object }) {
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: (_, g) => now.current.end(g.dx),
   })).current;
-  const grip = useAnimatedStyle(() => ({ transform: [{ translateX: sb.at.value * Math.max(0, w - GRIP) }] }), [w]), past = useAnimatedStyle(() => ({ width: GRIP / 2 + sb.at.value * Math.max(0, w - GRIP) }), [w]);
+  const { at } = sb; // not sb in the worklets: all of it would be copied to the UI thread, the replay too, and a development build freezes what it copies
+  const grip = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * Math.max(0, w - GRIP) }] }), [w]), past = useAnimatedStyle(() => ({ width: GRIP / 2 + at.value * Math.max(0, w - GRIP) }), [w]);
   const step = (d: number) => { const r = sb.loop.current.replay!; show(sb.seek(Math.max(0, Math.min(1, sb.at.value + d)), r.on)); tell(); };
   return (
     <View {...pan.panHandlers} onLayout={e => setW(e.nativeEvent.layout.width)} style={[styles.bar, style]} accessible focusable accessibilityRole="adjustable" accessibilityLabel="Place in the shot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * ms / all)} aria-valuetext={`${sec(ms)} of ${sec(all)} seconds`}

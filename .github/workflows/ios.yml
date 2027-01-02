@@ -1,10 +1,10 @@
 # Builds an unsigned iPhone .ipa on a macOS runner. xtool signs it with your Apple ID and installs it (see README).
 # launch opens a Release build on simulators and checks for a crash, and that Hermes moves the balls bit for bit as Node
-# does; a pull request that changes this file, the app's config or the physics runs only that.
+# does; a pull request that changes this file, the app's config, the physics or the reward scenes runs only that.
 name: iOS build
 on:
   pull_request:
-    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**', 'src/physics/**']
+    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**', 'src/physics/**', 'src/ui/loot/**', 'src/ui/MatchHud.tsx', 'src/sound/**']
   workflow_dispatch:
     inputs:
       configuration:
@@ -48,7 +48,7 @@ jobs:
   # Launch proof: fresh installs on an iPhone and an iPad, with the game's own sounds in the first seconds, then the
   # background and back. Fails if the app is gone. A simulator has no phone audio hardware: also open each build on a phone.
   launch:
-    runs-on: macos-26
+    runs-on: xcode-27 # the SDK that EAS builds with: iOS 27 treats an app by the SDK it was built with
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +59,10 @@ jobs:
         run: |
           sed -i '' "s/ios: 'appl_[^']*'/ios: 'appl_ci'/" src/account/keys.ts
           grep -q "ios: 'appl_ci'" src/account/keys.ts
+      - name: Say when the App Clip has laid out its match  # this checkout only: a view of the same pass as the table, with the height of the window iOS gave it. The screenshot shows the rest
+        run: |
+          sed -i '' "s/^import { AppState, /&View, /; s/<StatusBar style=\"light\" \/>/&{CLIP \&\& <View style={{ position: 'absolute', height: '100%' }} onLayout={e => console.error('CLIP drew ' + e.nativeEvent.layout.height)} \/>}/" App.tsx
+          grep -q '^import { AppState, View, ' App.tsx; grep -q 'CLIP drew' App.tsx
       - name: Play menu taps after the launch  # this checkout only: nobody taps in CI, and sound starts at the first tap
         run: |
           cat >> index.ts <<'JS'
@@ -103,6 +107,12 @@ jobs:
           # the error screen would hide a throw from the check below: here it closes the app
           sed -i '' 's/getDerivedStateFromError() { return { broke: true }; }/getDerivedStateFromError(e: unknown): never { throw e; }/' src/ui/Oops.tsx
           grep -q 'never { throw e; }' src/ui/Oops.tsx
+      - name: Play every reward scene with `-scenes 1`  # this checkout only: the count on a won match closed the app on a phone from 1.2.0 to 1.5.0, and the web never showed it
+        run: |
+          sed -i '' "s/^const lootKit = .*/const lootKit = !!Args.get('scenes');/" App.tsx; grep -q '^const lootKit = !!Args' App.tsx
+          sed -i '' "s/^  if (scene) return <View/  useEffect(() => { const ids = [...Object.keys(RESULTS), ...Object.keys(CASE_LOOT)] as Scene[], show = (i: number) => { console.error(ids[i] ? 'SCENE ' + ids[i] : 'SCENES done'); if (ids[i]) { play(ids[i]); setTimeout(show, 6000, i + 1); } }; show(0); }, []); &/" src/ui/loot/Gallery.tsx; grep -q SCENES src/ui/loot/Gallery.tsx
+          printf "import { Settings as Args } from 'react-native';\n" | cat - App.tsx > a.tmp; mv a.tmp App.tsx
+          printf "import { Settings as Args } from 'react-native';\nimport { useEffect } from 'react';\n" | cat - src/ui/loot/Gallery.tsx > a.tmp; mv a.tmp src/ui/loot/Gallery.tsx
       - run: npx expo prebuild -p ios
       - name: Build
         run: |
@@ -119,6 +129,16 @@ jobs:
             u=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices | to_entries | sort_by(.key | split("-") | map(tonumber? // 0))[] | .value[] | select(.name | startswith($k))] | last.udid // empty')
             [ -n "$u" ] || { echo "::error::no $kind simulator"; bad=1; continue; }
             xcrun simctl list devices | grep "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20
+            # the App Clip, a program of its own with its own native start (targets/RunoutClip). Before the app, which takes its place on a phone
+            if xcrun simctl install "$u" "$app/AppClips/RunoutClip.app"; then
+              t0=$(date '+%Y-%m-%d %H:%M:%S'); pid=$(xcrun simctl launch --stderr="$PWD/out/$kind-clip.err" "$u" $id.Clip | awk '{print $2}')
+              for i in $(seq 6); do sleep 10; xcrun simctl spawn "$u" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "CLIP drew"' > "out/$kind-clip.txt" 2>&1 || true; grep -q 'CLIP drew [1-9]' "out/$kind-clip.txt" && break; done
+              xcrun simctl io "$u" screenshot "out/$kind-clip.png" > /dev/null 2>&1 || true
+              if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then echo "::error::$kind App Clip: gone after the launch"; bad=1
+              elif ! grep -o 'CLIP drew [1-9].*' "out/$kind-clip.txt"; then echo "::error::$kind App Clip: open, but it did not draw its match"; bad=1
+              else echo "OK $kind App Clip"; fi
+              xcrun simctl terminate "$u" $id.Clip 2>/dev/null || true; xcrun simctl uninstall "$u" $id.Clip 2>/dev/null || true
+            else echo "::error::$kind App Clip: does not install"; bad=1; fi
             for i in 1 2 3 4 5; do
               xcrun simctl uninstall "$u" $id 2>/dev/null || true; xcrun simctl install "$u" "$app"
               pid=$(xcrun simctl launch --stderr="$PWD/out/$kind-$i.err" "$u" $id | awk '{print $2}'); sleep 10
@@ -138,6 +158,11 @@ jobs:
               grep -q 'SPEED pieces guide equal' out/speed.txt || { echo "::error::the aim guide with pieces does not run on its worklet runtime as on the JS thread"; bad=1; }
               over=$(grep -o 'SPEED full frame over.*' out/speed.txt | head -1 || true)
               [ -z "$over" ] || echo "::warning::$over. The limit of 24 pieces is a rule of the format, so its change is the owner's choice" # a CI Mac is slow at times: no failure
+              xcrun simctl terminate "$u" $id 2>/dev/null || true
+              t0=$(date '+%Y-%m-%d %H:%M:%S'); xcrun simctl launch "$u" $id -scenes 1
+              for i in $(seq 12); do sleep 10; xcrun simctl io "$u" screenshot "out/scene-$i.png" > /dev/null 2>&1 || true; xcrun simctl spawn "$u" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "SCENE"' > out/scenes.txt 2>&1 || true; grep -q 'SCENES done' out/scenes.txt && break; done
+              grep -o 'SCENES* .*' out/scenes.txt || true
+              grep -q 'SCENES done' out/scenes.txt || { echo "::error::the app closed in the last reward scene above (src/ui/loot)"; bad=1; }
               xcrun simctl terminate "$u" $id 2>/dev/null || true
             fi
             xcrun simctl shutdown "$u"
