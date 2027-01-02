@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-262 fixes. 237 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+263 fixes. 238 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
 - **R** (57): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (165): the code has moved on, so the same rule was broken again by hand.
+- **M** (166): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -34,6 +34,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | "Tomorrow" on a cleared Daily Table names the pack of tomorrow's own pick | `daily/daily` | R 3d8c3ed |
 | **AI** | | |
 | It calls the pocket its ball drops in | `ai/turn` | M cde829c |
+| It pots a ball that hangs in the jaws, past the middle of the mouth | `ai/turn`, `ai/shot-ai` | M dfc433f |
 | Its aim sends its ball no further off its line than the ghost aim, however close the cue ball lies | `ai/aim`, `ai/tricks` | M fede821 95f79e1 |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
 | It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 75d7641 |
@@ -107,6 +108,8 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 - Only another engine shows it (a local time that does not exist, on the day the clocks change): Node gives the same day with the old code. The rule itself is searched in `daily/daily.prop`: 8d88998
 
 Not listed: about 160 fixes of words, layout, drawing, the site page, the reels and the build. There is no rule in them that a property could hold.
+
+The aim errors of 520ea75 are tuning, not a fix. They keep each level within 4 points of its win rate before dfc433f, in 8-ball and in 9-ball (Masters: 8-ball only). The largest gaps are Hustler against a beginner in 8-ball (3.5 points harder) and Pro in 9-ball (3.5 points easier). The measurements are above `TIERS` in `src/ai/shot-ai.ts`.
 
 ## Rules the code relies on and never states
 

@@ -206,8 +206,8 @@ const heads = (from, G, X, T, slide = 0) => { const e = rollsOff(from, G, X, sli
 { // The Rival's dials: a whole rating is its tier, a fraction lies on the line between two, past the ends along the end pair.
   for (let k = 1; k <= 6; k++) assert.deepStrictEqual(S.aiParams(k), S.TIERS[k - 1], `aiParams(${k}) is ${S.TIERS[k - 1].name}`);
   const near = (a, b, msg) => assert(Math.abs(a - b) < 1e-9, `${msg}: ${a} vs ${b}`);
-  near(S.aiParams(3.4).sigma, 0.284, '3.4 aims between Hustler and Shark'); near(S.aiParams(0.5).sigma, 0.57, '0.5 aims past Rookie');
-  near(S.aiParams(6.5).sigma, 0.045, '6.5 aims past Legend');
+  near(S.aiParams(3.4).sigma, 0.334, '3.4 aims between Hustler and Shark'); near(S.aiParams(0.5).sigma, 0.595, '0.5 aims past Rookie');
+  near(S.aiParams(6.5).sigma, 0.0725, '6.5 aims past Legend');
   near(S.aiParams(2.5).planShare, 0.25, 'planning fades in: half way from Regular (0) to Hustler (0.5)'); near(S.aiParams(3.5).planShare, 0.75, 'and on to Shark (1)');
   const lo = S.aiParams(0.5), hi = S.aiParams(6.5);
   assert(lo.flair >= 0 && lo.budget >= 1 && lo.wPos === 0 && hi.wPos === 1 && hi.wLeave === 1 && hi.temp > 0 && hi.tipErr > 0, 'past the ends the dials stay in range');
@@ -254,4 +254,17 @@ const heads = (from, G, X, T, slide = 0) => { const e = rollsOff(from, G, X, sli
   assert(fly && fly.p > S.shotOdds(hustler, h[0], 9) && h[0].ball === 1, 'Hustler declines a 5% flyer on the 9');
   assert(S.TIERS.every((t, i) => !i || t.run > S.TIERS[i - 1].run) && Math.abs(S.aiParams(4.5).run - (S.TIERS[3].run + S.TIERS[4].run) / 2) < 1e-12, 'run rises every tier and the Rival carries it');
   ok('9-ball: the 9 early exactly when it wins the rack more often');
+}
+{ // A cue ball that meets a ball hanging in the jaws starts its roll in the mouth of the pocket: out of it, it still stops at a ball in its way.
+  const rnd = S.rng(4); let n = 0, out = 0;
+  for (let i = 0; i < 4000; i++) {
+    const pk = S.POCKETS[i % 2], b = { id: 8, x: pk.x + (rnd() - 0.5) * 60, y: pk.y - rnd() * 50 }, o = { id: 3, x: pk.x + (rnd() - 0.5) * 300, y: R + rnd() * 190 };
+    const cue = { id: 0, x: 400 + rnd() * 1400, y: 300 + rnd() * 700 };
+    if (o.x < R || S.dist(b, o) < 2 * R + 1) continue;
+    for (const s of S.plan(cue, [b, o], [8], { ...S.TIERS[5], types: ['direct'] }, 1, 6)) if (s.type === 'direct' && s.pocket === i % 2 && !s.leave.scratch) {
+      n++; out += +(s.leave.travelled > 0); assert(S.dist(s.leave, o) > 2 * R - 0.02, `case ${i}: the planned cue ball stops inside another ball, ${S.dist(s.leave, o)} mm between the centres`);
+    }
+  }
+  assert(n > 1000 && out > 500, `${n} leaves, ${out} rolled out of the mouth`);
+  ok('a cue ball that leaves the mouth of a pocket stops at the next ball');
 }

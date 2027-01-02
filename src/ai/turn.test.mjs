@@ -35,6 +35,25 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   eq(clocked(C, t, play8({ solids: 0, turn: 0, balls: t.slice(1) }), 6, 407, 0, undefined, Infinity, { sigma: 0, tipErr: 0, speedErr: 0 }, 5).call, 5, 'its aim finds pocket 3, but the 8 may go in 5 only');
   ok('the AI calls the pocket its aim finds');
 }
+{ // The 8 hangs in the jaws, past the middle of the mouth: Hustler and up pot it clean in the pocket they call, with the cue
+  // ball in hand and from where it lies. The corner spot is a real rack that never ended: both sides missed it for good.
+  const turn = (x, y, hand, level, seed) => {
+    const B = [mk(0.9, 0.5), mk(x, y)], ids = [0, 8], s = play8({ balls: [8], hand }), r = newRec(), ev = [];
+    const m = clocked(B.map(b => ({ ...b })), ids, s, level, seed, 0, undefined, Infinity, { sigma: 0.05, tipErr: 0, speedErr: 0 });
+    if (m.at) moveCue(B, ...m.at, hand);
+    strike(B[0], m.shot); for (let mv = true; mv;) { ev.length = 0; mv = step(B, ev); record(r, ev, B, ids); }
+    const end = judge(setCall(s, m.call), r); return { won: end.phase === 'over' && end.winner === s.turn, m, end };
+  };
+  for (const [x, y, name] of [[-0.0017, 0.0279, 'corner'], [P.L / 2 + 0.01, -0.01, 'side']]) for (const hand of ['any', false]) for (let level = 3; level <= TIER_COUNT; level++) {
+    const { won, m, end } = turn(x, y, hand, level, 1);
+    assert(won, `level ${level}, the 8 hangs in the ${name}, hand ${hand}: ${m.kind}, ${end.note}`);
+  }
+  ok('a ball hanging in the jaws: Hustler and up pot it clean');
+  // The easy tiers stay easy: Rookie and Regular see that pot one turn in ten (and so the rack ends), a rating half way to Hustler half the time.
+  const seen = level => { let n = 0; for (let seed = 1; seed <= 200; seed++) n += +(turn(-0.0017, 0.0279, false, level, seed).m.kind === 'direct'); return n / 200; }, [rookie, regular, half] = [1, 2, 2.5].map(seen);
+  assert(rookie > 0.04 && rookie < 0.17 && regular === rookie && half > 0.4 && half < 0.6, `the pot is seen by Rookie ${rookie}, Regular ${regular}, half way to Hustler ${half}`);
+  ok('a ball hanging in the jaws: Rookie and Regular see the pot one turn in ten');
+}
 { // An open table with all the solids down (Bank shots: a straight pot stays down and sets no groups). The 8 hangs in a
   // pocket, but rules.ts has it as no legal first ball: every tier goes for the stripe.
   const B = [mk(1.1, 0.6), mk(0.1, 0.1), mk(1.9, 0.6)];

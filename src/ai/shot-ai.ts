@@ -34,7 +34,8 @@ export interface Tier { name: string; sigma: number; types: ShotType[]; flair: n
   // foulOut = a foul by this side now loses the rack (a three-fouls sheet, on two in a row: career/sheet.ts onTwo): a planned
   // scratch is priced as the rack lost, a hooked tier kicks (escape) rather than foul, and a shot whose rollout fouls gives
   // way to a legal one (aim.ts legalOut)
-  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; curve?: boolean; foulOut?: boolean;
+  // blind = this turn it does not see that a ball hanging in the jaws drops (hangs): most turns of an easy tier (turn.ts think)
+  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; curve?: boolean; foulOut?: boolean; blind?: boolean;
   // trick hooks, only on the Chinese Masters: tricks = most cushions of a bank or kick, and on: jumps, escapes, double pots and
   // the engine check of every pot (aim.ts verify); show = how much more a checked trick shot is worth; think = ms deadline (aim.ts THINK; a tier with tricks: the hard stop past its ROLLOUTS)
   tricks?: number; show?: number; think?: number;
@@ -177,11 +178,18 @@ function kiss(from: Pt, X: Pt, T: Pt, slide: number) {
     return [spot(X, b0)];
   });
 }
+// Where to send a ball that hangs in the jaws of pocket pk, so near the middle of its mouth or past it that the line to
+// that point leads across the mouth or back out: on along the axis, as far as the hole is. null = it does not hang there.
+function hangs(B: Pt, pk: Pocket): Pt | null {
+  if (dist(B, pk) > pk.m * 0.75 || slack(pk, norm(sub(pk, B)))) return null;
+  const n = norm({ x: pk.ax[0], y: pk.ax[1] });
+  return { x: B.x - n.x * pk.back, y: B.y - n.y * pk.back };
+}
 // Every way to send ball B into pocket pk: straight, or off one cushion (bank), or off 2 to `tricks` cushions.
 function routes(B: Obj, pk: Pocket, balls: Obj[], tricks = 0) {
   const out: { u: Pt; objTol: number; path: Pt[]; bank: boolean; rails?: number }[] = [];
-  const u = norm(sub(pk, B)), s = slack(pk, u);
-  if (s && clear(B, pk, balls, [B.id])) out.push({ u, objTol: Math.atan(s / dist(B, pk)), path: [B, pk], bank: false });
+  const to = hangs(B, pk) ?? pk, u = norm(sub(to, B)), s = slack(pk, u);
+  if (s && clear(B, to, balls, [B.id])) out.push({ u, objTol: Math.atan(s / dist(B, to)), path: [B, to], bank: false });
   for (const rail of RAILS) {
     if (Math.abs(pk[rail.k] - rail.v) < 3 * R) continue; // pocket sits on this rail
     const m = mirror(pk, rail), X = railHit(B, m, rail);
@@ -300,7 +308,7 @@ function roll(p: Pt, d: Pt, L: number, balls: Obj[], ignore: number[]) {
     if (ny < R || ny > H - R) { dy = -dy; ny = y + dy * STEP; path.push({ x, y }); }
     if (--free < 0) {
       const at = { x: nx, y: ny }; let near = Infinity, ball = false;
-      for (let i = 0; i < 6; i++) { const e = dist(POCKETS[i], at) - POCKETS[i].m / 2; if (e < 0) { path.push(at); return { x: nx, y: ny, path, travelled, scratch: true }; } if (e < near) near = e; }
+      for (let i = 0; i < 6; i++) { const pk = POCKETS[i], e = dist(pk, at) - pk.m / 2; if (e < 0 && !(path.length < 2 && dist(pk, p) < pk.m / 2 && dx * pk.ax[0] + dy * pk.ax[1] > 0)) { path.push(at); return { x: nx, y: ny, path, travelled, scratch: true }; } if (e < near) near = Math.max(0, e); } // it starts in the mouth and moves out: no scratch
       for (let i = 0; i < balls.length && !ball; i++) { const e = dist(balls[i], at) - 2 * R; if (e < near && !ignore.includes(balls[i].id)) { near = e; ball = e < 0; } }
       if (ball) break;
       free = Math.floor(near / STEP - 1e-6);
@@ -344,6 +352,14 @@ function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: num
 // chance matches within a few points, but for caroms and billiards, which it rates at 0.6 of what Shark and up make.
 // Hustler's speedErr of 6 (not 8): a forced bank's rebound swings with speed (lit cushions 11% at 8).
 // Balls a visit after this (2026-11-17, 200 tables): 8-ball 1.32 1.69 2.62 3.64 5.08 6.01, 9-ball 0.48 0.64 0.96 1.57 2.73 4.64.
+// sigma, Rookie to Legend, 2027-01-02: it was 0.52 0.42 0.34 0.20 0.12 0.07. The AI now pots a ball that hangs in the jaws
+// (slack), which made Hustler to Legend harder; the wider aim error gives that back. A simulated person's wins in 2400 racks
+// of 8-ball, before / after: beginner (aim error 0.8) 854/886 Rookie, 629/608 Regular, 452/367 Hustler; decent (0.34)
+// 1419/1390 Hustler, 889/943 Shark, 445/466 Pro, 294/284 Legend, 103/84 Masters (not changed). The beginner leaves more
+// hanging balls, so no sigma fits both at Hustler: 0.46 fits the beginner and gives the decent player 7 points too many.
+// 9-ball, 4800 racks: beginner 2233/2180 Rookie; decent 2661/2576 Hustler, 2192/2117 Shark, 1378/1544 Pro, 968/1056 Legend.
+// Balls a visit (200 tables): 8-ball 1.31 1.70 2.19 3.42 4.72 5.64, 9-ball 0.49 0.61 0.57 1.13 1.81 3.06.
+// rail and run were not fitted again: the planner gives Hustler's forced banks 15%, and 12% drop (15% before).
 // run = the tier's chance to pot each ball of a 9-ball run after the next shot (rackOdds), fitted on the engine so a route's
 // predicted odds match the racks it clears in one visit (500 tables: Hustler 0.009 / 0.017, Pro 0.25 / 0.19, Legend
 // 0.56 / 0.51 before the fit; the planned next shot is noise-free, so the bare continuation rate, 0.57 0.82 0.875 0.953,
@@ -377,12 +393,12 @@ function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: num
 // 8-ball p50 2024, p90 3677, none at the hard stop; 9-ball 625 / 2123. Massé, kick-banks and
 // jump-kicks are not built: each is one more finder and its engine checks on every shot, which the phone cannot spare.
 export const TIERS: Tier[] = [
-  { name: 'Rookie',  sigma: 0.52, types: ['direct'],                          flair: 0,    temp: 0.25, depth: 0, wPos: 0,   posErr: 0.20, speedErr: 15, tipErr: 0.1, ctrl: 0, wLeave: 0, safetyAngles: [], budget: 1, caromGap: 0, rail: [0.91, 1.43], hard: 1.5, run: 0.45 },
-  { name: 'Regular', sigma: 0.42, types: ['direct', 'bank'],                  flair: 0.03, temp: 0.08, depth: 0, wPos: 0,   posErr: 0.16, speedErr: 12, tipErr: 0.08, ctrl: 1, wLeave: 0, safetyAngles: [], budget: 2, caromGap: 0, rail: [0.76, 1.29], hard: 1.2, run: 0.5 },
-  { name: 'Hustler', sigma: 0.34, types: ['direct', 'bank', 'combo', 'carom'], flair: 0.05, temp: 0.08, depth: 1, planShare: 0.5, wPos: 0.5, posErr: 0.11, speedErr: 6, tipErr: 0.06, ctrl: 1, wLeave: 0.3, safetyAngles: [0], budget: 9, caromGap: 60, rail: [0.39, 0.63], hard: 1, run: 0.62, spot: 0.45 },
-  { name: 'Shark',   sigma: 0.20, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.05, temp: 0.04, depth: 1, tries: 2, wPos: 0.8, posErr: 0.08, speedErr: 5, tipErr: 0.035, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-30, 0, 30], budget: 12, caromGap: 10000, rail: [0.22, 0.34], hard: 1, run: 0.7 },
-  { name: 'Pro',     sigma: 0.12, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.04, temp: 0.02, depth: 1, tries: 3, wPos: 0.9, posErr: 0.05, speedErr: 2.5, tipErr: 0.02, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 24, caromGap: 10000, rail: [0.14, 0.16], hard: 1, run: 0.84, check: true },
-  { name: 'Legend',  sigma: 0.07, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.03, temp: 0.01, depth: 1, tries: 3, wPos: 1,   posErr: 0.03, speedErr: 1, tipErr: 0.01, ctrl: 1, wLeave: 1, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 33, caromGap: 10000, rail: [0.07, 0.08], hard: 1, run: 0.94, check: true },
+  { name: 'Rookie',  sigma: 0.54, types: ['direct'],                          flair: 0,    temp: 0.25, depth: 0, wPos: 0,   posErr: 0.20, speedErr: 15, tipErr: 0.1, ctrl: 0, wLeave: 0, safetyAngles: [], budget: 1, caromGap: 0, rail: [0.91, 1.43], hard: 1.5, run: 0.45 },
+  { name: 'Regular', sigma: 0.43, types: ['direct', 'bank'],                  flair: 0.03, temp: 0.08, depth: 0, wPos: 0,   posErr: 0.16, speedErr: 12, tipErr: 0.08, ctrl: 1, wLeave: 0, safetyAngles: [], budget: 2, caromGap: 0, rail: [0.76, 1.29], hard: 1.2, run: 0.5 },
+  { name: 'Hustler', sigma: 0.40, types: ['direct', 'bank', 'combo', 'carom'], flair: 0.05, temp: 0.08, depth: 1, planShare: 0.5, wPos: 0.5, posErr: 0.11, speedErr: 6, tipErr: 0.06, ctrl: 1, wLeave: 0.3, safetyAngles: [0], budget: 9, caromGap: 60, rail: [0.39, 0.63], hard: 1, run: 0.62, spot: 0.45 },
+  { name: 'Shark',   sigma: 0.235, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.05, temp: 0.04, depth: 1, tries: 2, wPos: 0.8, posErr: 0.08, speedErr: 5, tipErr: 0.035, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-30, 0, 30], budget: 12, caromGap: 10000, rail: [0.22, 0.34], hard: 1, run: 0.7 },
+  { name: 'Pro',     sigma: 0.155, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.04, temp: 0.02, depth: 1, tries: 3, wPos: 0.9, posErr: 0.05, speedErr: 2.5, tipErr: 0.02, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 24, caromGap: 10000, rail: [0.14, 0.16], hard: 1, run: 0.84, check: true },
+  { name: 'Legend',  sigma: 0.10, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.03, temp: 0.01, depth: 1, tries: 3, wPos: 1,   posErr: 0.03, speedErr: 1, tipErr: 0.01, ctrl: 1, wLeave: 1, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 33, caromGap: 10000, rail: [0.07, 0.08], hard: 1, run: 0.94, check: true },
   // The meme tier (Jack 2026-11-23): above Legend, near unbeatable. Off the rating scale: the Rival and the cups stop at Legend.
   { name: 'Master', sigma: 0.0125, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard', 'jump'], flair: 0.03, temp: 0.01, depth: 1, tries: 3, wPos: 1, posErr: 0.02, speedErr: 0.25, tipErr: 0.002, ctrl: 1, wLeave: 1, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 45, caromGap: 10000, rail: [0.04, 0.05], hard: 1, run: 0.97, tricks: 4, show: 0.15, think: 7000 },
 ];
@@ -462,6 +478,8 @@ export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: 
   const win = winBall(group);
   // tricks only for the shot in hand: the shots after it are priced without them, as without kisses
   let cands = enumerate(cue, balls, legalFor(balls, group), potFor(balls, group), kisses, kisses ? tier.tricks ?? 0 : 0);
+  // a hanging ball's own line ends past the pocket's point. By value: on the runtime each function has its own copy of POCKETS
+  if (tier.blind) cands = cands.filter((s) => { const p = s.paths[s.paths.length - 1], q = p[p.length - 1], pk = POCKETS[s.pocket]; return q.x === pk.x && q.y === pk.y; });
   if (ok) cands = cands.filter(ok);
   const inRepertoire = cands.filter((s) => plays(tier, s, balls));
   // outside the repertoire only when nothing else exists, and never a carom or a billiard
