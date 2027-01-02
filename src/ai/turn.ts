@@ -142,7 +142,9 @@ export const onLit = (lit: number[], c: Cand) => {
 // (career/boss.ts): plain data, so it crosses to the worklet runtime. pocket = the one pocket the AI's 8 may go in (a Career
 // sheet's last pocket, career/sheet.ts lastOf), -1 = any: on the 8, the pots, the cue ball in hand and the call keep to it; on the last ball before it, it plans for it.
 export function think(B: Ball[], ids: number[], s: State, level: number, seed: number, safeties: number, style?: StyleId, deadline?: number, dial?: Partial<Tier>, pocket = -1): Move {
-  const t0 = now(), rnd = rng(seed), T = { ...styled({ ...aiParams(level, rnd), ...(deadline === undefined ? {} : { think: deadline }) }, style, s.game === 9 ? s.balls.length : s.solids < 0 ? 8 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === s.turn)).length + 1), ...dial };
+  const t0 = now(), rnd = rng(seed), T = { ...styled({ ...aiParams(level, rnd), ...(deadline === undefined ? {} : { think: deadline }) }, style, s.game === 9 ? s.balls.length : s.solids < 0 ? 8 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === s.turn)).length + 1), ...dial,
+    // Rookie and Regular see that a ball hanging in the jaws drops one turn in ten, Hustler and up always. Dice of its own: rnd's next draws stay.
+    blind: rng(~seed)() >= Math.max(0.1, level - 2) };
   const od = (sh: Shot, on: boolean) => (T.over && on ? { shot: { ...sh, speed: sh.speed * T.over }, over: true } : { shot: sh }); // overdrive
   if (s.phase === 'break') return { ...od(T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), true), at: null, call: -1, safety: false };
   // open table: the group it would pick from where the cue ball lies now. By value: on the runtime its SOLIDS is a copy
