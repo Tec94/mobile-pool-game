@@ -108,5 +108,6 @@ test('off (another platform, the App Clip, a dev build): no question, no file, n
 test('the counts go live only with a privacy page and store answers that describe them', () => {
   const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
   if (!LIVE) return;
+  for (const f of ['site/public/privacy.html', 'PRIVACY.md']) assert.match(read(f), /keeps these counts on your phone/, f);
   for (const f of ['site/public/privacy.html', 'PRIVACY.md', 'store/privacy-answers.md']) { assert.match(read(f), /play counts/i, f); assert.doesNotMatch(read(f), /apps have no analytics/, f); }
 });
