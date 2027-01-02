@@ -9,7 +9,7 @@ import { choose, legalFirst, newGame, newRec, type Rec, setCall, type State, tim
 import { nearest, wrap } from '../shot/aim';
 import type { Settled } from '../progress/pay';
 import type { Live } from '../online/device';
-import { glide, next } from '../online/match';
+import { glide, next, onScreen } from '../online/match';
 import { AIM_SEND } from '../online/protocol';
 import { cueAt, endsAt, matchOver, placeCue, type Table as Official } from '../online/replay';
 import type { ShotStore } from '../ui/ShotControls';
@@ -99,12 +99,12 @@ export function useLiveMatch({ net, live, seat, game, callAll, table, score, end
   // The server's table is laid when this one is not it (the reducer raised reset), then the steps after it play.
   const resets = useRef(net?.net.reset);
   // The match the app was killed in was played out meanwhile: it pays now (awardLive pays a match once).
-  useEffect(() => { const o = net?.rejoined && net.now().official; if (o && matchOver(live!, o)) { payLive(o.s); paint(); } }, []);
+  useEffect(() => { const o = net?.rejoined && onScreen(net.now()); if (o && matchOver(live!, o)) { payLive(o.s); paint(); } }, []);
   useEffect(() => {
     if (!net) return;
     if (resets.current === net.net.reset) { pull(); follow(); return; } // an aim heard while this table moved shows once it rests
     resets.current = net.net.reset; stepping.current = -1; moving.current = false; unline();
-    const o = net.now().official!, was = score.current; table.current = laid(o); score.current = [...o.score];
+    const o = onScreen(net.now()), was = score.current; table.current = laid(o); score.current = [...o.score];
     if (endsAt(live!, was, o) && !end.current) payLive(o.s); // the last step came in the sync
     paint(); redraw(); shot.set({ aim: nearest(o.B, shot.get().aim, i => legalFirst(o.s, o.ids[i])), power: 0, fine: false, locked: shut() }); pull(); follow();
   }, [net?.net.reset, net?.net.steps.length, net?.net.shown]); // shown: a step that came in while this table moved plays once it rests

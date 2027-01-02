@@ -32,6 +32,7 @@ export interface Net {
   local: string[];           // the screen's hash after each step it played
   shown: number;             // the steps the screen has played
   reset: number;             // raised when the screen must lay the official table
+  laid: Table | null;        // the official table at that time
   say: string;               // the server's last error, for the player
   error: string;             // and its code: 'version' = this app must be updated to play
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
@@ -47,7 +48,7 @@ export interface Net {
   ranked: [number, number] | null; // a ranked match (#256): both season points by seat as it began
   rated: [number, number] | false | null; // and after its result (false = not counted: the two played a rated game today, as the sync or the result says); null = not yet
   left: ReturnType<typeof rejoin>; // the match as the app killed in it left it, for an app that went back to it
-  won: Ledger | null;         // and the player's pay up to the first sync: the table screen counts on from it
+  won: Ledger | null;         // and the player's pay up to the last sync: the table screen counts on from the one it starts with
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the player's cue as they aim it; the
 // opponent muted or unmuted; the chat card closed (its note goes); the player's own chat line, said at `at` ms; the
@@ -64,7 +65,7 @@ export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 // left = the match that the app was killed in (rejoin): its steps are the player's own that the server may not have.
 export const start = (hello: Hello, left: ReturnType<typeof rejoin> = null): Net =>
-  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps: left?.steps ?? [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, since: 0, aim: null, async: false, ranked: null, rated: null, left, won: null });
+  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps: left?.steps ?? [], official: null, ruled: [], local: [], shown: 0, reset: 0, laid: null, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, since: 0, aim: null, async: false, ranked: null, rated: null, left, won: null });
 
 // The server's errors about a chat line (site/worker.js ERR): the match goes on.
 const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
@@ -80,9 +81,12 @@ export const waited = (n: Net, friend: boolean, now: number): boolean => !friend
 
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];
+// The table under that step, for the screen to lay: a step and its ruling can come before the screen has laid the table, and
+// the official one has that step already.
+export const onScreen = (n: Net): Table => (n.official!.n > n.shown ? n.laid! : n.official!);
 
 // The screen lays the official table: the steps past it are played on top.
-const lay = (n: Net): Net => ({ ...n, shown: n.official!.n, local: n.local.slice(0, n.official!.n), reset: n.reset + 1 });
+const lay = (n: Net): Net => ({ ...n, shown: n.official!.n, local: n.local.slice(0, n.official!.n), reset: n.reset + 1, laid: n.official });
 // The screen's table after step k against the server's: a table that differs is laid again.
 const check = (n: Net, k: number): Net => (n.ruled[k] && n.local[k] && n.ruled[k] !== n.local[k] ? lay(n) : n);
 
@@ -110,12 +114,12 @@ export function step(n: Net, m: In): Out {
     const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed, cues: m.cues }, ruled: string[] = [];
     let official = begin(setup);
     const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', error: 'version', up: false }); // and no more steps from it
-    const ranked = m.ranked ?? null, rated = m.unrated ? false : n.rated, { left } = n, first = left && !n.won && newLedger(); // noted in the one pass: a long match takes seconds to replay
+    const ranked = m.ranked ?? null, rated = m.unrated ? false : n.rated, { left } = n, won = left && newLedger(); // noted in the one pass: a long match takes seconds to replay
     const vs = left && online(left.friend, foePts({ ...n, seat: m.seat, ranked, rated }), left.stakes);
-    try { for (const s of m.log) { official = first ? noted(first, setup, official, s, m.seat, vs!) : play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
+    try { for (const s of m.log) { official = won ? noted(won, setup, official, s, m.seat, vs!) : play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked, rated, won: first || n.won, offers: [false, false] };
+    const now: Net = { ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked, rated, won, offers: [false, false] };
     const sent = n.up ? [] : unheard(n, m, setup, official), all = { ...now, steps: [...m.log, ...sent] };
     return keep(n.setup && sent.length ? all : lay({ ...all, local: [] }), sent);
   }
