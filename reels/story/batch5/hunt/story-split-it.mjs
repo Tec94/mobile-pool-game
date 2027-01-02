@@ -1,12 +1,12 @@
-// A 38 to 60 degree cut on the 8 from deep that touches the corner twice, hangs there 0.3 s or more and drops. node story-split-it.mjs [seed] [secs]
-import { start, go, only, pot, dist, r4, HOLES } from './chained.mjs';
-const { U, rnd, late } = start(), out = []; const clear = (p) => Math.min(...HOLES.map((h) => dist(h, p)));
+// Your 8 takes the side rail, then the far jaw, and hangs; Rudy makes his 15 and then your hanging 8. One chain of three strokes. node story-split-it.mjs [seed] [secs]
+import { start, go, only, sure, pot, inside, dist, r4, HOLES } from './chained.mjs';
+const { U, rnd, late } = start(), out = [], N = [0, 0, 0], h = HOLES[1]; const clear = (p) => Math.min(...HOLES.map((q) => dist(q, p)));
 while (!late()) {
-  const h = HOLES[1], o = [U(0.75, 1.25), U(0.4, 0.95)].map(r4), c = [U(0.25, 1.1), U(0.12, 1.0)].map(r4), p = pot(c, o, 1), l = dist(c, o); if (p.cut < 38 || p.cut > 60 || p.d < 1.05 || l < 0.35 || l > 1.0) continue;
-  for (const power of [0.42, 0.5]) for (let da = -1; da <= 1; da += 0.1) {
-    const s = { aim: r4(p.aim + da), power, tip: [0, 0] }, b = { 0: c, 8: o }, r = go(b, s); if (!only(r, 8, 1) || r.objRails[8] !== 2) continue; if (dist(r.objRailAt[8], h) > 0.13 || clear(r.next[0]) < 0.25) continue;
-    const q = r.paths[r.ids.indexOf(8)], near = q.filter((v) => dist(v.slice(1), h) < 0.13).length * 0.01;
-    const n = [[-0.05, 1], [0.05, 1], [0, 0.98], [0, 1.02]].filter(([d, f]) => only(go(b, { ...s, aim: s.aim + d, power: power * f }), 8, 1)).length;
-    const out1 = [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3].map((d) => only(go(b, { ...s, aim: s.aim + d }), 8, 1) ? 1 : 0).join('');
-    if (near < 0.3) continue; out.push({ n, near: r4(near), out1, at: r.objRailAt[8].map(r4), t: [r.bbs[0][2], r.pots[0].t, r.t], cut: r4(p.cut), d: r4(p.d), rc: r.cueRails, end: r.next[0], balls: b, s }); } }
-out.sort((a, b) => b.n - a.n || b.near - a.near); const seen = new Set(); for (const x of out) { const q = x.balls[8].join(); if (seen.has(q)) continue; seen.add(q); console.log(JSON.stringify(x)); if (seen.size > 11) break; } console.error(out.length);
+  const c = [U(0.42, 0.56), U(0.82, 0.97)].map(r4), o = [U(0.7, 0.86), U(0.4, 0.52)].map(r4), p = pot(c, o, 1); if (p.cut > 58) continue;
+  for (const power of [0.4, 0.44, 0.48]) for (let da = -0.6; da <= 0.6; da += 0.1) {
+    const s = { aim: r4(p.aim + da), power, tip: [0, 0] }, r = go({ 0: c, 8: o }, s); if (r.pots.length || r.first !== 8 || !(r.objRails[8] >= 2 && r.objRails[8] <= 3)) continue; const e = r.next[8], w = r.next[0]; if (dist(e, h) > 0.1 || dist(e, h) < 0.064 || dist(r.objRailAt[8], h) > 0.2 || clear(w) < 0.25 || !inside(w, 0.1)) continue; N[0]++;
+    for (let q = 0; q < 250 && !late(); q++) { const k = [0, 2, 4, 5, 3][rnd() * 5 | 0], f = [U(0.1, 1.9), U(0.1, 1.0)].map(r4), p2 = pot(w, f, k), l = dist(w, f); if (p2.cut > 40 || l < 0.25 || l > 0.9 || p2.d < 0.15 || p2.d > 0.6 || r.paths.some((z) => z.some((v) => Math.hypot(v[1] - f[0], v[2] - f[1]) < 0.09))) continue;
+      for (const pw of [0.35, 0.45]) for (const b of [-0.2, 0.1]) { const s2 = { aim: p2.aim, power: pw, tip: [0, b] }, b2 = { ...r.next, 15: f }, r2 = go(b2, s2); if (!only(r2, 15, k) || r2.moved.has(8) || clear(r2.next[0]) < 0.25 || !inside(r2.next[0], 0.14)) continue; N[1]++; const w2 = r2.next[0], p3 = pot(w2, e, 1), l3 = dist(w2, e); if (l3 > 1.3 || l3 < 0.35) continue;
+        for (const da3 of [0, -1, 1]) { const s3 = { aim: r4(p3.aim + da3), power: 0.35, tip: [0, -0.25] }, b3 = r2.next, r3 = go(b3, s3); if (!only(r3, 8, 1) || clear(r3.next[0]) < 0.25) continue; N[2]++;
+          out.push({ sure: sure(b3, s3, (x) => only(x, 8, 1), 0.2) + sure(b2, s2, (x) => only(x, 15, k), 0.2), da: r4(da), rails: r.objRails[8], k, e, at: r.objRailAt[8].map(r4), d: r4(dist(e, h)), t: [r.t, r2.pots[0].t, r2.t, r3.pots[0].t, r3.t], w, w2, balls: { 0: c, 8: o, 15: f }, s: [s, s2, s3] }); } } } } }
+out.sort((a, b) => b.sure - a.sure || a.d - b.d); const seen = new Set(); for (const x of out) { const q = x.balls[8].join(); if (seen.has(q)) continue; seen.add(q); console.log(JSON.stringify(x)); if (seen.size > 11) break; } console.error(N, out.length);
