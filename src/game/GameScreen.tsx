@@ -29,6 +29,7 @@ import { award, awardLive, dayCase, dayWin, featsDone, matchLeft, matchOpen, own
 import { quick, rankAfter, rankCut, rankNote } from '../progress/rank';
 import { topTier } from '../account/unlock';
 import { unlock } from '../account/device';
+import { asksAndroid, WEB } from '../account/waitlist';
 import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
@@ -201,7 +202,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
-  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its page open
+  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line (the web: the Android waitlist's) on a quick match's results, and the feedback page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const rankOn = quick({ ai, unrated, tour, net }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
@@ -392,7 +393,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
       // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt)
-      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && nudgeNow();
+      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && (WEB ? asksAndroid(xp0.current, gained.current?.profile.xp ?? 0) : nudgeNow());
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; newRack(won.current); clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
@@ -773,7 +774,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {done && !stg && !!rest && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{rest}</Text>}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
-          {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}{/* the last note: the least of them */}
+          {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => (WEB ? location.assign('/?ref=play#join') : setFb(true))} style={[styles.cardNote, styles.left, styles.ask]}>{WEB ? 'Join the Android waitlist ›' : "How's Runout playing? Tell us ›"}</Text>}{/* the last note: the least of them */}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = the stage after this one, a boss's reward first; with none to start, back to Career's map */}
               {stg.cleared && <Act paint={CREAM} label={stg.reward || onward ? 'Next' : exit} onPress={stg.reward ? () => setClaim(true) : onward ?? onQuit} />}<Act paint={stg.cleared ? undefined : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act label="Home" onPress={stg.home} />

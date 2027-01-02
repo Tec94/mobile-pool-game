@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-236 fixes. 212 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+241 fixes. 217 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (57): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (140): the code has moved on, so the same rule was broken again by hand.
+- **M** (145): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -79,6 +79,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | **Site waitlist** | | |
 | A signup is stored or says it was not; a second one only fills gaps | `site/test/worker`, `site/test/join`, `site/test/events` | R 9bc74a4 2ee6775; r fe37118; M 3ab6189 46caffc f6034e5 505dafb 74bcfd5 71e49ef |
 | The first source of a visit counts | `site/test/join` | R 46c8150; M 4be995d ea9cb00 |
+| A shared link shows what it opens, and its visit counts once, under its own address | `site/test/preview`, `site/test/shot`, `site/test/events` | M d1e83c8 8fc2e44 977fc83 7c31da9 f83acbb |
 
 ### Fixes with no test, and why
 

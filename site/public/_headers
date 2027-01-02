@@ -10,6 +10,14 @@
   ! Cache-Control
   Cache-Control: public, max-age=86400
 
+/shot/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/learn/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
 /shots/*
   ! Cache-Control
   Cache-Control: public, max-age=86400

@@ -15,6 +15,7 @@ import { COUNTED } from '../src/account/counts.ts';
 import { CARD, STEPS } from '../src/account/funnel.ts';
 import { codeOf, playable, readCode } from '../src/workshop/format.ts';
 import { run as prove } from '../src/workshop/level.ts';
+import { shotAt, shotPage } from './shot.mjs';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -41,7 +42,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // web game's funnel and its refused cards (src/account/funnel.ts). ios: the iPhone app's play counts (src/account/counts.ts).
 const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join_focus', 'join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'],
   game: STEPS, card: CARD, ios: COUNTED };
-const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
+const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|whatsapp/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
 const EMAX = 2048;
 // Meta's link checker opens a bio link from its own network with an ordinary Instagram UA and runs the page.
@@ -81,7 +82,7 @@ export async function events(req, env) {
   return say(!list.length || await record(env, list) ? 204 : 503);
 }
 
-// page_view for an HTML GET of / or /play/ and a tap on /get: k the path, v the referrer host, 'inapp' for Instagram's and
+// page_view for an HTML GET of /, /play/ or /shot/<id> and a tap on /get: k the path, v the referrer host, 'inapp' for Instagram's and
 // Facebook's browsers, the tag (/get: 'ios' for a tap sent to the App Store) and 'meta' for Meta's network (a bot row).
 async function view(req, env, url, tag) {
   try { if (!(await env.ELIMIT.limit({ key: `pv:${req.headers.get('cf-connecting-ip') || 'none'}` })).success) return; } catch { return; }
@@ -1935,8 +1936,10 @@ const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], 
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
 // run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
-const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Play pool with me online.`, `/play/?f=${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
-const onward = (title, about, to, key, more = '') => new Response(`<!doctype html>
+const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Add me in Runout.`, `/play/?f=${code}&amp;ref=share`, `/f/${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
+// A chat app builds its preview from these tags alone: it runs no script and follows no refresh. ref=share in the link of a
+// friend or a table counts the visits they bring, apart from the bio's and the reels'.
+const onward = (title, about, to, path, key, more = '') => new Response(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1945,8 +1948,16 @@ const onward = (title, about, to, key, more = '') => new Response(`<!doctype htm
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${about}">
 <meta property="og:image" content="https://runout.win/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Runout page: the words Real pool. Free to play. over a pool table after the break, with a Play free now button and the App Store badge.">
+<meta property="og:url" content="https://runout.win${path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Runout">
+<meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0; url=${to}">
 <link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="doc">
@@ -1956,14 +1967,15 @@ ${more}<p><a href="${to}">${key}</a></p>
 </main>
 </body>
 </html>
-`, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-// runout.win/t/<id>: the link of a table on the Workshop's Shelf; /t alone (new) is the staff's newest, for a reel. As
+`, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } }); // noindex: a link is for the one it is sent to, not for a search result
+// runout.win/t/<id>: the link of a table on the Workshop's Shelf; /t alone (new) is the staff's newest, for a reel, so it is not counted as shared. As
 // friendPage: no database read, so a table taken off leaves nothing behind in a preview.
-const tablePage = t => onward('A pool table on Runout', 'A table someone built. Can you clear it?', `/play/?t=${t}`, 'Play this table');
+const tablePage = t => onward('A pool table on Runout', 'A table someone built. Can you clear it?', `/play/?t=${t}${t === 'new' ? '' : '&amp;ref=share'}`, t === 'new' ? '/t' : `/t/${t}`, 'Play this table');
 const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/gift': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'],
   ...Object.fromEntries(['/api/tables', '/api/table', '/api/table/post', '/api/table/report', '/api/table/remove', '/api/table/judge'].map(p => [p, ['POST']])) };
 
 const PAGES = ['/', '/play/'];
+const TAIL = /[/.,!)]+$/; // what a sentence puts after a link is not part of it
 // runout.win/get?ref=<Ref>, the one link for the bio and the reels: since 2026-12-10 every sale came from the iOS app, so an
 // iPhone or iPad goes to the App Store, the Ref its campaign token (ct, 30 characters at most), anyone else to the web game.
 // shortcut: iPadOS Safari sends a Mac UA and goes to /play/; only the iPad apps' browsers (Instagram's included) say iPad.
@@ -2086,8 +2098,8 @@ export default {
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
     if (/^\/(f\/|t(\/|$))/.test(pathname)) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET or HEAD only', { status: 405, headers: { ...SAFE, allow: 'GET, HEAD' } });
-      const at = pathname.slice(3), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
-      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : new Response('Not found', { status: 404, headers: SAFE });
+      const at = pathname.slice(3).replace(TAIL, ''), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
+      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : env.ASSETS.fetch(req); // no such code: the 404 page
     }
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
@@ -2105,6 +2117,11 @@ export default {
     }
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
+    const shot = pathname.startsWith('/shot/') && shotAt(pathname.slice(6).replace(TAIL, ''));
+    if (shot && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (req.method === 'GET') { url.pathname = `/shot/${shot.id}`; const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // the event holds the shot's own path, never what was typed after it
+      return shotPage(shot, url.searchParams, refOf(url.searchParams.get('ref')), device(req.headers.get('user-agent')) === 'ios');
+    }
     if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up
     return env.ASSETS.fetch(req);
   },

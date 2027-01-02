@@ -14,8 +14,8 @@ try {
 } catch {} // storage blocked: the page counts the visit as play
 
 funnel('boot', deviceOf(navigator.userAgent, matchMedia('(pointer: fine)').matches)); // the JavaScript runs: a boot with no load after it left while CanvasKit downloaded
-LoadSkiaWeb({ locateFile: (f: string) => '/play/' + f }).then(() => registerRootComponent(require('../App').default), () => {
-  // No WebAssembly or WebGL here (an old phone, Lockdown Mode, a failed download): say so, in place of the loading mark.
-  const root = document.getElementById('root')!;
-  root.innerHTML = '<p class="fail">This browser cannot draw the table. <a href="/">Back to Runout</a></p>';
-});
+const fail = (html: string) => { document.getElementById('root')!.innerHTML = `<p class="fail" role="alert">${html}</p>`; }; // in place of the loading mark
+const gl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+// No WebAssembly or WebGL here (an old phone, Lockdown Mode): the game would only crash, so it does not start.
+if (typeof WebAssembly === 'undefined' || !gl()) fail('This browser cannot draw the table. <a href="/">Back to Runout</a>');
+else LoadSkiaWeb({ locateFile: (f: string) => '/play/' + f }).then(() => registerRootComponent(require('../App').default), () => fail('The table did not load. <a href="">Try again</a>'));
