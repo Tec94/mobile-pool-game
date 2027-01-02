@@ -134,3 +134,5 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - A bank or kick has its path drawn before the hit. A counter stays at one place on the screen.
 - A claimed distance or order of contact is marked at the gap itself, on a freeze of the first touch.
 - Picture and sound never go quiet together for more than a second.
+- Every ball the hook promises is seen dropping; the counter never skips a number and holds 0.5 s on the last one. The payoff words are over before the last 2 s, which belong to the closing line.
+- Slow motion is only for a replay, or it has a label.
