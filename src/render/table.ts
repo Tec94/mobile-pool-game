@@ -66,7 +66,7 @@ export function drawTable(api: typeof Skia, canvas: SkCanvas, v: View, cloth = C
 // The aim guide, in the chalk line of the approved design: the cue ball's path, and a ghost ball where it first
 // meets a ball. Each run on the cloth is one path, so the joints of a see-through line do not double up.
 // With a raised cue the ball can leave the cloth: a dashed stretch of the line is the ball in the air, a small ring is where it
-// lands (`lands`), and a ring in the warning colour is where it leaves the table or falls in a pocket (`lost`).
+// lands (`lands`), and a slashed ring in the warning colour is where it leaves the table or falls in a pocket (`lost`).
 // `ob` is the path of the ball it meets first, from that ball. `bad` = the rules do not let the cue ball hit that ball
 // first: the ghost is a prohibited sign in the warning colour and the ball's path is not drawn, as the shot is a foul.
 // `stub` = [from, to]: where the cue ball leaves the ghost ball, only a hint, so it is fainter and fades out.
@@ -101,5 +101,5 @@ export function drawAim(api: typeof Skia, canvas: SkCanvas, v: View, path: numbe
   if (x.mark) { const g = toScreen(v, x.mark[0], x.mark[1]); p.setStyle(0); canvas.drawCircle(g.x, g.y, 0.4 * r, p); p.setStyle(1); } // 0 = PaintStyle.Fill
   if (x.ring) { const g = toScreen(v, x.ring[0], x.ring[1]); p.setAlphaf(0.5); p.setStrokeWidth(0.12 * r); canvas.drawCircle(g.x, g.y, x.ring[2] * v.s, p); p.setAlphaf(0.9); p.setStrokeWidth(0.16 * r); }
   if (x.note && x.font && ghost) { const g = toScreen(v, ghost[0], ghost[1]), f = api.Paint(); f.setAntiAlias(true); f.setColor(api.Color(C.chalk)); canvas.drawText(x.note, g.x + 1.6 * r, g.y - 1.6 * r, f, x.font); }
-  if (lost) { const q = path[path.length - 1], g = toScreen(v, q[0], q[1]); p.setColor(api.Color(C.warn)); canvas.drawCircle(g.x, g.y, 0.92 * r, p); }
+  if (lost) { const q = path[path.length - 1], g = toScreen(v, q[0], q[1]), d = 0.92 * r * Math.SQRT1_2; p.setColor(api.Color(C.warn)); canvas.drawLine(g.x - d, g.y - d, g.x + d, g.y + d, p); canvas.drawCircle(g.x, g.y, 0.92 * r, p); } // the slash tells it from a landing ring without the colour; the same sign as the wrong-ball ghost on purpose: this shot is a foul
 }

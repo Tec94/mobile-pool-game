@@ -14,7 +14,7 @@ import { startRun as newCup, tourMatch as tm } from './src/tournament/match';
 import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
 import { followUp, leftRun, payable, picked } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
-import { starter } from './src/progress/profile';
+import { levelOf, starter } from './src/progress/profile';
 import { dailyPay, lessonsPay, starsPay } from './src/progress/income';
 import { lostLine, payOnce, startAgain } from './src/saves';
 import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor, totalStars } from './src/scenarios/scenarios';
@@ -24,11 +24,12 @@ import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
 import { loadSettings, saveSettings } from './src/settings/save';
 import * as sound from './src/sound/play';
-import { type Settings } from './src/settings/settings';
+import { callsAt, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { neverRan, newsAtBoot } from './src/ui/NewsCard';
 import { Oops } from './src/ui/Oops';
+import { runLine } from './src/ui/days';
 import type { Tab } from './src/ui/TabNav';
 import { checkoutLink } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
@@ -89,6 +90,9 @@ function Root({ full }: { full: boolean }) {
   useState(newsAtBoot); // What's New: decided before any play (NewsCard.tsx)
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
+  // A fresh player's phone opens on Career stage 1 in place of Home (below playStage). Once: the stage saves its try as it
+  // opens, which ends firstRun. Not over a damaged save: Home has its alert.
+  const opener = useRef(!began && Platform.OS !== 'web' && !CLIP && firstRun() && !profileDamaged());
   // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
   // match, calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
   const [intro, setIntro] = useState<Partial<Settings> | null>(() => {
@@ -200,14 +204,14 @@ function Root({ full }: { full: boolean }) {
   const dayCleared = (tries: number, guideOff: boolean, shot: Shot): Clear => { // like cleared: pay only what was saved
     scoreCall({ daily: day, tz: -new Date().getTimezoneOffset(), cue: profile().cue, shot });
     const c = dailyClear(daily.stars[day] ?? 0, starsFor(dayScen, tries, guideOff));
-    if (!c.n) return { ...c, saved: true };
-    const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
+    const at = new Date(), k = dayKey(at), now = { ...daily, stars: { ...daily.stars, [day]: c.bits } }, run = runLine(now.stars, day, k, at.getHours());
+    if (!c.n) return { ...c, saved: true, run };
     if (profileDamaged() || !saveDaily(now)) return { ...c, saved: false };
     // the daily table played the player's own cue; today's table pays its diamonds with it (income.ts dailyPay)
-    const k = dayKey(new Date()), gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
+    const gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
     if (!gained.saved) { if (!saveDaily(daily)) setDaily(now); return { ...c, saved: false }; }
     setDaily(now);
-    return { ...c, saved: true, gained };
+    return { ...c, saved: true, gained, run };
   };
   const nextScen = route.at === 'scenario' && SCENARIOS[route.scen + 1]?.pack === SCENARIOS[route.scen].pack && isOpen(route.scen + 1, stars, profile().xp);
   // A lesson passed for the first time pays once and counts toward the Surveyor.
@@ -263,13 +267,15 @@ function Root({ full }: { full: boolean }) {
     const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
     setRoute({ at: 'stage', tries: ++tries.current, career: { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) } }); // beaten: the stages passed (Vesper's pick card offers the bosses among them)
   }); };
-  const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
+  if (opener.current) { opener.current = false; if (route.at === 'home') playStage('garage-1'); } // in the render, not an effect: no menu is drawn first, and none turns the screen to its own way up. Only over Home: a live match or a link that the app opened on comes first
+  const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p, ...('callAll' in p && { callUp: false }) }));
   const table = playing(route);
   // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
   // (never under a match in play).
   useEffect(() => {
     if (CLIP || table) return;
     if (freeMatch(set, full) !== set) setSet(s => freeMatch(s, full));
+    setSet(s => callsAt(s, levelOf(profile().xp).level)); // between matches, never under one
     const to = refunded(route, full); if (to !== route) setRoute(to);
   }, [full, table, route.at]);
   const first = useRef(true);

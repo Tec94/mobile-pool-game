@@ -9,7 +9,7 @@ registerHooks({ resolve: (s, c, next) => (s === 'react-native' ? { url: RN, shor
 
 let n = 0;
 async function player({ resume, state = 'suspended', create, observe } = {}) {
-  const log = { resumes: 0, starts: 0, nodes: 0 }, node = () => { log.nodes++; return { gain: { value: 0 }, connect() {}, start() { log.starts++; } }; };
+  const log = { resumes: 0, starts: 0, nodes: 0 }, node = () => { log.nodes++; return { gain: { value: 0 }, playbackRate: { value: 1 }, connect() {}, start() { log.starts++; (log.rates ??= []).push(this.playbackRate.value); } }; };
   log.ctx = { state, currentTime: 0, destination: {}, createGain: node, createBufferSource: node, decodeAudioData: async () => ({}), resume: () => { log.resumes++; return resume(); } };
   class AudioContext { constructor() { create?.(); return log.ctx; } }
   globalThis.require = f => (f === 'react-native-audio-api' ? { AudioContext, AudioManager: { setSystemOptions() {}, observeAudioInterruptions(on) { log.observed = on; observe?.(); }, addSystemEventListener: (name, f) => { log[name] = type => f({ type }); } } } : f);
@@ -119,4 +119,11 @@ test('a library that cannot make its context leaves the game silent', async () =
   const { log, sound } = await player({ create: () => { throw new Error('no engine'); } });
   sound.table(hits, 0); sound.tick();
   assert.deepStrictEqual([log.resumes, log.starts], [0, 0]);
+});
+
+test('a hit plays at its rate, and at the recorded one with none', async () => {
+  const { log, sound } = await player({ state: 'running', resume: async () => {} });
+  sound.tap(); await settle(); log.rates = [];
+  sound.table([{ k: 'pocket', take: 1, gain: 1, at: 0, rate: 1.25 }, { k: 'pocket', take: 1, gain: 1, at: 0 }], 0);
+  assert.deepStrictEqual(log.rates, [1.25, 1]);
 });

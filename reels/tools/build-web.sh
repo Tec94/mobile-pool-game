@@ -18,7 +18,7 @@ sub('src/game/useGameLoop.ts', "if (rec) L ? noteLesson", "if (rec) (globalThis 
 # sound taps: every sound the app plays passes through globalThis.__snd (capture.mjs logs it as a `snd` event)
 S = "((globalThis as any).__snd ?? ((h: any) => h))"
 sub('src/game/useGameLoop.ts', "sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));", f"sound.one({S}(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))));")
-sub('src/game/useGameLoop.ts', "sound.table(mixFrame(hits), p.next - ms - t);", f"sound.table({S}(mixFrame(hits)), p.next - ms - t);")
+sub('src/game/useGameLoop.ts', "sound.table(mixFrame(hits), lead);", f"sound.table({S}(mixFrame(hits)), lead);")
 # capture pacing: Playwright's fake clock refreshes every 16 ms, which frameOf snaps to 60 Hz (16.67 ms frames), so 1 output
 # frame in 12.5 shows one play frame instead of two (the judder). globalThis.__frameMs (capture.mjs: 16) sets the frame time.
 sub('src/render/pace.ts', "export function frameOf(dt: number) {\n  'worklet';\n", "export function frameOf(dt: number) {\n  'worklet';\n  if ((globalThis as any).__frameMs) return (globalThis as any).__frameMs;\n")

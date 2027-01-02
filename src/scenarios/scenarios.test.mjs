@@ -28,6 +28,7 @@ assert.strictEqual(new Set(SCENARIOS.map(s => s.id)).size, SCENARIOS.length, 'id
 for (const s of SCENARIOS) {
   const v = play(s, s.ref.ang);
   assert(v.ok, `${s.id}: the reference shot fails: ${v.say}`);
+  if (s.type === 'combo') assert(s.how.includes(`ghost ball for the ${s.goal.pot} `), `${s.id}: the hint names the ball to pot`);
   // the window is real: half of it either side of the middle still clears
   for (const d of [-0.5 * s.tol, 0.5 * s.tol]) assert(play(s, s.ref.ang + d).ok, `${s.id}: no window at ${d} rad`);
 }

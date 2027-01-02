@@ -4,6 +4,7 @@ import { CLOTHS } from '../theme.ts';
 
 export interface Settings {
   callAll: boolean;          // 8-ball: true = call every shot, false = call only the 8-ball
+  callUp: boolean;           // the player has not picked callAll: it goes to every shot at CALL_LEVEL (callsAt)
   cloth: number;             // index into CLOTHS
   menus: 0 | 1;              // which way up the menus are: landscape, portrait
   orient: 0 | 1 | 2;         // in a match: auto (follows the phone, even mid-match), portrait, landscape
@@ -25,9 +26,13 @@ export interface Settings {
 export interface TourOpts { cup: number; size: 4 | 8; best: 1 | 3 | 5; game: 8 | 9; callAll: boolean; bank: 0 | 1 | 2 }
 const TOUR: TourOpts = { cup: 0, size: 8, best: 3, game: 8, callAll: true, bank: 0 };
 export const VOL = 6; // default volume, 40% under full (Jack 2026-12-12)
-export const DEFAULTS: Settings = { callAll: true, cloth: 0, menus: 0, orient: 0, names: ['Player 1', 'Player 2'], game: 8, race: 1, tier: 0, aiGame: 8, aiRace: 1, mood: 'even', zones: true, bank: 0, tour: TOUR, table: VOL, taps: VOL, mute: false, v: 3 };
+export const DEFAULTS: Settings = { callAll: false, callUp: true, cloth: 0, menus: 0, orient: 0, names: ['Player 1', 'Player 2'], game: 8, race: 1, tier: 0, aiGame: 8, aiRace: 1, mood: 'even', zones: true, bank: 0, tour: TOUR, table: VOL, taps: VOL, mute: false, v: 3 };
 export const RACES = [1, 3, 5] as const, NAME_MAX = 14, TIER_COUNT = 7; // TIER_COUNT = TIERS.length, kept here so settings need no AI code
 export const RIVAL = TIER_COUNT; // the quick match opponent that adapts, after the tiers
+
+// A new player calls only the 8 (Jack 2027-01-02); at this level the official rule comes in, every shot, unless they picked one.
+export const CALL_LEVEL = 5;
+export const callsAt = (s: Settings, level: number): Settings => (s.callUp && level >= CALL_LEVEL ? { ...s, callAll: true, callUp: false } : s);
 
 // Settings from the saved text. A value that is missing, of the wrong type or out of range takes its default, so a
 // save from an older or newer version of the app, or a damaged one, still loads.
@@ -41,6 +46,7 @@ export function readSettings(text: string | null): Settings {
   const name = (v: unknown, i: number) => typeof v === 'string' && v.trim() ? v.trim().slice(0, NAME_MAX) : DEFAULTS.names[i];
   return {
     callAll: typeof o.callAll === 'boolean' ? o.callAll : DEFAULTS.callAll,
+    callUp: typeof o.callAll !== 'boolean' || o.callUp === true,
     cloth: Number.isInteger(o.cloth) && o.cloth >= 0 && o.cloth < CLOTHS.length ? o.cloth : DEFAULTS.cloth,
     menus: o.menus === 1 ? 1 : 0,
     orient: [0, 1, 2].includes(o.orient) ? o.orient : DEFAULTS.orient,

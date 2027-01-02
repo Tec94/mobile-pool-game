@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { breakSpot, CUE, rack, strike } from '../physics/engine.ts';
 import { advance, newLook } from '../render/balls.ts';
-import { CROWD, hear, hit, mixFrame, strength, strikeHit, TAKES, VOICES } from './mix.ts';
+import { climb, CROWD, hear, hit, mixFrame, strength, strikeHit, TAKES, VOICES } from './mix.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 { assert.strictEqual(strength('clack', 0.01), -1); assert.strictEqual(strength('clack', 100), 1);
@@ -11,6 +11,11 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert(soft.gain < hard.gain && soft.take <= hard.take && hard.gain === 1 && hard.take === TAKES.cue - 1);
   assert.strictEqual(strikeHit(0.05), null);
   ok('louder and harder takes for faster hits; too soft is silent'); }
+
+{ const semis = [0, 1, 2, 3, 4, 5, 6, 14].map(n => Math.round(1200 * Math.log2(climb(n))) / 100);
+  assert.deepStrictEqual(semis, [0, 1.5, 3, 4.5, 6, 7.5, 7.5, 7.5]);
+  assert.deepStrictEqual(mixFrame([{ ...hit('pocket', 0.5, 4, 3, 3), rate: climb(2) }]).map(h => h.rate), [climb(2)]);
+  ok('a pot climbs with the visit, to a cap, and the mix keeps its rate'); }
 
 { const a = hit('clack', 0.5, 0, 1, 0), b = hit('clack', 0.5, 0, 1, 1), top = hit('clack', 1, 0, 1, 1);
   assert.notStrictEqual(a.take, b.take); assert.strictEqual(a.gain, b.gain); assert(top.take < TAKES.clack && top.take >= 0);

@@ -21,3 +21,8 @@ const z = h => h * P.R, at = (x, h = 0) => [x, 0.5, z(h)];
   assert.deepStrictEqual([r[0].pts[0].x, r[0].pts.at(-1).x], [100, 400]);
   console.log('ok 2 a jump shot is dashed from the cue ball');
 }
+{ // A shot that loses the cue ball: the ring at the end has a slash, which a safe landing has not. Colour is not the only sign.
+  const slash = lost => { let n = 0; drawAim(api, { drawPath() {}, drawCircle() {}, drawLine: () => n++ }, { land: true, ox: 0, oy: 0, s: 1000 }, [at(0.1), at(0.4)], null, [[0.3, 0.5]], lost); return n; };
+  assert.deepStrictEqual([slash(true), slash(false)], [1, 0]);
+  console.log('ok 3 a lost cue ball is a slashed ring');
+}

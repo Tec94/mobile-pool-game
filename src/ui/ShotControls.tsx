@@ -52,15 +52,15 @@ function useInput<K extends 'keydown' | 'wheel'>(type: K, live: () => boolean, f
 // The label is drawn in the rail's picture: as React text it rendered and laid out the rail once per whole percent.
 // shortcut: one finger at a time, so the aim cannot be turned during a pull; that needs gesture-handler.
 // shortcut: no Strike control "Tap" mode; the settings screen adds it.
-// wait = a pocket must be called first: the rail alone looks and acts locked, the aim stays live.
+// wait = a pocket must be called first: the rail alone looks and acts locked, the aim stays live. onDead = a finger came down on it then.
 // For a cue's trick: snap = where a pull lands (the Ratchet's steps), with a tick at each change; marks = the pulls
 // to notch on the rail, read at every draw; shown = the power a pull stands for, for the label (the Ram's Overdrive);
 // note = the label of a pull, in place of its percent (the Optic: how far the pull rolls the cue ball); fill = the pull
 // the fill is drawn to (a power limit's: it stops at the mark while the pull goes on).
-export function PowerRail({ store, box, live, onStrike, wait = false, snap, marks, shown, note, fill }: { store: ShotStore; box: Box; live: () => boolean; onStrike: (power: number) => void; wait?: boolean; snap?: (pull: number) => number; marks?: () => number[]; shown?: (pull: number) => number; note?: (pull: number) => string; fill?: (pull: number) => number }) {
+export function PowerRail({ store, box, live, onStrike, wait = false, onDead, snap, marks, shown, note, fill }: { store: ShotStore; box: Box; live: () => boolean; onStrike: (power: number) => void; wait?: boolean; onDead?: () => void; snap?: (pull: number) => number; marks?: () => number[]; shown?: (pull: number) => number; note?: (pull: number) => string; fill?: (pull: number) => number }) {
   const locked = useSyncExternalStore(store.sub, () => store.get().locked) || wait, [, render] = useReducer((n: number) => n + 1, 0);
   const pic = useSharedValue(EMPTY), pull = useRef<{ from: number; hist: number[][]; id: number; y: number } | null>(null);
-  const now = useRef({ box, onStrike, wait, snap, marks, shown, note, fill }); now.current = { box, onStrike, wait, snap, marks, shown, note, fill }; // the pan responder is created once, so it reads the latest
+  const now = useRef({ box, onStrike, wait, onDead, snap, marks, shown, note, fill }); now.current = { box, onStrike, wait, onDead, snap, marks, shown, note, fill }; // the pan responder is created once, so it reads the latest
   useEffect(() => {
     let was = '';
     const draw = () => {
@@ -75,8 +75,8 @@ export function PowerRail({ store, box, live, onStrike, wait = false, snap, mark
     store.set({ power: p });
   };
   const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => !store.get().locked && !now.current.wait,
-    onPanResponderGrant: e => { pull.current = { from: store.get().power, hist: [], id: e.nativeEvent.identifier, y: e.nativeEvent.pageY }; },
+    onStartShouldSetPanResponder: () => !store.get().locked,
+    onPanResponderGrant: e => { if (now.current.wait) return now.current.onDead?.(); pull.current = { from: store.get().power, hist: [], id: e.nativeEvent.identifier, y: e.nativeEvent.pageY }; },
     onPanResponderMove: e => { // the pull is the travel of the finger that went down on the rail: a second finger elsewhere does not change the power
       const d = pull.current, f = d && e.nativeEvent.touches.find(t => t.identifier === d.id); if (!d || !f) return;
       const to = pullPower(f.pageY - d.y, pullOf(now.current.box.height), d.from), p = now.current.snap ? now.current.snap(to) : to;

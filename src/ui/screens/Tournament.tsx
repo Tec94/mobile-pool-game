@@ -257,7 +257,7 @@ function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next:
       <View style={[styles.row, { gap: 8 }]}>
         <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) abandon(); setSure(!sure); }} accessibilityLabel={sure ? 'Tap again to abandon: a loss' : 'Abandon the tournament'}
           style={{ height: 58 }} face={styles.abandon}><Txt style={[styles.abandonText, sure && { color: C.ink }]}>{sure ? 'Tap again:\na loss' : 'Abandon'}</Txt></Slab>
-        <View style={{ flex: 1 }}><Cta label={sc ? `Resume ${sc[0]}–${sc[1]}` : 'Play'} sub={`vs ${run.field[foe].name}`} name={`${sc ? `Resume at ${sc[0]} to ${sc[1]}` : 'Play'} the ${roundName(run, next).toLowerCase()} against ${run.field[foe].name}`} onPress={play} /></View>
+        <View style={{ flex: 1 }}><Cta label={sc ? 'Resume' : 'Play'} sub={`${sc ? `${sc[0]}–${sc[1]} ` : ''}vs ${run.field[foe].name}`} name={`${sc ? `Resume at ${sc[0]} to ${sc[1]}` : 'Play'} the ${roundName(run, next).toLowerCase()} against ${run.field[foe].name}`} onPress={play} /></View>
       </View>
     </Slab>
   );
