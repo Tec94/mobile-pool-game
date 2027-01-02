@@ -14,7 +14,7 @@ import { startRun as newCup, tourMatch as tm } from './src/tournament/match';
 import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
 import { followUp, leftRun, payable, picked } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
-import { starter } from './src/progress/profile';
+import { levelOf, starter } from './src/progress/profile';
 import { dailyPay, lessonsPay, starsPay } from './src/progress/income';
 import { lostLine, payOnce, startAgain } from './src/saves';
 import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor, totalStars } from './src/scenarios/scenarios';
@@ -24,7 +24,7 @@ import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
 import { loadSettings, saveSettings } from './src/settings/save';
 import * as sound from './src/sound/play';
-import { type Settings } from './src/settings/settings';
+import { callsAt, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { neverRan, newsAtBoot } from './src/ui/NewsCard';
@@ -268,13 +268,14 @@ function Root({ full }: { full: boolean }) {
     setRoute({ at: 'stage', tries: ++tries.current, career: { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) } }); // beaten: the stages passed (Vesper's pick card offers the bosses among them)
   }); };
   if (opener.current) { opener.current = false; playStage('garage-1'); } // in the render, not an effect: no menu is drawn first, and none turns the screen to its own way up
-  const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
+  const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p, ...('callAll' in p && { callUp: false }) }));
   const table = playing(route);
   // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
   // (never under a match in play).
   useEffect(() => {
     if (CLIP || table) return;
     if (freeMatch(set, full) !== set) setSet(s => freeMatch(s, full));
+    setSet(s => callsAt(s, levelOf(profile().xp).level)); // between matches, never under one
     const to = refunded(route, full); if (to !== route) setRoute(to);
   }, [full, table, route.at]);
   const first = useRef(true);
