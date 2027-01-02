@@ -55,12 +55,11 @@ export function TipButton({ store, onPress, land, off }: { store: TipStore; onPr
   );
 }
 
-// The sheet: the ring with the cue ball, and the side picture, in a dark slab at the centre of the window (portrait: of
-// the room left of the rail, as the cards). A touch outside it closes it as it lands and does nothing else: the catcher
-// under the slab takes the touch, so it never aims the cue or turns the dial. The catcher stops `keep` pt short of the
+// The sheet: the ring with the cue ball, and the side picture, in a dark slab. A touch outside it closes it as it
+// lands and does nothing else: the catcher under the slab takes the touch, so it never aims the cue or turns the dial. The catcher stops `keep` pt short of the
 // right edge, where the power rail is: a pull there shoots, and the strike closes the sheet. Android back and the screen
 // reader's escape close it too.
-// Landscape: it opens in area where it covers none of clear (src/render/tip.ts sheetSpot), found once, so it stays put.
+// It opens in area where it covers none of clear (src/render/tip.ts sheetSpot), found once, so it stays put.
 // low = how far below centre the tip may go, as a part of the limit (the Fallen Star's cue: a half).
 const TRIM = 183 / 214; // the ring's picture is empty right of the ball and under it (src/render/tip.ts): the box ends at the ball
 export function TipSheet({ store, land, keep, calm, felt, blend, low = 1, area, clear, onDone }: { store: TipStore; land: boolean; keep: number; calm: boolean; felt: string; blend: boolean; low?: number; area: number[]; clear: () => [number, number, number][]; onDone: () => void }) {
@@ -68,7 +67,7 @@ export function TipSheet({ store, land, keep, calm, felt, blend, low = 1, area, 
   const size = useRef(D), drag = useRef<{ on: 'ring' | 'pad'; from: Tip; x: number; y: number; t: number; moved: boolean; a: number; e: number } | null>(null);
   if (size.current !== D) drag.current = null; // the phone turned during a drag: the touch no longer maps to the ring
   size.current = D; // the pan responder is created once, so it reads the latest size
-  const spot = useMemo(() => (land ? sheetSpot(D * TRIM + SIDE.w + 36, D * TRIM + 47, area, clear()) : null), [land, ...area]); // the sheet's own size: its paddings, gap, title and lip
+  const spot = useMemo(() => sheetSpot(D * TRIM + SIDE.w + 36, D * TRIM + 47, area, clear()), area); // the sheet's own size: its paddings, gap, title and lip
   const floor = useRef(low); floor.current = low;
   const close = useRef(onDone); close.current = onDone;
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { close.current(); return true; }); return () => sub.remove(); }, []); // registered last, so it runs before the pause card's
@@ -116,9 +115,8 @@ export function TipSheet({ store, land, keep, calm, felt, blend, low = 1, area, 
         activation is a click with no press in. */}
     <Pressable style={[StyleSheet.absoluteFill, { right: keep }]} onPressIn={onDone} onPress={onDone} cancelable={false} accessibilityRole="button" accessibilityLabel="Close spin and cue elevation" />
     {/* It grows from 95% at the centre in 200 ms and fades out in 120 ms; with reduced motion it only fades in. The layer
-        is the size of the window and lets touches through to the catcher, so the fade out blocks nothing. */}
-    <Animated.View pointerEvents="box-none" accessibilityViewIsModal exiting={calm ? undefined : FadeOut.duration(120)} style={[styles.layer, spot ? { left: spot.x, top: spot.y, right: 'auto', bottom: 'auto' } : { right: keep, padding: 8 },
-      calm ? FADE : POP]}>
+        lets touches through to the catcher, so the fade out blocks nothing. */}
+    <Animated.View pointerEvents="box-none" accessibilityViewIsModal exiting={calm ? undefined : FadeOut.duration(120)} style={[styles.layer, { left: spot.x, top: spot.y }, calm ? FADE : POP]}>
       {/* The sheet takes every touch that starts on it, so a slip off a handle does not close it. */}
       <View onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false} onAccessibilityEscape={onDone} style={styles.sheet}>
         <Text maxFontSizeMultiplier={1} accessibilityRole="header" style={styles.title}>Spin</Text>
@@ -142,7 +140,7 @@ const styles = StyleSheet.create({
   holder: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   atTop: { justifyContent: 'flex-start' },
   badge: { position: 'absolute', right: 0, top: 0, minWidth: 22, paddingHorizontal: 3, borderRadius: 3, overflow: 'hidden', backgroundColor: C.chalk, color: C.ink, fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  layer: { position: 'absolute' },
   // A dark slab: the lip is a solid bottom edge of the lip colour, not an outline. It hugs the ring and the side picture, 12 pt on every side.
   sheet: { padding: 12, backgroundColor: DARK[0], borderBottomWidth: 5, borderColor: DARK[1], borderRadius: 5 },
   title: { color: C.chalk, fontFamily: FONT.display, fontSize: 16, lineHeight: 18 },

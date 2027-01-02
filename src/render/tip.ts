@@ -11,10 +11,10 @@ export const LEVEL: Tip = { x: 0, y: 0, elev: 0 };
 export const MAX_ELEV = 80, NOTCHES = [15, 44, 60];
 export const SIDE = { w: 104, h: 84 }; // size of the side picture
 
-// Where the spin sheet (w x h) opens in landscape: the first place, left side first, that covers none of clear (circles: the
+// Where the spin sheet (w x h) opens: the first place, left side first (at the middle of a room one sheet wide, as in portrait), that covers none of clear (circles: the
 // cue ball first, the ball it is aimed at, a lesson's ring), else the one that covers the fewest, the cue ball as two. area = the room: left, top, right, bottom.
 export function sheetSpot(w: number, h: number, [l, t, r, b]: readonly number[], clear: readonly (readonly [number, number, number])[]) {
-  const xs = [l, r - w], ys = [Math.max(t, (t + b - h) / 2), b - h, t], spots = xs.flatMap(x => ys.map(y => ({ x, y })));
+  const xs = r - l < 1.5 * w ? [(l + r - w) / 2] : [l, r - w], ys = [Math.max(t, (t + b - h) / 2), b - h, t], spots = xs.flatMap(x => ys.map(y => ({ x, y })));
   const hits = (p: { x: number; y: number }) => clear.reduce((n, [x, y, c], i) => n + (Math.hypot(x - Math.max(p.x, Math.min(x, p.x + w)), y - Math.max(p.y, Math.min(y, p.y + h))) < c ? (i ? 1 : 2) : 0), 0);
   return spots.reduce((a, p) => (hits(p) < hits(a) ? p : a));
 }

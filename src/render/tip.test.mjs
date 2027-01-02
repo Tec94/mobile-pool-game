@@ -90,5 +90,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert.deepStrictEqual(at([200, 235, 12]).x, R, 'a ball in the left middle: the right');
   assert.deepStrictEqual(at([500, 235, 12], [200, 235, 12]).x, L, 'both sides taken: off the cue ball');
   assert.deepStrictEqual(at([200, 235, 12], [500, 235, 12]).x, R, 'the same from the other side (a break)');
+  const up = (...clear) => sheetSpot(294, 201, [8, 154, 321, 818], clear); // portrait: one sheet wide, so up or down the table
+  assert.deepStrictEqual([up(), up([165, 430, 14]), up([165, 430, 14], [165, 700, 14])], [{ x: 17.5, y: 385.5 }, { x: 17.5, y: 617 }, { x: 17.5, y: 154 }], 'portrait: the middle, the foot, the head');
   ok('the spin sheet opens clear of the balls');
 }
