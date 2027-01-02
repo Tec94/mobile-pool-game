@@ -49,7 +49,7 @@ const MID = Date.parse('2026-12-16T00:00:00Z'), OVER = { requests: 50e6 }, ALERT
 // month's so far, which Cloudflare's GraphQL API answers a share of for each span asked, by its length (an Error: it
 // fails); mail = the alerts sent.
 async function setup(t, usage = LOW) {
-  const DB = d1(), mail = [], env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', CF_API_TOKEN: 'tok', CF_ACCOUNT: 'acct', FLAG_RULE: '{}', EMAIL: { send: async m => { mail.push(m); } } };
+  const DB = d1(), mail = [], env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', CF_API_TOKEN: 'tok', CF_ACCOUNT: 'acct', FLAG_RULE: '{}', EMAIL: { send: async m => { mail.push(m); } } };
   for (const id of [A, B]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult' });
   await call(env, '/api/friend', { id: A, add: (await call(env, '/api/profile', { id: B })).code });
   const queues = {};

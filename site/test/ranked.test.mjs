@@ -22,7 +22,7 @@ const wait = async (h, ms, ...ws) => { for (let left = ms; left > 0; left -= 150
 // Alice, Bob and Carol have taken the terms and are strangers; RevenueCat is off. Each match code gets its own Match
 // object, built when its first socket comes (the clock starts again there, as each test file's DO clock does).
 async function setup(t) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off' };
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off' };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const pid = id => DB.db.prepare('SELECT pid FROM players WHERE id = ?').get(id).pid;
   const rate = (id, r, rd, pts = r, game = 8) => DB.db.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, ?, ?, ?, 0.06, ?, 1)').run(pid(id), game, r, rd, pts);
@@ -132,7 +132,7 @@ test('the same pair is rated once a UTC day: a second game that day is unrated, 
 test('a ranked match under way when a player deletes their account (#259) rates only the other one at its end', async t => {
   const s = await setup(t), b = s.pid(B), { x, y } = await s.made(A, B);
   assert.deepEqual(await call(s.env, '/api/forget', { id: B }), [200, { ok: true }]);
-  await say(y, { t: 'concede' }); // the socket it had plays on to the end
+  assert.equal(y.closeCode, 4400, 'the match ends at the deletion, and the socket it had is closed');
   const count = (t, where) => s.DB.db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${where}`).get(b).n;
   assert.deepEqual([count('ratings', 'pid = ?'), count('scores', 'pid = ?'), count('rated', 'a = ?1 OR b = ?1'), count('accuracy', 'pid = ?')], [0, 0, 0, 0], 'nothing of the deleted account comes back');
   assert.ok(s.rating(A).r > START.r, 'the winner is rated');

@@ -10,7 +10,7 @@ import { LIVE, NINE } from '../../src/online/fixtures.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const A = 'A'.repeat(26), B = 'B'.repeat(26);
-const fresh = () => ({ DB: d1(), SAVES: open(), CREATE: open(), REDEEM: open() });
+const fresh = () => ({ DB: d1(), SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open() });
 // POST body to path: the status and the answer; post, the answer only.
 const status = async (env, body, path = '/api/report') => { const r = await worker.fetch(new Request(`https://runout.win${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env); return [r.status, await r.json()]; };
 const post = async (env, path, body) => (await status(env, body, path))[1];

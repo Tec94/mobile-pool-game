@@ -2,9 +2,9 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-219 fixes. 195 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+229 fixes. 205 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
-- **R** (40): the whole fix commit taken out.
+- **R** (50): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
 - **M** (140): the code has moved on, so the same rule was broken again by hand.
 
@@ -54,6 +54,10 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
 | A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async`, `game/phase` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 b37d29e |
+| An invite sent or taken twice is one match | `site/test/invites`, `site/test/match` | R 46ae05f 7029e6d |
+| Sockets opened again on a bad network leave the saves' limit alone | `site/test/match` | R ab324e2 |
+| A player is told when the other is gone for good: after the end, or their account deleted | `site/test/match`, `site/test/async` | R 3f9fb82 da475d3 0e33b9b 1432ae6 3ecaeef |
+| A live match both players left ends | `site/test/match` | R c25e423 91b50fe |
 | A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
 | A place on a board is never wrong | `site/test/boards` | R 6fb0e30; M 92ef1e3 |

@@ -117,20 +117,22 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- Until then /api/score and /api/board answer 503.
 
 -- Live friend matches (#249). code = the match's id (8 chars, same alphabet as the ids): the match server's name and the
--- only id in its socket's URL. host and guest = public ids (players.pid); game 8 or 9; race = frames to win; call_all 1 =
+-- only id in its socket's URL. host and guest = public ids (players.pid; '' in a match that its deleted account ended); game 8 or 9; race = frames to win; call_all 1 =
 -- call every shot, 0 = call the 8 only; stats = the cues the host picked, 'equal' or 'own' (#253, src/online/protocol.ts
 -- statsFor); seed = where the match's racks come from (src/online/replay.ts). An invite until the guest accepts it
 -- (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a declined or taken
 -- back one is deleted. created = ms since 1970: an open invite older than an hour is no longer shown.
 -- winner = the seat that won the match (0 the host, 1 the guest), score = the frames as "host-guest", ended = ms since
--- 1970: written by the match server when the match ends (or by a block, which ends a running turn-by-turn game).
+-- 1970: written by the match server when the match ends (or by a block, which ends a running turn-by-turn game). A live
+-- match both players left for an hour ends with no winner and no score.
 -- Turn by turn (#254): async 1 = a friend game played a turn at a time (each turn 24 h, its invite open 24 h); a host's
 -- open async invites to other friends stay when a new invite is sent. turn = the seat to play, due = ms since 1970 when
 -- that turn runs out: both written at the accept (the host's break) and by the match server at each turn, so the Games
 -- list (POST /api/games) reads D1 and wakes no match server; NULL in a live match.
 -- Friend cups (#262): cup = the cups row a bracket match belongs to (NULL: any other match), slot = its match of the
 -- bracket (src/online/cup.ts), came = the seats that have said hello to the match server (1 the host, 2 the guest, bits),
--- written by the match server for a cup match only, so a walkover can tell who came.
+-- written by the match server: both for a cup match, so a walkover can tell who came, and the host's for any other, so an
+-- invite sent again after a lost answer (the host not in yet) is the same match.
 -- ranked 1 = made by the ranked queue (#256): its result is rated (ratings below).
 CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER, ranked INTEGER NOT NULL DEFAULT 0, cup TEXT, slot INTEGER, came INTEGER NOT NULL DEFAULT 0);
 -- If matches is made before #262 ships, its cup, slot and came columns come with:
