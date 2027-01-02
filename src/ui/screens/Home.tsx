@@ -62,14 +62,14 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
   const pass = unlock.pass(), tag = pass?.on ? passTag(quickW, quickH, pass.days) : null;
-  // Until the day's first win is paid, it is on the card, in the facts' place. Short on two lines, it stands beside the Change key.
+  // Until the day's first win is paid, it is on the card, in the facts' place, or under them, short, where it stands beside the Change key. Not on a narrow card with a week pass's tag: no room for both.
   const win = winToday(stash(), today);
   // Quick match: the whole slab plays it, but for one key with a lip of its own, Change, which opens its setup.
   const quick = (
     <View style={{ width: land ? undefined : quickW, flex: land ? 1 : undefined, minHeight: 0 }}>
       <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}${win ? `. ${win.join(' ')}` : ''}`} style={{ flex: 1 }} face={styles.quick}>
         <View style={styles.quickHead}>{wide && <Glyph id="play" size={16} color={C.chalk} />}<Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt></View>
-        {(!!lines || !!win) && !tag?.over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{win ? (tag ? win.join(' ') : lines === 2 && (quickW >= 224 || quickH >= 112) ? `${set.aiGame}-ball · vs ${opp}\n${win.join(' ')}` : win.join('\n')) : lines === 2 && !tag ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
+        {(!!lines || !!win) && !tag?.over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{win ? (tag ? win.join(' ') : lines === 2 ? `${set.aiGame}-ball · vs ${opp}\n${quickW >= 224 || quickH >= 112 ? win.join(' ') : win.join(' ').replace(' today', '')}` : win.join('\n')) : lines === 2 && !tag ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
       {/* Change and the week pass's tag take their touch from padding, not a hitSlop, which the web does not take: a miss here starts a match */}
