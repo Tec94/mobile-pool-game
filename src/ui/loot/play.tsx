@@ -113,5 +113,6 @@ export function Num({ t, text, style }: { t: SharedValue<number>; text: (t: numb
 const styles = StyleSheet.create({
   dust: { position: 'absolute', height: 0 },
   speck: { position: 'absolute' },
-  num: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: 'transparent', fontVariant: ['tabular-nums'], textAlignVertical: 'center', includeFontPadding: false },
+  // no borderWidth or backgroundColor: on Android, setting them again at the end of a count brings back the field's own padding, which cuts the digits
+  num: { padding: 0, margin: 0, fontVariant: ['tabular-nums'], textAlignVertical: 'center', includeFontPadding: false },
 });
