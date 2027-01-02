@@ -406,7 +406,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       },
       power: (pull, s, elev) => (ram && s.turn === 0 ? overdrive(pull, s.phase !== 'break' && elev < 4) : o.brake.armed && s.turn === 0 ? Math.min(0.7, pull) : pull),
       dark(pull, s, elev) { return s.turn === 0 && (free || o.past.blind || (ram && ((o.blind && s.phase !== 'break') || this.power(pull, s, elev) > 1))); },
-      line: (rules, ledger, hard) => (ledger.aura ? auraLine(ledger.aura) : ram && o.blind && rules.phase !== 'break' ? { text: 'Guide off', label: 'Overdrive: this shot has the guide off' } : vs && own === 'whisper' ? softLine(o.soft) : marble ? mogLine(mogLead(rules, o.sunk)) : vs && own === 'maxxed' ? maxLine(o.again) : free && hard ? flukeLine(o.flukes) : vs && own === 'seer' ? omenLine(o.omen) : vs && own === 'hindsight' ? pastLine(o.past) : vs && own === 'airbrake' ? brakeLine(o.brake) : null),
+      line: (rules, ledger, hard) => (ledger.aura ? auraLine(ledger.aura) : ram && o.blind && rules.phase !== 'break' ? { text: 'Guide off', label: 'Overdrive: this shot has the aim guide off' } : vs && own === 'whisper' ? softLine(o.soft) : marble ? mogLine(mogLead(rules, o.sunk)) : vs && own === 'maxxed' ? maxLine(o.again) : free && hard ? flukeLine(o.flukes) : vs && own === 'seer' ? omenLine(o.omen) : vs && own === 'hindsight' ? pastLine(o.past) : vs && own === 'airbrake' ? brakeLine(o.brake) : null),
     };
   };
   for (const own of [undefined, 'house', 'whisper', 'nonchalant', 'marble', 'ram', 'maxxed', 'seer', 'hindsight', 'airbrake', 'ratchet']) {
@@ -553,9 +553,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   ok('a failed profile save is reported, and nothing is kept as if saved');
   // a live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played
   a.keep(select(unlock(a.profile(), 'ironwood'), 'ironwood'));
-  const live = a.awardLive({ xp: 350, coins: 10 });
+  const live = a.awardLive('AB12CD34', { xp: 350, coins: 10 });
   eq([live.saved, a.stash().pieces, a.stash().meter, live.drops.filter(d => d.kind === 'piece')], [true, { ironwood: 1 }, { ironwood: 50 }, [{ kind: 'piece', id: 'ironwood', n: 1, rarity: CUES.ironwood.rarity }]], 'the held cue gets the piece, a drop for the card');
   ok('a live match\'s play pieces go to the held cue');
+}
+{ // what a strike saves, as the next launch reads it, and a friend cup's prize
+  const disk = globalThis.__disk; disk.clear();
+  let fresh = 0; const app = () => import(`../progress.ts?left${++fresh}`);
+  const won = a => [featCount(a.profile(), 'unbeaten'), a.profile().open];
+  let a = await app(); a.featsDone({}, true); a.featsDone({}, true); a.matchLeft();
+  eq(won(a), [2, undefined], 'two wins, and a launch with no match open takes nothing');
+  a.matchOpen(); a = await app(); eq(won(a), [2, true], 'the app closed after a strike: the match is still open in the save');
+  a.matchLeft(); eq(won(await app()), [0, undefined], 'the launch after it scores that match as left: the streak is over, once');
+  a.ramOwed(true); a = await app(); eq(a.profile().ram, true, 'the Ram\'s shot with no guide is still owed after a relaunch');
+  a.ramOwed(false); eq((await app()).profile().ram, undefined, 'and paid off stays paid off');
+  const coins = a.profile().coins; eq([a.payCup('AB12CD34', { xp: 0, coins: 40 }).saved, (await app()).profile().coins - coins], [true, 40], 'a friend cup pays its prize'); // that it pays once: progress.prop
+  ok('a match left by closing the app is a loss, the Ram\'s debt outlives the app, and a cup pays');
 }
 { // the player's cue in a match against the AI: its own level when owned; a loaned cue (not owned) plays at level 1, stats and dials
   const disk = globalThis.__disk; disk.clear();
@@ -1078,6 +1091,17 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       eq([shown.filter(d => d.kind === 'cue').map(d => d.id), onDisk()[0].owned.filter(id => id === bank.id).length, onDisk()[1].pieces[bank.id] ?? 0], owned.length > 1 ? [[], 1, bank.n] : [[bank.id], 1, 0],
         owned.length > 1 ? 'the Banker owned: its pieces only, no second Banker' : 'the Banker not owned: unlocked by its pieces, shown as the cue');
     } }
+  { // the app died on the results, or the player left them by Home: the reward screen never opened, so nothing handed the boss's cue over
+    const boss = CAREER.chapters.slice(0, 5).map((c, i) => [`${c.id}-10`, c.reward.find(d => d.kind === 'piece'), i]);
+    for (const [id, bank] of boss) {
+      start(); (await app()).careerDone(id, 1, PAY); const a = await app();
+      eq([a.profile().owned.includes(bank.id), a.stash().pieces[bank.id]], [false, bank.n], `${id}: its pieces are saved, the cue still locked`);
+      a.bossCues(); const files = [disk.get('profile.json'), disk.get('stash.json')];
+      eq([a.profile().owned.includes(bank.id), onDisk()[0].owned.includes(bank.id), onDisk()[1].pieces[bank.id] ?? 0], [true, true, 0], `${id}: the next menu unlocks ${bank.id} for them`);
+      const b = await app(); b.bossCues(); eq([disk.get('profile.json'), disk.get('stash.json')], files, `${id}: again writes nothing`);
+    }
+    start({}, { pieces: { banker: 15 } }); const c = await app(), files = [disk.get('profile.json'), disk.get('stash.json')]; c.bossCues();
+    eq([disk.get('profile.json'), disk.get('stash.json')], files, 'the boss not beaten: pieces from cases stay the player\'s to spend'); }
   { // Vesper's first clear (#329): the chapter 6 reward through give, the Heirloom itself; owned already, its pieces instead (levels.alreadyOwned)
     const { LEVELS } = await import('./economy.ts'), reward = CAREER.chapters[5].reward, cue = reward.find(d => d.kind === 'cue');
     eq(cue.id, 'heirloom', 'the chapter reward is the Heirloom');

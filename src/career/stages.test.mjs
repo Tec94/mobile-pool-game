@@ -30,7 +30,8 @@ test('chapter 1 holds no 9-ball and no rating above the free tier', () => {
   for (const s of garage.filter(s => s.play.kind === 'match')) {
     assert.strictEqual(s.play.game, 8, `${s.id}: 8-ball`);
     assert.strictEqual(s.play.callAll, false, `${s.id}: calls the 8 only, as a new player's first match does`);
-    if (s.type === 'match') assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
+    if (s.id === 'garage-1') assert.deepStrictEqual([s.play.star3, s.goals], ['nomiss', ['Win', 'Win, and pot a bank', 'Win without a miss']], 'First Rack starts with five of theirs left, so the margin is no goal there');
+    else if (s.type === 'match') assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
     assert.ok(stage(s.id).rating <= CAREER.freeTopRating && stage(s.id).rating <= FREE_TIERS, `${s.id}: rated ${stage(s.id).rating}, over the free tier`);
   }
 });

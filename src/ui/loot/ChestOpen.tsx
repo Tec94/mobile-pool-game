@@ -26,7 +26,7 @@ const rank = (d: Drop) => (d.kind === 'cue' ? 9 : d.rarity ?? -1); // the deal o
 const fly = (d: Drop) => d.kind === 'coins' || d.kind === 'diamonds';
 const chipW = (n: number, min: number) => Math.max(min, 8 * fmt(n).length); // a wallet count's fixed width: about 8 pt a figure at 13 pt
 
-export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; drops: Drop[]; wallet: { coins: number; diamonds: number }; onDone: () => void }) {
+export function ChestOpen({ case: id, name = CASES[id].name, drops, wallet, onDone }: { case: CaseId; name?: string; drops: Drop[]; wallet: { coins: number; diamonds: number }; onDone: () => void }) {
   const { width: W, height: H, land, pad } = useFrame(), calm = useReducedMotion();
   const [{ order, p, cp }] = useState(() => {
     const order = [...drops].sort((a, b) => rank(a) - rank(b));
@@ -87,7 +87,7 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
   const best = p.tiles.find(x => x.best);
   return (
     <View style={[StyleSheet.absoluteFill, styles.stage]} onStartShouldSetResponder={() => true} onResponderRelease={tap} accessibilityViewIsModal>
-      <Txt accessibilityRole="header" style={[styles.title, { left: M, top: top + 14 }]}>{CASES[id].name}</Txt>
+      <Txt accessibilityRole="header" style={[styles.title, { left: M, top: top + 14 }]}>{name}</Txt>
       <View style={[styles.wallet, { right: M, top: top + 12 }]}>
         {wallets.map((w, i) => <Chip key={w.k} name={`${fmt(wallet[w.k] + (claimed ? w.got.reduce((s, g) => s + g.n, 0) : 0))} ${w.k}`}><Animated.View style={[{ width: i ? 15 : 14 }, i ? diamondsBump : coinsBump]}><Mark id={i ? 'diamond' : 'coin'} size={i ? 15 : 14} /></Animated.View>
           <Num t={c} text={w.text} style={[styles.count, { width: i ? dw : cw }]} /></Chip>)}{/* the mark bumps; the number does not scale while it counts */}

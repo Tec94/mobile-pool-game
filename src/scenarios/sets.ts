@@ -24,13 +24,13 @@ import { judge, jumped, massed, newGame, potKind, type Rec } from '../rules/rule
 // rail or a pot, no scratch (rules.ts judge); and the kick off that many cushions first (rules.ts potKind's kicks).
 export type SetShot = Lesson & { type?: ShotType; tol: number; gate?: [[number, number], [number, number]]; count?: number; over?: true; curve?: true; hit?: number };
 const RAM_TOP = stick('ram').maxSpeed;
-const SEND = { say: 'Pot the 1 in the marked pocket, past full power.', how: 'Pull past 100%: the Ram goes on to 120%. Your next shot has the guide off.', over: true as const };
+const SEND = { say: 'Pot the 1 in the marked pocket, past full power.', how: 'Pull past 100%: the Ram goes on to 120%. Your next shot has the aim guide off.', over: true as const };
 const BLOCK = { say: 'Curve the cue ball round the 2 and pot the 1.', how: 'Raise the cue and hit the side of the cue ball: it bends round the 2.', curve: true as const };
 const BANK = { say: 'Bank the 1 off a lit cushion into the marked pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.', type: 'bank' as const };
 const GATE = { say: 'Through the gate, off the rail, and pot the 1.', how: 'Aim at the 1 as the rail mirrors it: through the gate, off the rail and into the 1.' };
 const JAIL = { say: 'Hit the 1 first, then a ball to a rail or a pocket.', how: 'No straight line to the 1: kick off a cushion, aiming at the 1 as the rail mirrors it.', hit: 0 };
 const RAILS = { say: 'Off two cushions, then the 1 first, then a rail.', how: 'The Vernier\'s guide follows the cue ball off 2 cushions: turn it until the line meets the 1.', hit: 2 };
-const LOOK = { say: 'Pot the 1 in the marked pocket.', how: 'A thin cut. A miss is taken back once, and played again with the guide off.' };
+const LOOK = { say: 'Pot the 1 in the marked pocket.', how: 'A thin cut. A miss is taken back once, and played again with the aim guide off.' };
 const PLUMB = { say: 'Pot the 1 straight in. Do not follow it.', how: 'Hit it dead straight: a plain cue follows it in, and the Plumb stops dead.' };
 const ONE = { say: 'Pot three balls with one shot.', how: 'Two touching balls point at a pocket. Hit the back one: the front one goes in, and the back one runs on.', count: 3 };
 const set = (id: string, s: Omit<SetShot, 'id' | 'title'>): [string, SetShot] => [id, { id, title: id, ...s }];
@@ -97,7 +97,7 @@ export function setVerdict(s: SetShot, r: Rec & { cross?: number }, cue: Ball): 
     const n = judge({ ...newGame(9, 0, false), phase: 'play', balls: s.balls.map(b => b[0]) }, r), off = potKind(r, { id: r.first, pocket: -1 }).kicks;
     return n.foul ? { ok: false, say: n.note } : off < s.hit ? { ok: false, say: `A legal hit, but off ${off === 1 ? '1 cushion' : `${off} cushions`} first. Kick off ${s.hit}.` } : { ok: true, say: 'A legal hit.' };
   }
-  const v = verdict(s, { ...r, kick: false, hit: null }, cue);
+  const v = verdict(s, { ...r, kick: false, hit: null, far: 0 }, cue);
   if (v.ok && s.over && !((r.shot?.speed ?? 0) > RAM_TOP)) return { ok: false, say: 'In, but not past full power. Pull past 100%.' };
   if (v.ok && s.curve && (!massed(r) || jumped(r))) return { ok: false, say: jumped(r) ? 'Over the 2 is a jump. Curve round it.' : 'Curve round the 2: raise the cue, no cushion first.' };
   return !v.ok || !s.gate ? v : !r.cross ? { ok: false, say: 'The cue ball missed the gate before the 1.' }

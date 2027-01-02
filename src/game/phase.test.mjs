@@ -94,6 +94,8 @@ test('the table screen and the AI turn give the phase the facts of this moment',
   once(screen, "net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play\n    shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() });", "a friend's step is reported before the lock is read, or the controls stay locked after it (b37d29e)");
   once(ai, 'asked.current = askOnce(asked.current, s, () => {', 'one think for a table (bc06214)');
   once(screen, "wait={wait ?? (table.current.rec || stay.current ? '' : ", 'no hint while the balls roll: "Ball in hand" stood over the whole break (9ffba71)');
+  once(screen, "const first = s.phase === 'break' && !last.current && profile().xp === 0;", 'the first stroke ever: a touch by the cue ball aims');
+  once(screen, 'grab.current = s.hand && !first && Math.hypot(', 'and carries the cue ball from the second stroke on');
   once(screen, 'if (t.rules.hand || t.push || yours.current) redraw();', 'the strike draws the banner again, or its hint stays until the ruling (9ffba71)');
 });
 

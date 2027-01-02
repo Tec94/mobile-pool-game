@@ -2,6 +2,7 @@
 // real schema on node:sqlite (test/d1.mjs), with fake WebSocket pairs, DO storage and alarms (test/do.mjs). The client
 // side is src/online/match.ts, fed here the messages this server sends: both must agree on every table.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { durable } from './do.mjs';
 import worker, { Match } from '../worker.js';
@@ -18,7 +19,7 @@ const hello = id => ({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id });
 // Alice invites her friend Bob to `match` (its rules and seed set on the row) and Bob accepts; Carol is a stranger. h is
 // the match's Durable Object, reached through the Worker's /api/match as the app reaches it.
 async function setup(t, match = LIVE, accept = true, stats) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open() };
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open() };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await post(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const b = await post(env, '/api/profile', { id: B });
   await post(env, '/api/friend', { id: A, add: b.code });
@@ -211,7 +212,7 @@ test('/api/match: a socket only, from this site or the app, under the per-addres
   assert.equal(await status(url('nope'), ws), 400);
   const none = await worker.fetch(new Request(url('ZZZZZZZZ'), { headers: ws }), s.env);
   assert.deepEqual([none.status, got(none.webSocket).map(m => m.error), none.webSocket.closeCode], [101, ['gone'], 4400], 'a code no match has: told so, and no Durable Object is made');
-  assert.equal(await status(url(s.code), ws, { ...s.env, SAVES: { limit: async () => ({ success: false }) } }), 429);
+  assert.equal(await status(url(s.code), ws, { ...s.env, SOCKET: { limit: async () => ({ success: false }) } }), 429);
   assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
   const down = await worker.fetch(new Request(url(s.code), { headers: ws }), { ...s.env, DB: { prepare: () => { throw Error('D1 down'); } } });
   assert.deepEqual([down.status, got(down.webSocket).map(m => m.error), down.webSocket.closeCode], [101, ['down'], 1011], 'D1 down: told so, and the app tries again');
@@ -660,4 +661,121 @@ test('an own-stats match plays each player\'s held cue at its level from their s
   assert.deepEqual(take(b).map(m => m.error ?? m.t), ['step', 'sync']);
   await say(a, { t: 'concede' }); await say(a, { t: 'rematch' }); await say(b, { t: 'rematch' });
   assert.equal(s.DB.db.prepare('SELECT stats FROM matches WHERE code != ?').get(s.code).stats, 'own', 'a rematch keeps the stats');
+});
+
+test('an invite sent again after its host was in the match is a new one', async t => {
+  const s = await setup(t), again = () => post(s.env, '/api/invite', { id: A, to: s.pids[1], game: LIVE.setup.game, race: LIVE.setup.race, callAll: LIVE.setup.callAll });
+  assert.equal((await again()).match, s.code, 'the host never got the code');
+  const { a, b } = await both(s);
+  await a.close(); await b.close();
+  assert.notEqual((await again()).match, s.code, 'played and left: a new match');
+});
+
+test('sockets opened again and again on a bad network spend none of the saves\' limit of that address', async t => {
+  const s = await setup(t), ip = { 'cf-connecting-ip': '203.0.113.7' }, used = {};
+  const per = (name, max) => ({ limit: async ({ key }) => ({ success: (used[name + key] = (used[name + key] ?? 0) + 1) <= max }) });
+  const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  for (const { name, simple } of config.ratelimits) s.env[name] = per(name, simple.limit);
+  // Three phones behind one address, each on a network that drops: a socket every 3 s (device.ts), for a minute.
+  for (let k = 0; k < 60; k++) { const w = await s.connect(ip); assert.ok(w, `socket ${k}`); await w.drop(); }
+  const r = await worker.fetch(new Request('https://runout.win/api/invites', { method: 'POST', headers: { 'content-type': 'application/json', ...ip }, body: JSON.stringify({ id: B }) }), s.env);
+  assert.equal(r.status, 200, 'the next call of any phone there');
+});
+
+const LEFT = { t: 'error', error: 'down', message: 'Your opponent has left.' }; // down: the code that makes every app's Rematch button ask again
+test('a rematch asked of a player who has left is answered so, at the ask and when they leave after it; back, the two still meet', async t => {
+  const s = await setup(t), { a, b } = await both(s), n = () => s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n;
+  await say(a, { t: 'concede' });
+  take(a);
+  await say(a, { t: 'rematch' });
+  assert.deepEqual(take(a), [{ t: 'rematch', seat: 0 }], 'Bob is there: the ask waits on him');
+  await b.close();
+  assert.deepEqual(take(a), [LEFT]);
+  await say(a, { t: 'rematch' });
+  assert.deepEqual(take(a), [LEFT], 'asked again');
+  await a.drop();
+  const alone = await back(s, A);
+  assert.deepEqual(take(alone).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }, LEFT], 'told at a reconnect too: the ask the server sends back is not left waiting');
+  const again = await back(s, B);
+  assert.deepEqual(take(again).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }]);
+  await alone.close();
+  await say(again, { t: 'rematch' });
+  assert.deepEqual([take(again), n()], [[{ t: 'rematch', seat: 1 }, LEFT], 1], 'no match to wait alone in');
+  const alice = await back(s, A), code = take(alice).at(-1).code;
+  assert.deepEqual([take(again).at(-1), n()], [{ t: 'rematch', code }, 2], 'both there, both asked');
+  assert.ok(code);
+});
+
+test('a player who leaves after the end with no rematch asked sends nothing to the other', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, { t: 'concede' });
+  take(b);
+  await a.close();
+  assert.deepEqual(take(b), []);
+});
+
+test('an account deleted in the middle of a match ends it: the other player wins at once', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, LIVE.log[0]);
+  take(a); take(b);
+  await post(s.env, '/api/forget', { id: B });
+  assert.deepEqual(take(a), [{ t: 'end', winner: 0, why: 'forfeit' }]);
+  assert.deepEqual([await s.h.storage.getAlarm(), await s.h.storage.get('names')], [null, ['Alice', '']], 'no clock runs on, and the name is gone here too');
+  assert.deepEqual({ ...s.DB.db.prepare('SELECT host, guest, winner, ended > 0 AS ended FROM matches').get() }, { host: s.pids[0], guest: '', winner: 0, ended: 1 }, 'the row names the other player only');
+  await say(a, { t: 'rematch' });
+  assert.deepEqual([b.closeCode, take(a), s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n], [4400, [{ t: 'rematch', seat: 0 }, LEFT], 1], 'their screen is closed out: no rematch with an account that is gone');
+});
+
+test('both gone for an hour: the match is over with no winner, its storage let go, and a player back is told', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, LIVE.log[0]);
+  await a.drop(); await b.drop();
+  await s.h.advance(3600_000 - 1);
+  assert.deepEqual(row(s), { winner: null, score: null, ended: null });
+  await s.h.advance(1);
+  assert.deepEqual([row(s), (await s.h.storage.list()).size, await s.h.storage.getAlarm()], [{ winner: null, score: null, ended: 1 }, 0, null]);
+  const late = await back(s, A);
+  assert.deepEqual([got(late), late.closeCode], [[{ t: 'error', error: 'gone', message: 'This match is over.' }], 4400]);
+});
+
+test('a player back within the hour stops the count, and D1 down at its end is tried again', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  await a.drop(); await b.drop();
+  await s.h.advance(50 * 60_000);
+  const again = await back(s, A);
+  await s.h.advance(30_000);
+  await again.drop();
+  await s.h.advance(50 * 60_000);
+  assert.equal(row(s).ended, null, 'an hour from when the last one left');
+  s.DB.prepare = () => { throw Error('D1 down'); };
+  await s.h.advance(10 * 60_000);
+  s.DB.prepare = prepare;
+  assert.equal(row(s).ended, null);
+  await s.h.advance(10_000);
+  assert.equal(row(s).ended, 1);
+});
+
+test('a player away when the other\'s account is deleted hears of the win when they come back', async t => {
+  const s = await setup(t), { a } = await both(s);
+  await a.drop();
+  await post(s.env, '/api/forget', { id: B });
+  assert.deepEqual(take(await back(s, A)).map(m => [m.t, m.winner ?? m.names]), [['sync', ['Alice', '']], ['end', 0]]);
+});
+
+test('a player back in the moment an abandoned match ends is told it is over, and nothing of it is left running', async t => {
+  for (const slow of ['UPDATE matches SET ended', 'SELECT pid FROM players']) { // the end waits on D1 and the hello does not, and the other way round
+    await t.test(slow, async t => {
+      const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+      await a.drop(); await b.drop();
+      const held = [], hold = sql => sql.startsWith('UPDATE matches SET ended') || sql.startsWith(slow);
+      s.DB.prepare = sql => { const q = prepare(sql); return hold(sql) ? { bind: (...v) => { const wait = f => async (...x) => { await new Promise(r => held.push([sql, r])); return q.bind(...v)[f](...x); }; return { run: wait('run'), first: wait('first') }; } } : q; };
+      const go = async start => { for (let k = 0; k < 20; k++) await new Promise(r => setImmediate(r)); const i = held.findIndex(x => x[0].startsWith(start)); assert.ok(i >= 0, start); held.splice(i, 1)[0][1](); for (let k = 0; k < 20; k++) await new Promise(r => setImmediate(r)); };
+      await s.h.storage.put('gone', 1); // the hour is up
+      const ending = s.h.obj.alarm(), w = await s.connect(), hi = s.h.obj.webSocketMessage(w.peer, JSON.stringify(hello(A)));
+      await go('UPDATE matches SET ended');
+      if (slow !== 'UPDATE matches SET ended') await go(slow);
+      await ending; await hi;
+      assert.deepEqual([got(w).at(-1), w.closeCode, await s.h.storage.getAlarm()], [{ t: 'error', error: 'gone', message: 'This match is over.' }, 4400, null]);
+    });
+  }
 });

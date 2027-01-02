@@ -5,7 +5,7 @@ import test from 'node:test';
 import { cupPrize, cupStakes, finish, ORDER, results, seeded, sideOf, sizeOf, walkover } from './cup.ts';
 import { online } from '../progress/pay.ts';
 import { isCupView } from './protocol.ts';
-import { cupOwe, gain, NEW, readProfile } from '../progress/profile.ts';
+import { cupOwe, gain, liveOwe, NEW, readProfile } from '../progress/profile.ts';
 
 test('seeding: the highest level first, ties in an order drawn from the cup\'s seed, the same for the same seed', () => {
   const ps = [{ pid: 'a', level: 3 }, { pid: 'b', level: 9 }, { pid: 'c', level: 3 }, { pid: 'd', level: 1 }, { pid: 'e', level: 3 }];
@@ -89,6 +89,7 @@ test('a cup\'s prize is paid once, marked in the profile in the same save, and t
   assert.equal(cupOwe(q, 'AB12CD34', prize), null, 'paid');
   assert.equal(cupOwe(readProfile(JSON.stringify(q)), 'AB12CD34', prize), null, 'still paid after a reload');
   assert.deepEqual(cupOwe(q, 'ZZ12CD34', prize).owe, prize, 'another cup pays');
+  const m = liveOwe(q, 'AB12CD34', prize).mark(q); assert.deepEqual([liveOwe(readProfile(JSON.stringify(m)), 'AB12CD34', prize), m.cups], [null, q.cups], 'a live match has its own list, kept after a reload too');
   let p = NEW; for (let k = 0; k < 25; k++) p = cupOwe(p, `C${k}`, prize).mark(p);
   assert.deepEqual([p.cups.length, p.cups[0], readProfile(JSON.stringify(p)).cups.length], [20, 'C5', 20], 'the last 20 kept');
 });

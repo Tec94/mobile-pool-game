@@ -9,7 +9,7 @@ for (const [size, w, h] of [['69', 440, 956]]) {
   await p.getByText('Quick match', { exact: true }).first().click(); await p.waitForTimeout(2000);
   const s = JSON.parse(await save(p));
   s.B.forEach((b, k) => { const id = s.ids[k], q = POS[id]; if (q) { b.on = true; b.x = q[0]; b.y = q[1]; b.vx = b.vy = b.wx = b.wy = b.wz = 0; } else if (id) b.on = false; });
-  s.rules = { ...s.rules, phase: 'play', turn: 0, hand: false, callAll: false, balls: [4, 5, 6, 7, 8, 9] }; // callAll off: no 'Call a pocket.' card
+  s.rules = { ...s.rules, phase: 'play', turn: 0, hand: false, callAll: false, balls: [4, 5, 6, 7, 8, 9] }; // callAll off: no 'Tap the pocket for this shot.' card
   await load(p, JSON.stringify(s));
   // aim down-table past the 5, curving round it to the 4
   const ang = +(process.argv[3] ?? Math.PI + 0.32);

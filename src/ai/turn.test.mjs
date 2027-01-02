@@ -24,6 +24,28 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   eq(groupsOf(newGame(9), 1), [NINE, NINE]);
   ok('groups for the picker');
 }
+{ // Call every shot: a Legend plans the 9 into the side pocket, and the aim it finds on the engine drops it in a corner. It calls the corner.
+  const { cue, balls } = randomLayout(rng(208), 6), B = [cue, ...balls].map(b => mk(b.x / 1000, b.y / 1000)), ids = [0, ...balls.map(b => b.id)], s = play8({ balls: ids.slice(1) });
+  const m = clocked(B.map(b => ({ ...b })), ids, s, 6, 208, 0, undefined, Infinity, { sigma: 0, tipErr: 0, speedErr: 0 }), sim = newRec(), ev = [];
+  strike(B[0], m.shot); for (let mv = true; mv;) { ev.length = 0; mv = step(B, ev); record(sim, ev, B, ids); }
+  assert(sim.pots.some(p => p.id === 9), 'the 9 drops'); eq(m.call, sim.pots.find(p => p.id === 9).pocket, 'the call is the pocket the 9 drops in');
+  // No call where the rules ask for none, and never another pocket than the last pocket the 8 is bound to.
+  eq(clocked(B.map(b => ({ ...b })), ids, { ...s, callAll: false }, 6, 208, 0, undefined, Infinity, { sigma: 0, tipErr: 0, speedErr: 0 }).call, -1, 'calls off: no call');
+  const l = randomLayout(rng(407), 2), e = l.balls.filter(b => b.id >= 8), C = [l.cue, ...e].map(b => mk(b.x / 1000, b.y / 1000)), t = [0, ...e.map(b => b.id)];
+  eq(clocked(C, t, play8({ solids: 0, turn: 0, balls: t.slice(1) }), 6, 407, 0, undefined, Infinity, { sigma: 0, tipErr: 0, speedErr: 0 }, 5).call, 5, 'its aim finds pocket 3, but the 8 may go in 5 only');
+  ok('the AI calls the pocket its aim finds');
+}
+{ // An open table with all the solids down (Bank shots: a straight pot stays down and sets no groups). The 8 hangs in a
+  // pocket, but rules.ts has it as no legal first ball: every tier goes for the stripe.
+  const B = [mk(1.1, 0.6), mk(0.1, 0.1), mk(1.9, 0.6)];
+  for (const [balls, name] of [[[8, 10], 'solids'], [[8, 2], 'stripes']]) for (let level = 1; level <= TIER_COUNT; level++) {
+    const C = B.map(b => ({ ...b })), t = [0, ...balls], s = play8({ solids: -1, balls }), r = newRec(), ev = [];
+    const m = think(C, t, s, level, 1, 0); strike(C[0], m.shot);
+    while (r.first < 0 && step(C, ev)) { record(r, ev, C, t); ev.length = 0; }
+    assert(r.first !== 8, `level ${level}, the ${name} gone from an open table: it hit the 8 first`);
+  }
+  ok('an open table with one group gone: it plays the other group, never the 8');
+}
 { // 9-ball in hand: the 9 hangs in a corner with the 1 near it, the rest frozen on the rails, so no run is on. A tier
   // with combos puts the cue ball on the line 1 -> 9 -> pocket; Regular (no combos) keeps the straight pot of the 1.
   const rails = [[1.9, 0.03], [1.4, 1.09], [2.2, 0.56], [0.9, 0.03], [1.5, 0.2], [1.8, 0.9], [2.2, 0.8]];

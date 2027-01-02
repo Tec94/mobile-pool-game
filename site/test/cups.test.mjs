@@ -21,7 +21,7 @@ const call = async (env, path, body) => {
 const ID = k => k.repeat(26), MIN = 60_000;
 // The players: the host A and friends B to H, each with a save whose XP sets their level (xp by letter).
 async function setup(t, xp = {}) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open() }, sent = [];
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open() }, sent = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => { const body = JSON.parse(init.body); sent.push(...body); return Response.json({ data: body.map(() => ({ status: 'ok' })) }); });
   const ns = namespace(t, Match, env), p = {};
   env.MATCH = { idFromName: n => n, get: n => ({ fetch: req => ns.get(n).obj.fetch(req) }) };

@@ -47,10 +47,15 @@ const BANNED = 'This account cannot play online. To appeal, write to support@run
 const GONE: Record<string, string> = { none: 'That invite is gone.', banned: BANNED };
 // The open invites to the player, after turning down (or taking back) the one with code `decline`.
 export const invites = (api: Api, id: string, decline?: string) => post(api, decline ? '/api/invite' : '/api/invites', decline ? { id, decline } : { id }, b => (isInvites(b) ? b.invites : null), GONE);
-// Invite a friend (pid) with these rules, or accept an invite (its code): the code of the match to join.
-export const invite = (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) =>
-  post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
-    'to' in act ? { none: 'Only a friend can be invited.', banned: BANNED } : GONE);
+// Invite a friend (pid) with these rules, or accept an invite (its code): the code of the match to join. An accept with no
+// answer is sent once more: when the first one came through the server has no open invite now, and the match is on.
+export const invite = async (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) => {
+  const send = () => post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
+    'to' in act ? { none: 'Only a friend can be invited.', banned: BANNED } : GONE), said = await send();
+  if (said !== OFFLINE || 'to' in act) return said;
+  const again = await send();
+  return again === GONE.none ? act.accept : again;
+};
 
 // A running turn-by-turn game (#254, POST /api/games): the friend, the rules, mine = it is the player's turn, left = the ms
 // that turn has (null: not started yet, so the host breaks).

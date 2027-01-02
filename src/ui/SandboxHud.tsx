@@ -23,26 +23,27 @@ import { Slab, Txt } from './slab';
 
 export type Put = (t: Table) => void; // the table after an action goes on the screen
 
-// show = after an action; drag = while a finger moves something, or a replay runs; onSolve = to a stroke of the solution; onOpen = a sheet of the builder, sheet = one is up.
-export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, ...p }: { sb: Sb; sheet: boolean; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void; onBack: () => void; onWatch: () => void; onSolve: (k: number) => void; onDone: () => void }) {
+// show = after an action; drag = while a finger moves something, or a replay runs; onSolve = to a stroke of the solution; hint = how to shoot, for a player new to the game, where the note has room for it, and struck = after their first stroke; onOpen = a sheet of the builder, sheet = one is up.
+export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, hint, struck, ...p }: { hint?: string; struck?: boolean; sb: Sb; sheet: boolean; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void; onBack: () => void; onWatch: () => void; onSolve: (k: number) => void; onDone: () => void }) {
   const { sb, lay, pad, calm, pause, show, drag } = p, { now } = sb, { land, ox, oy, s } = lay.view, { dial } = lay;
   if (now.state === 'set') return <BuilderHud {...p} onOpen={onOpen} />;
   const say = note(now), film = now.state !== 'play' ? sb.replay : undefined, solve = now.state === 'solve';
+  const snug = !land && !lay.note && !film && hasGoal(now.t); // a phone with no band for the note: the goal stands between the keys, as it must not go after 3 seconds
   const foot = { position: 'absolute', left: dial.left, width: dial.width, top: dial.top - 4, height: 44 } as const; // the dial's box, as tall as its touch
   return (
     <View style={[StyleSheet.absoluteFill, styles.all]}>
       <View style={[styles.strip, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) }]}>
         {pause}
         {film && land && solve && <View><Note say={say} /></View>}
-        {film && land ? <Bar sb={sb} show={drag} style={styles.flex} /> : <View style={styles.flex} />}
+        {film && land ? <Bar sb={sb} show={drag} style={styles.flex} /> : <View style={styles.flex}>{snug && <Note small say={say.replace(' · ', '\n')} />}</View>}
         {film ? <>
           <Slab paint={DARK} lip={3} radius={3} onPress={() => drag(sb.goOn())} accessibilityLabel={rolls(film) ? 'Pause the replay' : 'Play the replay'} face={styles.goOn}><Glyph id={rolls(film) ? 'pause' : 'play'} size={18} color={C.chalk} /></Slab>
           <Slab paint={CREAM} lip={3} radius={3} onPress={onDone} face={styles.play}><Txt style={styles.playText}>Done</Txt></Slab>
         </> : <><Btn label="Watch" name="Watch the last shot again" off={startWatch(now) === now} onPress={onWatch} />{now.own && <Btn label="Set up" onPress={() => show(sb.setUp())} />}{sb.shelf?.link && <Btn label="Menu" onPress={() => onOpen('menu')} />}</>}
       </View>
-      {land ? !film && <Note say={say} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
-        : lay.note ? <Note say={say} box={lay.note} />
-        : <Note key={`${say}${sb.dead}`} say={say} pop={calm ? FADE : POP} box={{ top: oy - RAIL * s + 4, left: ox - RAIL * s, width: (P.W + 2 * RAIL) * s }} />}
+      {land ? !film && <Note say={say} more={hint} spent={struck} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
+        : lay.note ? <Note say={say} more={hint} spent={struck} box={lay.note} />
+        : !snug && <Note key={`${say}${sb.dead}`} say={say} pop={calm ? FADE : POP} box={{ top: oy - RAIL * s + 4, left: ox - RAIL * s, width: (P.W + 2 * RAIL) * s }} />}
       {film && <Speeds sb={sb} box={lay.rail} />}
       {film && !land && <Bar sb={sb} show={drag} style={foot} />}
       {!film && !hasGoal(now.t) && <View style={[styles.at, lay.tools]}><Btn label={'Take\nback'} name="Take back: take your last shot back" tight={!!lay.note} off={!now.shots.length || moving(now)} onPress={onBack} /></View>}
@@ -79,7 +80,8 @@ function Bar({ sb, show, style }: { sb: Sb; show: Put; style: object }) {
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: (_, g) => now.current.end(g.dx),
   })).current;
-  const grip = useAnimatedStyle(() => ({ transform: [{ translateX: sb.at.value * Math.max(0, w - GRIP) }] }), [w]), past = useAnimatedStyle(() => ({ width: GRIP / 2 + sb.at.value * Math.max(0, w - GRIP) }), [w]);
+  const { at } = sb; // not sb in the worklets: all of it would be copied to the UI thread, the replay too, and a development build freezes what it copies
+  const grip = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * Math.max(0, w - GRIP) }] }), [w]), past = useAnimatedStyle(() => ({ width: GRIP / 2 + at.value * Math.max(0, w - GRIP) }), [w]);
   const step = (d: number) => { const r = sb.loop.current.replay!; show(sb.seek(Math.max(0, Math.min(1, sb.at.value + d)), r.on)); tell(); };
   return (
     <View {...pan.panHandlers} onLayout={e => setW(e.nativeEvent.layout.width)} style={[styles.bar, style]} accessible focusable accessibilityRole="adjustable" accessibilityLabel="Place in the shot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * ms / all)} aria-valuetext={`${sec(ms)} of ${sec(all)} seconds`}

@@ -22,7 +22,7 @@ const LEVEL = { 1: 0, 19: 11250, 50: 68600 };
 // Alice, Bob and Carol have taken the terms (strangers to each other); RevenueCat is off (every player has the unlock)
 // unless env says otherwise. h is the queue's Durable Object, reached through the Worker's /api/queue as the app reaches it.
 async function setup(t, more = {}) {
-  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', ...more };
+  const DB = d1(), env = { DB, SAVES: open(), SOCKET: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', ...more };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await post(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const h = durable(t, Queue, env), named = [];
   env.QUEUE = { idFromName: n => (named.push(n), n), get: () => ({ fetch: req => h.obj.fetch(req) }) };
@@ -151,7 +151,7 @@ test('the socket route keeps the match route\'s rules', async t => {
   const get = (headers = {}, method = 'GET', env = s.env) => worker.fetch(new Request('https://runout.win/api/queue', { method, headers }), env);
   assert.equal((await get()).status, 426);
   assert.equal((await get({ upgrade: 'websocket', origin: 'https://evil.test' })).status, 403);
-  assert.equal((await get({ upgrade: 'websocket' }, 'GET', { ...s.env, SAVES: { limit: async () => ({ success: false }) } })).status, 429);
+  assert.equal((await get({ upgrade: 'websocket' }, 'GET', { ...s.env, SOCKET: { limit: async () => ({ success: false }) } })).status, 429);
   const r = await get({}, 'POST');
   assert.deepEqual([r.status, r.headers.get('allow')], [405, 'GET']);
 });

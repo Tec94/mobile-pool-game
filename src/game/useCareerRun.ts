@@ -90,9 +90,9 @@ export function useCareerRun(c: CareerMatch | undefined) {
       const left = Math.max(0, play.targets[0] - r.score); // Six for Six: the shots left on the count
       const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
       const words: Partial<Record<typeof play.rule, string>> = {
-        count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
+        count: got > 1 ? 'Foul: counts as 2 shots. Ball in hand.' : '',
         six: shut ? 'A ball went in a closed pocket. The try is over.' : new Set(into).size < into.length ? 'Two balls went in one pocket. The try is over.'
-          : [got > 1 && 'Foul: two on the count. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' ')
+          : [got > 1 && 'Foul: counts as 2 shots. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' ')
             || `No pot. ${left} ${left === 1 ? 'shot' : 'shots'} left.`,
         ghost: rackOver ? (got ? `+${got}. The rack is over.` : rec.off.includes(0) || rec.pots.some(p => !p.id) ? 'Scratch: the rack is over.' : 'A miss: the rack is over.') : got ? `+${got}` : saved ? 'Safety: the lowest ball is hidden. Ball in hand.' : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)

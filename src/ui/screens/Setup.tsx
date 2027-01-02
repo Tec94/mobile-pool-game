@@ -117,7 +117,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
               {GAMES.map(([t, g]) => <Key key={t} label={t} name={locked({ game: g }, full) ? `${t}, locked` : t} on={game === g} icon={locked({ game: g }, full) && <Glyph id="lock" size={13} color={C.chalk} />}
                 onPress={() => wall({ game: g }, () => change({ aiGame: g }))} />)}
             </View>}
-            <View testID="setup-race" style={styles.race}>{raceCap && <Txt style={[styles.cap, { marginBottom: 3 }]}>Race to</Txt>}<Keys label="Race to" value={race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></View>
+            <View testID="setup-race" style={styles.race}>{raceCap && <Txt style={[styles.cap, { marginBottom: 3 }]}>Race to</Txt>}<Keys label="Race to" value={race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} gap={raceCap ? 8 : 4} /></View>
           </View>
           {land || together ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
           <View testID="setup-hand" style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>

@@ -43,6 +43,11 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert.equal(look.fx.length, 0, 'effect ended');
   ok('pocket drop starts from the ball state before the pot and ends');
 }
+{ // The ruling waits for the effects: a ring that starts as the last ball stops holds it for 420 ms at most, on a ball hit wrongly as at a pocket.
+  const B = [mk(0.5, 0.5), mk(0.6, 0.5)], ends = f => { const look = newLook(B); look.fx = [{ t: 'bad', i: 1, age: 0, x: 0.1, y: 0.1, vx: 0, vy: 0, z: 0, vz: 0, ...f }]; let ms = 0; while (look.fx.length && ms < 2000) { advance(B, look, 10, false); ms += 10; } return ms; };
+  assert.deepEqual([ends({}), ends({ t: 'pocket', tone: 'good' }), ends({ t: 'pocket', tone: 'bad' })], [420, 420, 420]);
+  ok('a ring holds the ruling 420 ms at most');
+}
 { // A jump leaves a landing ring only for the hard touchdown, and a ball that flies over the rail gets a flight effect.
   const B = [mk(0.5, 0.55)], look = newLook(B); strike(B[0], { ang: 0, speed: 4.2, a: 0, b: 0, elev: 40 * Math.PI / 180 });
   let run = true, lands = 0, seen = new Set(); for (let f = 0; f < 40 && run; f++) { run = advance(B, look, 16, run); for (const e of look.fx) if (!seen.has(e)) { seen.add(e); lands++; } }

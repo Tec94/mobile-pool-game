@@ -2,6 +2,8 @@
 process.env.TZ = 'America/New_York'; // a zone with DST, set before any Date is made
 import assert from 'node:assert';
 import { addDays, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, readDaily, resumeDay, streak, themePacks } from './daily.ts';
+import { runLine } from '../ui/days.ts';
+import { SCENARIOS } from '../scenarios/data.ts';
 
 { // the day runs 04:00 to 04:00 local
   assert.strictEqual(dayKey(new Date(2026, 10, 11, 3, 59)), '2026-11-10', '03:59 is still yesterday');
@@ -46,6 +48,13 @@ import { addDays, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantCha
 { // streaks come from the calendar
   const today = '2026-11-11', s = days => Object.fromEntries(days.map(d => [d, 1]));
   assert.deepStrictEqual(streak({}, today), { current: 0, best: 0 }, 'nothing played');
+  assert.strictEqual(runLine({ '2026-11-10': 1, '2026-11-11': 1 }, '2026-11-11', '2026-11-11'), '2-day run. Tomorrow: Position.', 'the card of a clear: a Wednesday, so the tables of Thursday come next');
+  assert.strictEqual(runLine({ '2026-11-10': 1 }, '2026-11-10', '2026-11-11'), '', 'a past day says nothing of tomorrow');
+  assert.strictEqual(runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01'), '1-day run. Tomorrow: Kicks.', 'a Saturday of kicks');
+  assert.deepStrictEqual([0, 3, 4, 23].map(h => runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01', h).split('. ')[1]), ['At 4 am: Kicks.', 'At 4 am: Kicks.', 'Tomorrow: Kicks.', 'Tomorrow: Kicks.'], 'the next table comes at 4 am');
+  const short = ['Pots', 'Cut shots', 'Banks', 'Position', '9-ball', 'Combos', 'Kicks', 'Safeties', 'Trick shots'], said = new Set();
+  for (let i = 0; i < 366; i++) { const k = addDays('2027-01-01', i), next = SCENARIOS[dailyPick(addDays(k, 1), SCENARIOS)]; said.add(next.pack); assert.strictEqual(runLine({ [k]: 1 }, k, k), `1-day run. Tomorrow: ${short[next.pack]}.`, `${k}: tomorrow deals ${next.id}`); }
+  assert(said.has(6) && said.has(7), 'a year of Saturdays has kicks and safeties');
   assert.deepStrictEqual(streak(s(['2026-11-09', '2026-11-10', '2026-11-11']), today), { current: 3, best: 3 }, 'three days to today');
   assert.deepStrictEqual(streak(s(['2026-11-09', '2026-11-10']), today), { current: 2, best: 2 }, 'today unplayed keeps the run to yesterday');
   assert.deepStrictEqual(streak(s(['2026-11-08', '2026-11-09']), today), { current: 0, best: 2 }, 'a missed yesterday ends it');
@@ -68,6 +77,18 @@ import { addDays, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantCha
   const back = readDaily(JSON.stringify({ firstDay: '2026-11-01', stars: { '2026-11-20': 1 }, chalk: { charges: 2, lastGrantDay: '2026-11-20', armed: false } }), today);
   assert.deepStrictEqual(back.stars, { '2026-11-20': 1 }, 'a later day is kept when the clock goes back');
   assert.strictEqual(readDaily('{"firstDay":"2026-11-20"}', today).firstDay, today, 'today is always playable');
+  // a launch on a phone whose clock fell back (1970 after a dead battery, a firmware date), then the right time again
+  const was = { firstDay: '2026-11-01', stars: { '2026-11-05': 7 }, chalk: { charges: 1, lastGrantDay: '2026-11-10', armed: false } };
+  for (const wrong of ['1970-01-01', '2026-03-05']) {
+    const there = grantChalk(readDaily(JSON.stringify(was), wrong), wrong); there.stars[wrong] = 1; // a clear made there
+    const home = readDaily(JSON.stringify(there), today);
+    assert.deepStrictEqual([home.firstDay, home.stars], ['2026-11-01', { '2026-11-05': 7, [wrong]: 1 }], `${wrong}: the first day and every star are kept`);
+  }
+  // a save whose first day such a clock wrote: the Daily screen draws a tile for each day from it
+  const hurt = { ...was, firstDay: '1970-01-01' };
+  assert.strictEqual(readDaily(JSON.stringify(hurt), today).firstDay, '2026-11-05', 'the days start at the first star again, not 20,000 days ago');
+  assert.strictEqual(readDaily('{"firstDay":"1970-01-01","stars":{"1970-01-01":1}}', today).firstDay, today, 'no star since: today');
+  assert.strictEqual(readDaily(null, '1970-01-01').firstDay, '1970-01-01', 'a first launch in 1970: its own today, until the clock is right');
   console.log('daily save: all checks passed');
 }
 { // clear pay
