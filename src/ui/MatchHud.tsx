@@ -249,6 +249,7 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
   const real = drops ?? [], lvTile = up && real.length > 0; // alone, a level-up adds no row: the level row says it, and the sheet with its notes must fit a 393 pt landscape phone
   const tiles: TileDrop[] = lvTile ? [...real.slice(0, 3), { kind: 'level' as const, n: b.level }] : real.slice(0, 4);
+  const over = width < 340 && tiles.length > 2; // no room beside three tiles: the words on a line over them, so no tile falls under the fold
   const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: lvTile, reduced: calm })); // the plan is read at mount: later props do not replay it
   const w = p.kind === 'move' ? p : null; // the moving win; null = everything at its end from frame 0
   const t = useClock(Math.max(p.end, p.dead)), skipped = useSharedValue(false), liveAt = useSharedValue<number>(p.dead), faded = useSharedValue<number>(p.sheet.d);
@@ -351,7 +352,8 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
                 </View>
               </Deal>}
               {tiles.length > 0 && <View style={[styles.drops, { paddingHorizontal: side, gap: narrow ? 4 : 6 }]}>
-                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt>{why?.map(x => <Txt key={x} maxFontSizeMultiplier={1} style={styles.why}>{x}</Txt>)}</Deal>
+                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><View style={over && [styles.whyRow, { width: col - 2 * side }]}>
+                  <Txt style={[TYPE.body, styles.label, narrow && { minWidth: over ? 0 : 64 }]}>Drops</Txt>{why?.map(x => <Txt key={x} maxFontSizeMultiplier={1} style={styles.why}>{x}</Txt>)}</View></Deal>
                 {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} d={w?.tileD ?? 0} y><DropTile drop={d} size={68} /></Deal>)}
               </View>}
               {notes.length > 0 && <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{notes}</View>}
@@ -428,6 +430,7 @@ const styles = StyleSheet.create({
   bannerText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
   rule: { color: C.chalk + 'B3' }, // the standing rule reads under a fresh ruling
   small: { fontSize: 11, lineHeight: 14 },
+  whyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 },
   why: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 14, color: C.chalk },
   sheet: { backgroundColor: C.menu }, // opaque: a screen of its own, not a card over the table
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
