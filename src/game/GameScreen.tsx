@@ -598,13 +598,13 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // it, and the Chat button does nothing under them, so it never opens later on its own.
   const noTalk = card && (paused || !(over || cut));
   useEffect(() => { if (noTalk) setTalk(false); }, [noTalk]);
-  const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : `${names[1]} to play`) : undefined;
+  const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : (view.land || lay.note) && lineOf(rackK.current) ? '' : `${names[1]} to play`) : undefined; // '' = a stage's rule stands on the band through the AI's turn
   const asks = handed.current === 2 && rules.hand ? { ...rules, hand: false as const } : rules; // for the banner's words
   // A ranked match that will not count, or a ranked match's rematch (#256): said on the banner until the first shot.
   const tag = net && (net.net.rated === false ? 'Unrated today.' : again ? 'Unrated rematch.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,
   // instead of a trick key (shut on the AI's turn), as the row has no width to spare beside the plates' balls. Shown on until the turn passes.
-  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn tight label={skip ? 'Skip\non' : 'Skip\nturn'} name={skip ? `Skip on: ${names[1]}'s turn plays at once` : `Skip turn: ${names[1]}'s, it plays at once`} on={skip} onPress={() => setSkip(true)} />;
+  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn tight="grow" label={skip ? 'Skip\non' : 'Skip\nturn'} name={skip ? `Skip on: ${names[1]}'s turn plays at once` : `Skip turn: ${names[1]}'s, it plays at once`} on={skip} onPress={() => setSkip(true)} />;
   const taught = green && !!L && !S && stage === 'guided'; // a lesson's first stroke of a new player: how to shoot
   const guest = fresher && !!sb?.shelf?.link, unshot = guest && green && sb!.now.state === 'play'; // a new player on a table a link opened, and before their first stroke there
   const tool = view.land || !skipKey; // a trick key in the tools slot
