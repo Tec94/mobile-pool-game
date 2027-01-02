@@ -123,3 +123,7 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - In a zoom or slow motion the target ball and its pocket stay in frame with the moving ball. No unmarked cue ball jump between two shots: show the roll.
 - "Which pocket" quizzes: every offered pot is about as hard as the others (within 10 degrees of cut), the answer is never a thin side pocket cut, each letter is answered. The card carries the stake, not the speed.
 - Shot key `only=(x, y, r)`: everything outside that circle is blank (for the spin control alone).
+- A "same X" claim ("same speed") shows both numbers on screen in the same style. When the verdict hangs on speed or spin, that setting is printed with the verdict.
+- No caption over a live app panel whose numbers still tick. A counter moves on the line that earns it, never before.
+- Counts ("200 breaks") say that they are played in the game, and at what power; compare the two results side by side.
+- Every cut-in clip matches the story state: same header, same number of balls as the clips around it.
