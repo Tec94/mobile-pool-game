@@ -204,7 +204,7 @@ function Root({ full }: { full: boolean }) {
   const dayCleared = (tries: number, guideOff: boolean, shot: Shot): Clear => { // like cleared: pay only what was saved
     scoreCall({ daily: day, tz: -new Date().getTimezoneOffset(), cue: profile().cue, shot });
     const c = dailyClear(daily.stars[day] ?? 0, starsFor(dayScen, tries, guideOff));
-    const k = dayKey(new Date()), now = { ...daily, stars: { ...daily.stars, [day]: c.bits } }, run = runLine(now.stars, day, k);
+    const at = new Date(), k = dayKey(at), now = { ...daily, stars: { ...daily.stars, [day]: c.bits } }, run = runLine(now.stars, day, k, at.getHours());
     if (!c.n) return { ...c, saved: true, run };
     if (profileDamaged() || !saveDaily(now)) return { ...c, saved: false };
     // the daily table played the player's own cue; today's table pays its diamonds with it (income.ts dailyPay)

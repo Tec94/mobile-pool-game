@@ -43,7 +43,7 @@ export function firstWin(s: Stash, today: string): Income {
   return { drops: [{ kind: 'coins', n: FAUCETS.firstWin.coins }, ...diamonds(FAUCETS.firstWin.diamonds), ...(winDays % FAUCETS.weekCard.days ? [] : held(FAUCETS.weekCard.cases))], mark: { lastDay: today, winDays } };
 }
 // The hour the game's day starts, read from dayKey: the first hour that is on its own calendar day.
-const DAY_START = Array.from({ length: 24 }, (_, h) => h).find(h => dayKey(new Date(2026, 0, 2, h)) === '2026-01-02')!;
+export const DAY_START = Array.from({ length: 24 }, (_, h) => h).find(h => dayKey(new Date(2026, 0, 2, h)) === '2026-01-02')!;
 const PAYS = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins }); // the first win of a day, in both lines under this
 // The results card's line on the first win, at most once a day each: won = what a win on the next day pays, and the day's first match
 // lost = what a win today still pays. c, w = what the match paid (progress.ts dayCase, dayWin), s = the stash after it.

@@ -51,6 +51,7 @@ import { SCENARIOS } from '../scenarios/data.ts';
   assert.strictEqual(runLine({ '2026-11-10': 1, '2026-11-11': 1 }, '2026-11-11', '2026-11-11'), '2-day run. Tomorrow: Position.', 'the card of a clear: a Wednesday, so the tables of Thursday come next');
   assert.strictEqual(runLine({ '2026-11-10': 1 }, '2026-11-10', '2026-11-11'), '', 'a past day says nothing of tomorrow');
   assert.strictEqual(runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01'), '1-day run. Tomorrow: Kicks.', 'a Saturday of kicks');
+  assert.deepStrictEqual([0, 3, 4, 23].map(h => runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01', h).split('. ')[1]), ['At 4 am: Kicks.', 'At 4 am: Kicks.', 'Tomorrow: Kicks.', 'Tomorrow: Kicks.'], 'the next table comes at 4 am');
   const short = ['Pots', 'Cut shots', 'Banks', 'Position', '9-ball', 'Combos', 'Kicks', 'Safeties', 'Trick shots'], said = new Set();
   for (let i = 0; i < 366; i++) { const k = addDays('2027-01-01', i), next = SCENARIOS[dailyPick(addDays(k, 1), SCENARIOS)]; said.add(next.pack); assert.strictEqual(runLine({ [k]: 1 }, k, k), `1-day run. Tomorrow: ${short[next.pack]}.`, `${k}: tomorrow deals ${next.id}`); }
   assert(said.has(6) && said.has(7), 'a year of Saturdays has kicks and safeties');
