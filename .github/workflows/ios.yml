@@ -110,7 +110,7 @@ jobs:
       - name: Play every reward scene with `-scenes 1`  # this checkout only: the count on a won match closed the app on a phone from 1.2.0 to 1.5.0, and the web never showed it
         run: |
           sed -i '' "s/^const lootKit = .*/const lootKit = !!Args.get('scenes');/" App.tsx; grep -q '^const lootKit = !!Args' App.tsx
-          sed -i '' "s/^  if (scene) return <View/  useEffect(() => { const ids = [...Object.keys(RESULTS), ...Object.keys(CASE_LOOT)] as Scene[], show = (i: number) => { console.error(ids[i] ? 'SCENE ' + ids[i] : 'SCENES done'); if (ids[i]) { play(ids[i]); setTimeout(show, 6000, i + 1); } }; show(0); }, []); &/" src/ui/loot/Gallery.tsx; grep -q SCENES src/ui/loot/Gallery.tsx
+          sed -i '' "s/^  if (scene) return <View/  useEffect(() => { const ids = SCENES, show = (i: number) => { console.error(ids[i] ? 'SCENE ' + ids[i] : 'SCENES done'); if (ids[i]) { play(ids[i]); setTimeout(show, 6000, i + 1); } }; show(0); }, []); &/" src/ui/loot/Gallery.tsx; grep -q 'SCENES done' src/ui/loot/Gallery.tsx
           printf "import { Settings as Args } from 'react-native';\n" | cat - App.tsx > a.tmp; mv a.tmp App.tsx
           printf "import { Settings as Args } from 'react-native';\nimport { useEffect } from 'react';\n" | cat - src/ui/loot/Gallery.tsx > a.tmp; mv a.tmp src/ui/loot/Gallery.tsx
       - run: npx expo prebuild -p ios
