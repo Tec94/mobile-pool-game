@@ -352,6 +352,12 @@ function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: num
 // chance matches within a few points, but for caroms and billiards, which it rates at 0.6 of what Shark and up make.
 // Hustler's speedErr of 6 (not 8): a forced bank's rebound swings with speed (lit cushions 11% at 8).
 // Balls a visit after this (2026-11-17, 200 tables): 8-ball 1.32 1.69 2.62 3.64 5.08 6.01, 9-ball 0.48 0.64 0.96 1.57 2.73 4.64.
+// sigma, Rookie to Legend, 2027-01-02: it was 0.52 0.42 0.34 0.20 0.12 0.07. The AI now pots a ball that hangs in the jaws
+// (slack), which made Hustler to Legend harder; the wider aim error gives that back. A simulated person's wins in 2400 racks
+// of 8-ball, before / after: beginner (aim error 0.8) 854/886 Rookie, 629/608 Regular, 452/367 Hustler; decent (0.34)
+// 1419/1390 Hustler, 889/943 Shark, 445/466 Pro, 294/284 Legend, 103/84 Masters (not changed). The beginner leaves more
+// hanging balls, so no sigma fits both at Hustler: 0.46 fits the beginner and gives the decent player 7 points too many.
+// Balls a visit (200 tables): 8-ball 1.31 1.70 2.19 3.42 4.72 5.64, 9-ball 0.49 0.61 0.57 1.13 1.81 3.06.
 // run = the tier's chance to pot each ball of a 9-ball run after the next shot (rackOdds), fitted on the engine so a route's
 // predicted odds match the racks it clears in one visit (500 tables: Hustler 0.009 / 0.017, Pro 0.25 / 0.19, Legend
 // 0.56 / 0.51 before the fit; the planned next shot is noise-free, so the bare continuation rate, 0.57 0.82 0.875 0.953,
@@ -385,12 +391,12 @@ function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: num
 // 8-ball p50 2024, p90 3677, none at the hard stop; 9-ball 625 / 2123. Massé, kick-banks and
 // jump-kicks are not built: each is one more finder and its engine checks on every shot, which the phone cannot spare.
 export const TIERS: Tier[] = [
-  { name: 'Rookie',  sigma: 0.52, types: ['direct'],                          flair: 0,    temp: 0.25, depth: 0, wPos: 0,   posErr: 0.20, speedErr: 15, tipErr: 0.1, ctrl: 0, wLeave: 0, safetyAngles: [], budget: 1, caromGap: 0, rail: [0.91, 1.43], hard: 1.5, run: 0.45 },
-  { name: 'Regular', sigma: 0.42, types: ['direct', 'bank'],                  flair: 0.03, temp: 0.08, depth: 0, wPos: 0,   posErr: 0.16, speedErr: 12, tipErr: 0.08, ctrl: 1, wLeave: 0, safetyAngles: [], budget: 2, caromGap: 0, rail: [0.76, 1.29], hard: 1.2, run: 0.5 },
-  { name: 'Hustler', sigma: 0.34, types: ['direct', 'bank', 'combo', 'carom'], flair: 0.05, temp: 0.08, depth: 1, planShare: 0.5, wPos: 0.5, posErr: 0.11, speedErr: 6, tipErr: 0.06, ctrl: 1, wLeave: 0.3, safetyAngles: [0], budget: 9, caromGap: 60, rail: [0.39, 0.63], hard: 1, run: 0.62, spot: 0.45 },
-  { name: 'Shark',   sigma: 0.20, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.05, temp: 0.04, depth: 1, tries: 2, wPos: 0.8, posErr: 0.08, speedErr: 5, tipErr: 0.035, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-30, 0, 30], budget: 12, caromGap: 10000, rail: [0.22, 0.34], hard: 1, run: 0.7 },
-  { name: 'Pro',     sigma: 0.12, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.04, temp: 0.02, depth: 1, tries: 3, wPos: 0.9, posErr: 0.05, speedErr: 2.5, tipErr: 0.02, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 24, caromGap: 10000, rail: [0.14, 0.16], hard: 1, run: 0.84, check: true },
-  { name: 'Legend',  sigma: 0.07, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.03, temp: 0.01, depth: 1, tries: 3, wPos: 1,   posErr: 0.03, speedErr: 1, tipErr: 0.01, ctrl: 1, wLeave: 1, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 33, caromGap: 10000, rail: [0.07, 0.08], hard: 1, run: 0.94, check: true },
+  { name: 'Rookie',  sigma: 0.54, types: ['direct'],                          flair: 0,    temp: 0.25, depth: 0, wPos: 0,   posErr: 0.20, speedErr: 15, tipErr: 0.1, ctrl: 0, wLeave: 0, safetyAngles: [], budget: 1, caromGap: 0, rail: [0.91, 1.43], hard: 1.5, run: 0.45 },
+  { name: 'Regular', sigma: 0.43, types: ['direct', 'bank'],                  flair: 0.03, temp: 0.08, depth: 0, wPos: 0,   posErr: 0.16, speedErr: 12, tipErr: 0.08, ctrl: 1, wLeave: 0, safetyAngles: [], budget: 2, caromGap: 0, rail: [0.76, 1.29], hard: 1.2, run: 0.5 },
+  { name: 'Hustler', sigma: 0.40, types: ['direct', 'bank', 'combo', 'carom'], flair: 0.05, temp: 0.08, depth: 1, planShare: 0.5, wPos: 0.5, posErr: 0.11, speedErr: 6, tipErr: 0.06, ctrl: 1, wLeave: 0.3, safetyAngles: [0], budget: 9, caromGap: 60, rail: [0.39, 0.63], hard: 1, run: 0.62, spot: 0.45 },
+  { name: 'Shark',   sigma: 0.235, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.05, temp: 0.04, depth: 1, tries: 2, wPos: 0.8, posErr: 0.08, speedErr: 5, tipErr: 0.035, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-30, 0, 30], budget: 12, caromGap: 10000, rail: [0.22, 0.34], hard: 1, run: 0.7 },
+  { name: 'Pro',     sigma: 0.155, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.04, temp: 0.02, depth: 1, tries: 3, wPos: 0.9, posErr: 0.05, speedErr: 2.5, tipErr: 0.02, ctrl: 1, wLeave: 0.6, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 24, caromGap: 10000, rail: [0.14, 0.16], hard: 1, run: 0.84, check: true },
+  { name: 'Legend',  sigma: 0.10, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard'], flair: 0.03, temp: 0.01, depth: 1, tries: 3, wPos: 1,   posErr: 0.03, speedErr: 1, tipErr: 0.01, ctrl: 1, wLeave: 1, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 33, caromGap: 10000, rail: [0.07, 0.08], hard: 1, run: 0.94, check: true },
   // The meme tier (Jack 2026-11-23): above Legend, near unbeatable. Off the rating scale: the Rival and the cups stop at Legend.
   { name: 'Master', sigma: 0.0125, types: ['direct', 'bank', 'combo', 'kick', 'carom', 'billiard', 'jump'], flair: 0.03, temp: 0.01, depth: 1, tries: 3, wPos: 1, posErr: 0.02, speedErr: 0.25, tipErr: 0.002, ctrl: 1, wLeave: 1, rack: true, safetyAngles: [-60, -40, -20, 0, 20, 40, 60], budget: 45, caromGap: 10000, rail: [0.04, 0.05], hard: 1, run: 0.97, tricks: 4, show: 0.15, think: 7000 },
 ];

@@ -41,8 +41,8 @@ function play(level, n, style) {
 }
 const pin = (got, want) => assert.deepStrictEqual(got, want, `the AI plays other shots: ${JSON.stringify(got)}`);
 
-test('golden: each rating plays the same shots', () => pin(Object.fromEntries([1, 2, 3, 4, 5, 6].map(l => [l, play(l, l < 5 ? 5 : 2)])), { 1: '2bf705164434', 2: '1beac976b5a3', 3: 'aa0058c043ed', 4: 'a451a4e13001', 5: '883b53852af4', 6: '9a180b99f4e3' }));
-test('golden: a rating between two tiers and each style play the same shots', () => pin([play(3.5, 2), ...STYLE_IDS.map(id => play(4, 1, id))], ['5defd75daa9e', '3ccb301854a8', '7fc7c36fa3e5', '626520426dbe', '2727a1dd1f46', '73a6316fbde5']));
+test('golden: each rating plays the same shots', () => pin(Object.fromEntries([1, 2, 3, 4, 5, 6].map(l => [l, play(l, l < 5 ? 5 : 2)])), { 1: '0c72f861271e', 2: '4e458ef599f4', 3: '80862021e89f', 4: 'c96faee21165', 5: 'd396ebe7d4d2', 6: '1bd6b389a962' }));
+test('golden: a rating between two tiers and each style play the same shots', () => pin([play(3.5, 2), ...STYLE_IDS.map(id => play(4, 1, id))], ['f0d7cdb80386', '9a165290f1ca', '73976d80e4ce', 'c9258322718f', '6176495b71a7', '8950090310c3']));
 test('golden: the Chinese Masters play the same shots', () => pin(play(7, 1), '02d4ba1d2a70'));
 test('golden: the breaks are the same', () => pin([8, 9].flatMap(g => [1, 6, 7].map(l => {
   const B = [ball(...breakSpot()), ...rack(g, undefined, undefined, l).map(([, x, y]) => ball(x, y))];
