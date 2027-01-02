@@ -1,0 +1,15 @@
+"""Six down, never ran a rack. The cue ball runs too far, no pocket for the 4, only a bank: it goes, and so does the 8."""
+from ..film import FULL, TABLE
+UP = {8: [1.7068, 0.3996], 9: [1.4208, 1.0574], 10: [0.7743, 1.045], 12: [1.2475, 0.9543], 13: [1.5172, 0.4358], 15: [2.1405, 0.96]}
+S = dict(mode='pass', settings={'names': ['You', 'Benji']}, dt=16, frameMs=16, rules={'solids': 0})
+R = dict(takes={'one': dict(S, balls={0: [1.0328, 0.4114], 1: [0.4359, 0.7473], 4: [0.6317, 0.9848], **UP}, aim=151.652, power=0.4941, tip=[0, 0.3], pre=0.2, pull_s=0.3, post=0.3),
+                'two': dict(S, balls={0: [0.4103, 0.7462], 4: [0.6317, 0.9848], **UP}, aim=42.0974, power=0.62, pre=2.2, pull_s=0.5, aims=[[0, 52], [0.9, 52], [1.6, 42.0974]], post=0.2, max=8),
+                'three': dict(S, balls={0: [1.3693, 0.6102], **UP}, aim=-31.0256, power=0.42, tip=[0, -0.1], rules={'solids': 0, 'call': 1}, pre=0.5, pull_s=0.5, post=40, max=13)},
+    film=[
+        dict(t='one', T=[(0, 'strike-0.1'), (0.3, 'strike'), (0.6, 'hit1'), (1.4, 'pot1'), (3.7, 'rest-1.0')], beat='tick', trails=[(1, 'b1')], count=dict(at=(560, 1330), name='DOWN', size=210, keys=[(0, '5'), ('@pot1', '6')]), say=[(0, 2.0, "You've never\n*run a rack.*", 'hook', dict(at=(520, 410), size=76)), (2.15, None, 'Cue ball runs\n*too far.*', 'mid', dict(at=(530, 410), size=76))]),
+        dict(t='two', T=[(0, 0.2), (2.0, 2.2)], loose=True, cam=[(0, 400, 1240, 1.62), (2.0, 400, 1230, 1.75)], beat='tick', rings=[(4, 'yellow', 0, None)], dashes=[((0.6317, 0.9848), (1.1176, 1.12), 'red'), ((0.6317, 0.9848), (2.2, 1.11), 'red')], say=[(0, None, 'No pocket.\n*Only a bank.*', 'hook', dict(at=(680, 560), size=88))]),
+        dict(t='two', T=[(0, 'strike-0.1'), (0.4, 'strike'), (2.3, 'pot4'), (3.2, 'pot4+0.7')], beat='hold', trails=[(4, 'b4')], rings=[('P4', 'yellow', 0, 2.3)], count=dict(at=(560, 1330), name='DOWN', size=210, keys=[(0, '6'), ('@pot4', '7')]), say=[('@pot4~+0.1', None, '*It goes.*', 'mid', dict(at=(610, 420), size=96))]),
+        dict(t='three', T=[(0, 'strike-0.1'), (0.4, 'strike'), (2.0, 'pot8'), (3.1, 'pot8+0.8')], beat='full', trails=[(8, 'yellow')], say=[(0, 1.8, 'Now the *8.*', 'mid', dict(at=(480, 1330), size=110)), ('@pot8~+0.1', None, '*You ran it.*', 'mid', dict(at=(480, 1330), size=120))]),
+        dict(t='three', T=[(0, 'rest'), (0.4, 'rest+0.35'), (4.2, 'rest+0.45')], loose=True, cam=[(0, 540, 960, 1.0), (4.2, 540, 930, 1.08)], beat='full', say=[(0.2, 1.9, 'And *nobody saw it.*', 'hook', dict(at=(540, 930), size=80)), (1.9, None, "Who'd *never stop*\ntalking about it?", 'hook', dict(at=(540, 930), size=84))])],
+    line=(14.1, 1200), cover=dict(shot=0, at=1.0, text='Never run\n*a rack*', xy=(545, 1130), size=88),
+    caption='Six down. You have never run a rack.\nThen the cue ball rolls too far and all you have is a bank.\nIt goes. So does the 8. Nobody was watching.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #barpool #poolleague', comment="Tell everybody, or act like it's nothing?")

@@ -1,0 +1,13 @@
+"""He misses the 8 and your captain says play safe. You bank it the length of the table: it rubs the jaw and drops."""
+A = {0: [2.0492, 0.8862], 8: [2.1987, 0.8334]}
+S = dict(mode='pass', settings={'names': ['You', 'Benji']}); ME = {'solids': 0, 'call': 2}
+R = dict(takes={'his': dict(S, balls={0: [1.563, 0.6486], 8: [1.9091, 0.9046]}, aim=38.3845, power=0.3848, rules={'turn': 1, 'solids': 0, 'call': 3}, pre=0.2, pull_s=0.3, dt=16, frameMs=16, post=0.3),
+                'aim': dict(S, balls=A, aim=-34.2096, power=0.6, rules=ME, pre=2.4, pull_s=0.5, aims=[[0, -8], [0.9, -8], [1.7, -34.2096]], post=1.5),
+                'jaw': dict(S, balls=A, aim=-34.2096, power=0.6, rules=ME, pre=0.3, pull_s=0.3, dt=8, frameMs=8, post=0.1, max=18)},
+    film=[
+        dict(t='his', T=[(0, 'strike-0.1'), (0.3, 'strike'), (0.7, 'hit8'), (1.5, 'rail8'), (2.8, 'rest')], loose=True, cam=[(0, 540, 960, 1.0), (0.5, 540, 960, 1.0), (1.5, 400, 640, 1.7), (2.8, 390, 620, 1.75)], beat='tick', rings=[(8, 'yellow', 0, 1.4)], trails=[(8, 'yellow')], say=[(0, None, 'He misses. Captain\nsays *play safe.*', 'hook', dict(at=(444, 1180), size=74))]),
+        dict(t='aim', T=[(0, 0.5), (2.2, 2.4)], beat='tick', rings=[(8, 'yellow', 0, None), ('P2', 'yellow', 0.9, None)], dashes=[((2.1987, 0.8334), (0.03, 1.1), 'yellow', 0.9)], say=[(0.2, None, 'Or bank the 8\n*the long way?*', 'hook', dict(at=(530, 1130), size=74))]),
+        dict(t='jaw', T=[(0, 'strike-0.1'), (0.4, 'strike'), (2.5, 'pot8-2.6'), (5.2, 'pot8'), (6.4, 'pot8+0.35')], loose=True, cam=[(0, 540, 960, 1.0), (1.2, 540, 960, 1.0), (2.6, 300, 1380, 2.4), (6.4, 280, 1420, 2.7)], beat='hold', trails=[(8, 'yellow')], say=[(0.05, 1.55, "You've made it\n*all week.*", 'mid', dict(at=(545, 1130), size=80)), ('@pot8-1.3', '@pot8', 'It *rubs the jaw...*', 'mid', dict(at=(640, 760), size=84)), ('@pot8~+0.1', None, '8 ball. *Game.*', 'mid', dict(at=(640, 760), size=110))]),
+        dict(t='aim', T=[(0, 'end-1.56'), (0.25, 'end-1.37'), (4.4, 'end-1.3')], loose=True, cam=[(0, 540, 960, 1.0), (4.4, 540, 930, 1.08)], beat='full', say=[(0.2, 2.0, "Captain *hasn't*\n*said a word.*", 'hook', dict(at=(540, 930), size=84)), (2.0, None, 'Listen to captain, or\n*trust the shot?*', 'hook', dict(at=(540, 930), size=80))])],
+    line=(13.8, 1200), cover=dict(shot=0, at=2.4, text='Captain says\n*play safe*', xy=(444, 1120), size=108),
+    caption='He misses the 8. Your captain says play safe.\nYou have made that long bank all week.\nIt rubs the jaw. Then it goes.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #barpool #poolleague', comment='Listen to your captain, or trust the shot?')
