@@ -219,7 +219,7 @@ class Seg:
             for x in d.get('rings', ()):                                   # (point or ball, colour, from, until): a ring that lands on it
                 a, b = self.o(x[2]), self.dur if x[3] is None else self.o(x[3])
                 if a <= s < b: pk = isinstance(x[0], str) and x[0][0] == 'P'; p = sc(HOLE[int(x[0][1])] if pk else t.ball_at(str(x[0]), tf) if not isinstance(x[0], tuple) else t.m2w(*x[0])); r = (t.ball_r * (2.1 + 0.3 * np.sin(9 * (s - a)) + 2.5 * max(0, 1 - (s - a) / 0.2 if a > 0 or self.i else 0)) if not isinstance(x[0], tuple) and not pk else 46 + 5 * np.sin(9 * (s - a)) + 60 * max(0, 1 - (s - a) / 0.2 if a > 0 or self.i else 0)) * z * q; img = img.copy(); cv2.circle(img, tuple(int(v * 16) for v in p), int(r * 16), COL[x[1]], max(2, int(7 * q)), cv2.LINE_AA, 4)
-            if d.get('say') or d.get('chips') or d.get('labels') or d.get('count') or self.over:
+            if d.get('say') or d.get('chips') or d.get('labels') or d.get('count') or d.get('draw') or self.over:
                 lay = Image.new('RGBA', (W, H)); dr = ImageDraw.Draw(lay)
                 for c in d.get('chips', ()):                               # (letter, pocket or table point, (lit from, until) ..., dx, dy)
                     xy = scr(t.m2w(*(POCK[c[1]] if isinstance(c[1], int) else c[1]))) + np.array(c[3] if len(c) > 3 else (0, 0)); lit = [(self.o(a), self.dur if b is None else self.o(b)) for a, b in (c[2] if len(c) > 2 else ())]; on = [a for a, b in lit if a <= s < b]; chip(dr, xy, c[0], bool(on), s - on[0] if on else 1)
@@ -241,6 +241,7 @@ class Seg:
                         u, v = scr(p); r = t.ball_r * z * 0.7
                         for x, x0, y0, x1, y1 in hid:
                             if x0 - r < u < x1 + r and y0 - r < v < y1 + r: self.cov.setdefault((x, b), [s, s])[1] = s
+                for f in d.get('draw', ()): f(lay, s)                      # the recipe's own drawing: f(RGBA 1080x1920 layer, s of this shot)
                 for f in self.over: f(lay, self.t0 + s)
                 if half: lay = lay.resize((OW, OH), Image.BILINEAR)
                 bb = lay.getbbox()                                         # blend the words' own box, not the frame
