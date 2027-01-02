@@ -12,7 +12,8 @@ def ship(stem, slot, review):
     shutil.copytree(os.path.join(WORK, stem, 'takes'), os.path.join(OUT, 'takes', stem), dirs_exist_ok=True, copy_function=shutil.copyfile)     # with these another machine can export the closing line
     open(os.path.join(d, 'caption.txt'), 'w').write(cap + '\n'); open(os.path.join(d, 'first-comment.txt'), 'w').write(R['comment'] + '\n')
     m = os.path.join(OUT, 'manifest.json'); M = json.load(open(m)) if os.path.exists(m) else {'note': 'Batch 5. state: ready = passed review, not booked; booked = in TryPost. Times are UTC. line = where the closing line may be exported on top: (from s, y px)', 'reels': {}}
-    M['reels'][stem] = dict(state=M['reels'].get(stem, {}).get('state', 'ready'), slot_utc=slot, video=f'ready/{stem}/{stem}.mp4', cover=f'ready/{stem}/{stem}.jpg', caption=cap, first_comment=R['comment'], line=R.get('line'), md5=hashlib.md5(open(v, 'rb').read()).hexdigest(), check=json.load(open(os.path.join(WORK, stem, 'check.json'))), review=review, voice=False, ai_music=False)
+    old = M['reels'].get(stem, {})
+    M['reels'][stem] = dict({k: old[k] for k in ('reserved',) if k in old}, state=old.get('state', 'ready'), slot_utc=slot, video=f'ready/{stem}/{stem}.mp4', cover=f'ready/{stem}/{stem}.jpg', caption=cap, first_comment=R['comment'], line=R.get('line'), md5=hashlib.md5(open(v, 'rb').read()).hexdigest(), check=json.load(open(os.path.join(WORK, stem, 'check.json'))), review=review, voice=False, ai_music=False)
     M['reels'] = dict(sorted(M['reels'].items(), key=lambda kv: kv[1]['slot_utc'])); json.dump(M, open(m, 'w'), indent=1, ensure_ascii=False); print('ready', stem, slot, len(M['reels']), 'in the manifest')
 
 
