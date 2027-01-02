@@ -1,7 +1,7 @@
 // Run: npm test   (checks the frame pacing: frames are made ahead at the display's rate and shown one per refresh)
 import assert from 'node:assert';
 import { forAll } from '../forall.mjs';
-import { AHEAD, frameOf, newPace, nextFrame, refresh, spent } from './pace.ts';
+import { AHEAD, frameOf, leadOf, newPace, nextFrame, refresh, spent } from './pace.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // The app's two loops: the JS thread makes frames when it runs (at the times in `js`), the display refreshes every `hz`.
@@ -54,6 +54,18 @@ const every = (step, until, jitter = () => 0) => Array.from({ length: Math.floor
   const p = newPace(1000 / 120); for (let i = 0; i < 40; i++) spent(p, 6);
   assert.equal(p.frame, 1000 / 60);
   ok('the frame rate halves when frames cost too much to make');
+}
+{ // What sounds and buzzes with a frame waits for it: the strike on the first frame, and a hit on any frame after it.
+  for (const hz of [60, 120]) {
+    const dt = 1000 / hz, p = newPace(dt), off = []; let q = [], left = 0;
+    for (let v = 0; v < 60; v++) {
+      const now = 1000 + v * dt;
+      for (let k = 0, ms; k < 4 && (ms = nextFrame(p, now)); k++) q.push({ pic: now + leadOf(p, ms, now), ms: p.frame });
+      const r = refresh(q, left, v ? dt : 0); q = r.rest; left = r.left; if (r.show !== null) off.push(now - r.show);
+    }
+    assert(off.every(o => Math.abs(o) <= 2), `${hz} Hz: on screen ${Math.min(...off)} to ${Math.max(...off)} ms after its lead`);
+  }
+  ok('the lead of a frame ends as the frame comes on screen');
 }
 console.log('pacing checks passed');
 

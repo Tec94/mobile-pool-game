@@ -76,7 +76,7 @@ export const spendPast = (p: { left: number }) => ({ left: p.left - 1, blind: tr
 // What the ruling on the player's shot means for it. 'ask' = the shot ended the turn, fouled or lost the rack: the game
 // stops and asks. 'keep' = a pot: it may be taken back until the next pull. 'no' = it won the rack.
 export const hindsight = (next: State, me: number) => (next.phase === 'over' && next.winner === me ? 'no' : next.foul || next.turn !== me || next.phase === 'over' ? 'ask' : 'keep');
-export const pastLine = (p: { left: number; blind: boolean }, lv = 1) => (p.blind ? { text: 'Guide off', label: 'Take back: this shot has the guide off' } : { text: pip(p.left, pasts(lv)), dim: !p.left, label: p.left ? `Take back: ${p.left} left this rack` : 'Take back: none left this rack' });
+export const pastLine = (p: { left: number; blind: boolean }, lv = 1) => (p.blind ? { text: 'Guide off', label: 'Take back: this shot has the aim guide off' } : { text: pip(p.left, pasts(lv)), dim: !p.left, label: p.left ? `Take back: ${p.left} left this rack` : 'Take back: none left this rack' });
 
 // The Airbrake's Brake: armed once a rack, for a shot of 70% power at most (both dials). A tap on the table while that shot plays
 // stops the cue ball dead where it was in the frame on screen. left = the uses left this rack; armed = the next strike
@@ -110,7 +110,7 @@ export function noteSunk(sunk: number[], s: State, r: Rec, ruled: State) { if (s
 // What the HUD shows after the player's name for a trick with a state (ui/MatchHud.tsx Trick).
 // The Aura: what the next pot of the run pays, as a multiple of its usual pay.
 export const auraLine = (a: Aura, lv = 1) => { const x = +(1 + auraStep(lv) * a.run).toFixed(2); return a.owed ? { text: 'x0', dim: true, label: 'Minus aura: the next pot pays nothing' } : { text: `x${x}`, label: `Aura: ${a.run} in a row, the next pot pays ${x} times` }; };
-export const RAM_LINE = { text: 'Guide off', label: 'Overdrive: this shot has the guide off' };
+export const RAM_LINE = { text: 'Guide off', label: 'Overdrive: this shot has the aim guide off' };
 export const softLine = (w: Soft, lv = 1) => ({ text: pip(w.left, softs(lv)), dim: !softCan(w), label: softCan(w) ? `Soft hands: ${w.left} left this rack` : w.left ? 'Soft hands: not on this turn' : 'Soft hands: none left this rack' });
 // The number is the change to each stat from the tied 5: not the lead in balls.
 export const mogLine = (lead: number, lv = 1) => (lead > 0 ? { text: `Mogging +${ahead(lv) - 5}`, label: `Mogging: ${ahead(lv)} in every stat` } : lead < 0 ? { text: `Mogged −${5 - behind(lv)}`, dim: true, label: `Mogged: ${behind(lv)} in every stat` } : null);

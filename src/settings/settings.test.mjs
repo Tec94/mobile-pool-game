@@ -1,6 +1,6 @@
 // Run: npm test
 import assert from 'node:assert';
-import { DEFAULTS, readSettings } from './settings.ts';
+import { callsAt, DEFAULTS, readSettings } from './settings.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
@@ -9,15 +9,22 @@ eq(readSettings('[1,2]').race, 1, 'an array is no save'); eq(readSettings('"x"')
 readSettings(null).names[0] = 'x'; eq(DEFAULTS.names[0], 'Player 1', 'the defaults are not shared');
 ok('a missing or damaged save loads the defaults');
 
-const all = { callAll: false, cloth: 1, menus: 1, orient: 2, names: ['Jack', 'Sam'], game: 9, race: 5, tier: 6, aiGame: 9, aiRace: 3, mood: 'tough', zones: false, bank: 2, tour: { cup: 2, size: 4, best: 5, game: 9, callAll: false, bank: 1 }, table: 4, taps: 0, mute: true, v: 3 };
+const all = { callAll: false, callUp: false, cloth: 1, menus: 1, orient: 2, names: ['Jack', 'Sam'], game: 9, race: 5, tier: 6, aiGame: 9, aiRace: 3, mood: 'tough', zones: false, bank: 2, tour: { cup: 2, size: 4, best: 5, game: 9, callAll: false, bank: 1 }, table: 4, taps: 0, mute: true, v: 3 };
 eq(readSettings(JSON.stringify(all)), all, 'every value round trips');
-eq(readSettings(JSON.stringify({ callAll: false })), { ...DEFAULTS, callAll: false }, 'an older save keeps what it has');
+eq(readSettings(JSON.stringify({ callAll: true })), { ...DEFAULTS, callAll: true, callUp: false }, 'an older save keeps what it has');
 ok('a good save loads as saved');
 
 const bad = readSettings(JSON.stringify({ callAll: 'no', cloth: 7, menus: 2, orient: 1.5, names: ['  ', 42], game: 10, race: 2, tier: 8, aiGame: '9', aiRace: 4, mood: 'angry', zones: 'no', bank: 3, tour: { cup: 9, size: 6, best: 2, game: 10, callAll: 1, bank: 3 }, table: 11, taps: 2.5, mute: 'yes', extra: 1 }));
 eq(bad, DEFAULTS, 'out of range and wrong types take their defaults; unknown keys are dropped');
 eq(readSettings(JSON.stringify({ names: ['  Jack  ', 'A very long name indeed'] })).names, ['Jack', 'A very long na'], 'names are trimmed and cut to 14');
 ok('bad values take their defaults');
+
+{ // the calls of a new player
+  const calls = (s, level) => { const { callAll, callUp } = callsAt(s, level); return [callAll, callUp]; }, fresh = readSettings(null), picked = { ...fresh, callUp: false };
+  eq([calls(fresh, 1), calls(fresh, 4), calls(fresh, 5)], [[false, true], [false, true], [true, false]], 'only the 8 until level 5, then every shot');
+  eq([calls(picked, 5), calls(readSettings(JSON.stringify(callsAt(fresh, 4))), 9)], [[false, false], [true, false]], 'a rule the player picked stays at every level; a save does not lose that none was picked');
+  ok('a new player calls only the 8 until level 5');
+}
 eq(readSettings(JSON.stringify({ tier: -1 })).tier, 0, 'no tier below Rookie'); eq(readSettings(JSON.stringify({ tier: 2.5 })).tier, 0, 'a tier is a whole number');
 eq(readSettings(JSON.stringify({ tier: 6 })).tier, 7, 'a save from before the Masters: tier 6 was the Rival, and still is');
 eq(readSettings(JSON.stringify({ tier: 5 })).tier, 5, 'and Legend is Legend');

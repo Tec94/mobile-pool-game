@@ -90,6 +90,9 @@ test('the 8 alone on an open table: either player may call it and win (WPA 4.4)'
 test('the table screen calls these rules where the fixes were made', () => {
   const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), screen = read('./GameScreen.tsx'), loop = read('./useGameLoop.ts');
   const once = (src, line, why) => assert.equal(src.split(line).length - 1, 1, why);
+  once(screen, "last.current = sh; if (L || sb || aimed.current || shot.get().fine) setGreen(false);", 'how to shoot stays until a stroke the player aimed: the dial, its keys, the wheel and VoiceOver set fine');
+  assert.equal(screen.split('aimed.current = true').length, 3, 'and a drag and a tap on the table aim too');
+  once(screen, "(green || miss.current === 1) && profile().xp === 0 ? firstShot(asks, !!last.current, table.current.push, free, miss.current === 1 ? AIM_LINE : undefined) : undefined", 'it ends with the first match that pays XP, for a player who never aims');
   once(screen, 'const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk, sandbox });', 'every prop that makes a kind reaches modeOf');
   once(screen, 'const { game, race, callAll, bank: bankRule, names, me, vs, breaker: fresh0, exit, leave, lose } = setupOf(mode, { set, live: net?.now(), tour, rating: level.current });', "the hook's match (a Career match has one, no cup) and the frozen rating reach setupOf");
   once(screen, 'const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1)', "the Rival's rating is the one of the game played against the AI");
@@ -99,6 +102,8 @@ test('the table screen calls these rules where the fixes were made', () => {
   once(screen, 'rules: onlyEight(s.rules),', 'a cup or career match saved by 1.5.0 with the 8 alone is picked up on the 8');
   once(screen, 'closed.current = !isOn(wk.week, Date.now());', 'a visit after its week is not sent (4f527de)');
   once(screen, 'won: m.won, early: m.early,', 'only an early 8 is an early loss (eea7af3)');
+  once(screen, 'net ? laid(onScreen(net.now()))', 'a live match starts on the table under the step to play next, not on one with that step on it');
+  once(screen, 'net ? [...onScreen(net.now()).score]', 'and with its score');
   once(screen, 'net?.now().won ?? newLedger()', 'a live match the app was killed in pays the shots before too');
   once(screen, 'g = awardLive(net!.code, e.total);', 'a live match is paid by its code, so once');
   once(loop, 'noteShot(won.current, p, fouled(next),', 'the foul is the one of the ruling, read by fouled (bb38346)');

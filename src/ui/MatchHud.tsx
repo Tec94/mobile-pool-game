@@ -1,7 +1,7 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
 import { Children, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, type LayoutChangeEvent, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -9,8 +9,8 @@ import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
 import type { Box } from '../render/cue';
 import { RAIL, type View as TableView } from '../render/table';
-import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint, SECOND } from '../theme';
-import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
+import { BALLS, C, CREAM, DARK, FONT, FOUL, MODE, type Paint, SECOND } from '../theme';
+import { banner, clockText, FIRST_SHOT, fresh, lostNote, noteKey, type Plate, plates, spoken, strip, toShoot } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
@@ -27,7 +27,6 @@ import { GOLD } from './loot/marks';
 import { bump, Dust, eo, EZ, jump, keys, mix, Num, pressY, seg, useBeats, useClock, useReached } from './loot/play';
 import { results, SKIP_GUARD } from './loot/timeline';
 
-const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)
 const LINE = C.chalk + '66'; // chalk hairline at 40%: 3:1 on the ground
 export const CLOCK_W = 44; // the clock against the AI's slot: a 40 pt chip and a gap
 const TOP = 4, PLATE = 44, STRIP = 24, STRIP_PIP = 18, LIP = 3, FRAME = 30, KEY = 56, NAME = 144; // KEY = the width of the pause button (Btn minWidth); NAME = the widest plate in landscape: a 14 letter name and its padding
@@ -48,9 +47,11 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // trick = the state of the player's cue trick, after the player's name: its uses left as pips, or a short word
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
+// down = the balls that fell in the shot in play (hud.ts plates), read at each draw; drop = the frame loop draws this HUD again, alone, as one falls.
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
-  const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, down, drop, rule, band, came, mine, cheer, seat, held, dead, keep, novice, children }: { dead?: number; rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; cheer?: boolean; seat?: number; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; down: () => number[]; drop: RefObject<() => void>; rule?: string; band?: Box; keep?: boolean; novice?: boolean; children?: ReactNode }) {
+  const [, draw] = useReducer((n: number) => n + 1, 0); useEffect(() => { drop.current = draw; return () => { drop.current = () => {}; }; }, []);
+  const [a, b] = plates(rules, names, fouls, down()), nine = strip(rules, down()), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: in
   // its band under the table (band: cue.ts shotLayout), or with none over the foot rail, between the corner pockets.
   // 9-ball: both players share the balls, so the strip sits under the seam of the two plates. Landscape: that is the
@@ -76,7 +77,8 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
       ))}
     </View>
   );
-  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const shooter = toShoot(rules, (a.on ? a : b).label), told = useRef<Told>({ last: null, shooter }); // here, not in the banner: a turn of the phone mounts that again
+  const say = <Banner rules={rules} shooter={shooter} told={told} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} names={names} novice={novice} cheer={cheer} seat={seat} held={held} dead={dead} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -94,6 +96,14 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
   );
 }
 
+// How to shoot, in portrait, for a player new to the game on a table with no match HUD (a lesson, a linked table): in the banner's band,
+// else over the head rail, clear of its two pockets: at the foot rail it covered the line to the first lesson's pocket.
+export const FirstShot = ({ rules, view, band, calm }: { rules: State; view: TableView; band?: Box; calm: boolean }) => {
+  const told = useRef<Told>({ last: null, shooter: '' });
+  return <Banner rules={rules} shooter="" told={told} push={false} calm={calm} wait={FIRST_SHOT} fill={band?.width ?? 0}
+    style={{ position: 'absolute', ...band ?? { top: view.oy, left: view.ox, width: P.W * view.s, height: (P.L + RAIL) * view.s - 4, paddingHorizontal: 0.12 * view.s, justifyContent: 'flex-end' } }} />;
+};
+
 // A live match's shot clock: the whole seconds left, counted down from the server's last clock (a new object each time it
 // is sent), red for the last 10. Nothing while it is stopped. Not a live region: it would be read out every second.
 // left counts the last shot's roll too, so the chip holds at 45 while the balls move and counts once they rest.
@@ -106,7 +116,7 @@ export function ShotClock({ clock, async }: { clock: { left: number } | null; as
   return (
     <View style={{ flexDirection: 'row' }}>
       <Slab paint={DARK} lip={LIP} radius={3} face={styles.frames}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={c.label} style={[styles.framesText, c.red && { color: RED }]}>{c.text}</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={c.label} style={[styles.framesText, c.red && { color: FOUL.dark }]}>{c.text}</Txt>
       </Slab>
     </View>
   );
@@ -129,7 +139,7 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
       <Slab paint={CREAM} lip={LIP} radius={3} style={{ height: PLATE }} face={styles.clock} onPress={add ? onExtend : undefined} hitSlop={add ? SLOP : undefined} accessibilityRole={add ? 'button' : 'text'} accessibilityLabel={label}>
         <Txt aria-hidden style={[styles.raceText, styles.you]}>You</Txt>
         <Animated.View key={beat ? s : 'still'} style={[styles.clockIn, beat && (calm ? BEAT_CALM : BEAT)]}>
-          <Txt numberOfLines={1} style={[styles.framesText, styles.clockText, { color: s <= 10 ? RED : C.ink }]}>{s >= 60 ? `${Math.floor(s / 60)}:${`${s % 60}`.padStart(2, '0')}` : `${s}`}</Txt>
+          <Txt numberOfLines={1} style={[styles.framesText, styles.clockText, { color: s <= 10 ? FOUL.cream : C.ink }]}>{s >= 60 ? `${Math.floor(s / 60)}:${`${s % 60}`.padStart(2, '0')}` : `${s}`}</Txt>
         </Animated.View>
         {of > 0 && <Txt aria-hidden numberOfLines={1} style={[styles.raceText, styles.you, !c.ext && { opacity: 0.3 }]}>{`+${(def as { shot: number }).shot}${of > 1 ? ` ×${c.ext}` : ''}`}</Txt>}
       </Slab>
@@ -138,17 +148,19 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
 }
 
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open table / To break / On the 8, or the 9-ball foul warning.
-// The player to shoot is a cream slab with ink text, the other a dark one.
+// The player to shoot is a cream slab with ink text, the other a dark one. Its text stops at 1.2 times, so at the largest
+// iOS text sizes a long press shows the plate in the middle of the screen (the large content viewer). The banner takes no touch: it has none.
 function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?: StyleId; trick?: Trick | null }) {
-  const ink = p.on ? C.ink : C.chalk, edge = p.on ? C.ink + '66' : LINE;
+  const ink = p.on ? C.ink : C.chalk, red = p.on ? FOUL.cream : FOUL.dark, edge = p.on ? C.ink + '8C' : LINE; // ink at 55%: 3.7 : 1 on cream
+  const label = [p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ');
   return (
-    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={label} accessibilityShowsLargeContentViewer accessibilityLargeContentTitle={label} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={[styles.plateFace, !p.pips.length && (!p.text || p.warn) && { paddingBottom: 5 }]}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
-        {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={styles.foul}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
+        {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={[styles.foul, { color: red }]}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
         {(p.pips.length > 0 || !!p.text) && <View style={[styles.l2, p.warn && styles.warn]}>{/* 9-ball has no line 2: the name sits near the centre, and the foul warning goes under it, out of the flow, so the name does not rise */}
           {p.pips.map(q => <Pip key={q.id} id={q.id} gone={q.gone} size={10} edge={edge} />)}
-          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && styles.warnText]}>{p.text}</Text>}
+          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && [styles.warnText, { color: red }]]}>{p.text}</Text>}
         </View>}
       </Slab>
     </View>
@@ -156,11 +168,11 @@ function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?:
 }
 
 // A ball as a flat disc: solid, or a white disc with a colour band for a stripe; a potted ball is an outline only.
-// edge = the outline colour on the face behind it (dark balls on the dark ground, white ones on cream).
+// edge = the outline colour on the face behind it (the dark balls on the dark ground, every ball on cream: yellow and green fade into it).
 function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gone: boolean; size: number; edge?: string; style?: ViewStyle; children?: ReactNode }) {
   const hue = BALLS[(id - 1) % 8];
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, gone ? { borderWidth: 1.5, borderColor: edge } : { backgroundColor: id > 8 ? C.white : hue, overflow: 'hidden' }, (edge !== LINE ? id > 8 : id === 7 || id === 8) && !gone && { borderWidth: 1, borderColor: edge }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, gone ? { borderWidth: 1.5, borderColor: edge } : { backgroundColor: id > 8 ? C.white : hue, overflow: 'hidden' }, (edge !== LINE || id === 7 || id === 8) && !gone && { borderWidth: 1, borderColor: edge }, style]}>
       {!gone && id > 8 && <View style={{ position: 'absolute', left: 0, right: 0, top: size / 4, height: size / 2, backgroundColor: hue }} />}
       {children}
     </View>
@@ -177,14 +189,26 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
 // The hint waits for the note to go: side by side, the hint slid to the middle as the note went, and on a narrow banner they cut each other.
 const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
-function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
-  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
+type Told = { last: { note: string; balls: number[] } | null; shooter: string }; // what VoiceOver said last
+function Banner({ rules, shooter, told, push, calm, wait, tag, free, rule, came, mine, names, novice, cheer, seat, held, dead = 0, fill, style }: { dead?: number; rules: State; shooter: string; told: RefObject<Told>; push: boolean; calm: boolean; came?: boolean; mine?: boolean; names?: string[]; novice?: boolean; cheer?: boolean; seat?: number; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
+  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine, names, novice, cheer, seat), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
   useLayoutEffect(() => { // before the frame is drawn, or the hint shows alone for one frame; a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
     const first = born.current; born.current = false;
     if (!fresh(last.current, key, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
     last.current = { note: key, balls: rules.balls };
-    setShown(s => ({ n: s.n + 1, old: false, ms: first || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600 })); // the line a match or a rack opens on is read, not glanced at
+    setShown(s => ({ n: s.n + 1, old: false, ms: (first && !novice) || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600 })); // the line a match or a rack opens on is read, not glanced at; a new player needs the one behind it, how to shoot
   }, [key, foul, rules.balls, rules.phase]);
+  useEffect(() => { // live regions are Android and the web only: on iOS the banner says the ruling and the turn itself. Not at the end of a rack: the results say it
+    if (Platform.OS !== 'ios' || rules.phase === 'over') return;
+    const was = told.current, words = spoken(fresh(was.last, key, rules.balls) ? note : '', was.shooter, shooter);
+    told.current = { last: key ? { note: key, balls: rules.balls } : was.last, shooter };
+    if (words) AccessibilityInfo.announceForAccessibility(words);
+  }, [key, shooter, rules.balls, rules.phase]);
+  const pulled = useRef(dead);
+  useEffect(() => { // dead = the pulls on a power bar that waits for a pocket: the line that asks for it comes in again, over a ruling too
+    if (pulled.current === dead) return;
+    pulled.current = dead; setShown(s => ({ ...s, n: s.n + 1, old: true }));
+  }, [dead]);
   useEffect(() => { // held = the pause card is up: a note that came under it, or before it, has its whole time after it
     if (held || shown.old) return;
     const t = setTimeout(() => setShown(s => ({ ...s, old: true })), shown.ms);
@@ -197,8 +221,8 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
       {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={gone ? say : undefined} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}<Text aria-hidden={gone} style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={gone ? say : undefined} style={[styles.bannerText, small && styles.small]}>{/* on the cloth a text may take a third or a fourth line: 320 wide has room for about 20 letters in one */}
+            {!!say && <Text style={foul && { color: FOUL.dark }}>{say}</Text>}<Text aria-hidden={gone} style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
@@ -220,11 +244,12 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
 export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, brief, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; brief?: boolean; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
-  const { land, width, fs } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
+  const { land, width, height, fs, pad } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land && width >= 600 ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
   const real = drops ?? [], lvTile = up && real.length > 0; // alone, a level-up adds no row: the level row says it, and the sheet with its notes must fit a 393 pt landscape phone
   const tiles: TileDrop[] = lvTile ? [...real.slice(0, 3), { kind: 'level' as const, n: b.level }] : real.slice(0, 4);
+  const over = width < 340 && tiles.length > 2; // no room beside three tiles: the words on a line over them, so no tile falls under the fold
   const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: lvTile, reduced: calm })); // the plan is read at mount: later props do not replay it
   const w = p.kind === 'move' ? p : null; // the moving win; null = everything at its end from frame 0
   const t = useClock(Math.max(p.end, p.dead)), skipped = useSharedValue(false), liveAt = useSharedValue<number>(p.dead), faded = useSharedValue<number>(p.sheet.d);
@@ -245,6 +270,8 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
   const tx = pay?.total.xp ?? 0, tc = pay?.total.coins ?? 0; // the columns are sized for the end values
   const slabW = band >= 700 ? 280 : 240, col = land ? band - slabW - 24 : Math.min(361, width - 32); // 24 = styles.wide's gap
   const { gap, cell: cw, name, size } = paySizes(col - 2 * side, fs, fmt(tx), fmt(tc), Math.max(...rows.map(r => r.label.length)), rows.some(r => r.twice)), cell = { width: cw };
+  // pin: portrait, and the shortest landscape (568x320): the last child, the key row, stands under the scroll, at the thumb, as Home's tabs do: on a short phone the rest scrolls and the keys stay. under = the room below them; the same over the rest, where there is room, keeps it centred
+  const notes = Children.toArray(children), pin = !land || height < 360, keys = pin ? notes.splice(-1) : [], under = Math.max(16, pad.bottom + 8);
   const counted = (n: number) => { return (x: number) => { 'worklet'; return fmt(w ? n * eo(seg(x, w.count.at, w.count.d)) : n); }; };
   // the XP bar and its label ride the count. A level-up: the bar fills to its end in the first 160 ms, the ball and the
   // level swap on that frame, and the rest of the XP runs into the new bar in the last 200 ms
@@ -270,8 +297,9 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
   const deal = (i: number) => w ? w.deal[i] : -1, dd = w?.dealD ?? 0; // -1: no deal, there from frame 0
   return (
     <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderRelease={p.kind === 'quiet' ? undefined : skip}>{/* the catcher: never on a view that fades from 0 */}
-      <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} needsOffscreenAlphaCompositing={!still} renderToHardwareTextureAndroid={!still}>
-        <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={styles.scroll} accessibilityViewIsModal>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} needsOffscreenAlphaCompositing={!still} renderToHardwareTextureAndroid={!still} accessibilityViewIsModal>
+        <ScrollView style={styles.flex} contentContainerStyle={[styles.scroll, pin && { paddingBottom: 0 }]}>
+          {!land && <View style={{ flexGrow: 1, maxHeight: under - 16 }} />}
           <View style={land ? [styles.wide, { width: band }] : [styles.mosaic, { width: col }]}>
             <Animated.View style={[land && { width: slabW }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
@@ -324,14 +352,16 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
                 </View>
               </Deal>}
               {tiles.length > 0 && <View style={[styles.drops, { paddingHorizontal: side, gap: narrow ? 4 : 6 }]}>
-                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt>{why?.map(x => <Txt key={x} maxFontSizeMultiplier={1} style={styles.why}>{x}</Txt>)}</Deal>
+                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><View style={over && [styles.whyRow, { width: col - 2 * side }]}>
+                  <Txt style={[TYPE.body, styles.label, narrow && { minWidth: over ? 0 : 64 }]}>Drops</Txt>{why?.map(x => <Txt key={x} maxFontSizeMultiplier={1} style={styles.why}>{x}</Txt>)}</View></Deal>
                 {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} d={w?.tileD ?? 0} y><DropTile drop={d} size={68} /></Deal>)}
               </View>}
-              <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{children}</View>
+              {notes.length > 0 && <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{notes}</View>}
               {w && tc > 0 && w.coins.map((at, i) => <Coin key={i} t={t} at={at} d={w.flight} right={side + 4} dy={rows.length * (ROW + 8) + 8.5} />)}
             </View>
           </View>
         </ScrollView>
+        {keys.length > 0 && <View style={{ width: land ? band : col, alignSelf: 'center', paddingTop: 8, paddingBottom: under }} pointerEvents={live ? 'auto' : 'none'}>{keys}</View>}
       </Animated.View>
     </View>
   );
@@ -356,11 +386,13 @@ function Coin({ t, at, d, right, dy }: { t: SharedValue<number>; at: number; d: 
 }
 
 // A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack); by default the second
-// button's dark slab, the same on every card. disabled = dim, and takes no tap.
-export function Act({ label, paint = SECOND, disabled, onPress }: { label: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
+// button's dark slab, the same on every card. disabled = dim, and takes no tap. room = the longest
+// label the key can show (a second tap's): the key has its size from the start, so the change moves no other key.
+export function Act({ label, room, paint = SECOND, disabled, onPress }: { label: string; room?: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
   return (
     <Slab paint={paint} lip={LIP} radius={3} onPress={onPress} disabled={disabled} accessibilityLabel={label} face={styles.act}>
-      <Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt>
+      {!!room && <Txt aria-hidden style={[styles.actText, { opacity: 0 }]}>{room}</Txt>}
+      <View style={!!room && styles.actOver}><Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt></View>
     </Slab>
   );
 }
@@ -379,10 +411,10 @@ const styles = StyleSheet.create({
   l1: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   l2: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }, // fixed height: the plate never grows
   warn: { position: 'absolute', left: 12, right: 12, bottom: 1, height: 12 },
-  warnText: { color: RED, fontSize: 10, lineHeight: 12 },
+  warnText: { fontSize: 10, lineHeight: 12 },
   l2Text: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'] },
   fouls: { position: 'absolute', top: 0, bottom: 0, right: 1, width: 11, alignItems: 'center', justifyContent: 'center' }, // inside the face's 12 pt padding: no line's text reaches it
-  foul: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: RED },
+  foul: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16 },
   frames: { width: FRAME, alignItems: 'center', justifyContent: 'center' },
   clock: { width: CLOCK_W - 4, alignItems: 'center', justifyContent: 'center' }, // the clock against the AI: four characters (1:30), and a key
   clockIn: { alignItems: 'center' },
@@ -398,10 +430,11 @@ const styles = StyleSheet.create({
   bannerText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
   rule: { color: C.chalk + 'B3' }, // the standing rule reads under a fresh ruling
   small: { fontSize: 11, lineHeight: 14 },
+  whyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 },
   why: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 14, color: C.chalk },
   sheet: { backgroundColor: C.menu }, // opaque: a screen of its own, not a card over the table
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  mosaic: { gap: 16 },
+  mosaic: { gap: 16, flexGrow: 1, justifyContent: 'center' },
   wide: { flexDirection: 'row', alignItems: 'stretch', gap: 24 }, // the slab as tall as the pay beside it
   win: { padding: 16 },
   title: { fontFamily: FONT.display, fontSize: 30, lineHeight: 32, letterSpacing: -0.5, marginTop: 6, writingDirection: 'ltr' }, // ltr: a right-to-left name must not turn the sentence round
@@ -438,5 +471,6 @@ const styles = StyleSheet.create({
   slabDust: { left: 14, right: 14, bottom: 1 },
   tileDust: { left: 4, right: 4, top: 79 },
   act: { minHeight: 41, paddingHorizontal: 16, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  actOver: { position: 'absolute', top: 0, bottom: 0, left: 12, right: 12, alignItems: 'center', justifyContent: 'center' },
   actText: { fontFamily: FONT.bold, fontSize: 15, color: C.chalk, textAlign: 'center' },
 });

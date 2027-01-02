@@ -188,12 +188,13 @@ test('friends are listed by name, whatever order their ids are in', async () => 
 
 const get = path => worker.fetch(new Request(`https://runout.win${path}`), { ASSETS: { fetch: async () => new Response('asset', { status: 404 }) } });
 test('runout.win/f/<code> is a page (GET or HEAD) that sends the visitor to the web game with the code', async () => {
-  for (const [path, code] of [['/f/AB12CD34', 'AB12CD34'], ['/f/ab12cd34', 'AB12CD34']]) {
+  for (const [path, code] of [['/f/AB12CD34', 'AB12CD34'], ['/f/ab12cd34', 'AB12CD34'], ['/f/AB12CD34.', 'AB12CD34'], ['/f/AB12CD34/', 'AB12CD34']]) {
     const r = await get(path), html = await r.text();
     assert.equal(r.status, 200, path); assert.match(r.headers.get('content-type'), /^text\/html/);
+    assert.equal(r.headers.get('x-robots-tag'), 'noindex');
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff'); assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
-    assert.match(html, new RegExp(`<meta http-equiv="refresh" content="0; url=/play/\\?f=${code}">`));
-    assert.match(html, new RegExp(`href="/play/\\?f=${code}"`));
+    assert.match(html, new RegExp(`<meta http-equiv="refresh" content="0; url=/play/\\?f=${code}&amp;ref=share">`));
+    assert.match(html, new RegExp(`href="/play/\\?f=${code}&amp;ref=share"`));
     assert.doesNotMatch(html, /ab12cd34/, 'only the upper-case code');
   }
   for (const path of ['/f/AB12CD3', '/f/AB12CD345', '/f/AB12CDI4', '/f/AB12CD34/x', '/f/', '/f/%3Cscript%3E', '/f/AB12CD34%00'])

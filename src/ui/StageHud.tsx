@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { paidFor } from '../career/progress';
-import type { Run } from '../career/run';
+import { missed, type Run } from '../career/run';
 import type { Stage } from '../career/stages';
 import type { careerDone } from '../progress';
 import { CAREER } from '../progress/economy';
@@ -73,13 +73,13 @@ export function StageHud({ name, hud: { flag, run: worth, bonus, sub, unit, live
   );
 }
 
-// The result of a try: the score, the stage, its stars and its goals ticked on the slab; the pay (the stage's try pay, or a replay's
+// The result of a try: the stage, if the try cleared it (and why not), the score, its stars and its goals ticked on the slab; the pay (the stage's try pay, or a replay's
 // share) with the XP bar, and what else it paid on the drops row (the stars' diamonds, the first clear, a level's coins and all; the kinds
 // past its tiles in words); then Next (once the stage is cleared), Again and Home. A try not saved: Home only, as a match stage's.
 export function StageResult({ st, unit, rules, over, next, exit, again, home }: { st: Stage; unit: Hud['unit']; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: (() => void) | null; exit: () => void; again: () => void; home: () => void }) {
   const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = resultsRow(p.drops, p.saved ? p : null);
   return (
-    <Results rules={{ ...rules, note: '' }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`} title={st.name} gold={pass} names={[]}
+    <Results rules={{ ...rules, note: pass || st.play.kind !== 'run' ? '' : missed(st.play, run, rules.balls.length) }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1} · ${st.name}`} title={pass ? 'Cleared' : p.replay ? 'Not this time' : 'Not cleared'} gold={pass} names={[]}
       pay={p.saved ? { rows: [{ label: p.replay ? 'Replay pay' : pass ? 'Stage pass' : 'Try', ...p.paid }], total: p.paid } : undefined}
       level={p.saved ? { from: over.xp0, to: p.profile.xp } : undefined} drops={row.tiles} why={p.saved ? paidFor(p) : []}
       onSlab={<View style={styles.goals}>

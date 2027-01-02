@@ -21,10 +21,11 @@ Runout: Pool & Billiards
 
 ### Keywords (100, comma separated, no spaces)
 ```keywords
-8ball,9ball,cue,trick,shot,tournament,online,multiplayer,friends,2,player,wifi,1v1,puzzle,realistic
+8ball,9ball,cue,trick,shot,real,realistic,physics,career,tournament,puzzle,practice,2,player,online
 ```
 `snooker` and `carom` left the list: the game has neither, and Apple rejects terms that are not relevant. `2,player` is
-pass and play, `puzzle` the scenarios, `wifi` offline play. The picks are judgement: no search volumes were measured.
+pass and play, `puzzle` the scenarios. `multiplayer`, `friends`, `wifi` and `1v1` left it for 1.5.1 (Jack, 2027-01-01): the
+largest apps hold them. The picks are judgement: no search volumes were measured.
 
 ### Promotional text (170, can change without a new version)
 ```promo

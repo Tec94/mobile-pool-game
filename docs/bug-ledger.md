@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-239 fixes. 214 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+262 fixes. 237 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
-- **R** (40): the whole fix commit taken out.
+- **R** (57): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (159): the code has moved on, so the same rule was broken again by hand.
+- **M** (165): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -25,10 +25,13 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | An iOS audio interruption (a call, an alarm) cannot freeze the match, and the sound comes back within a minute of its end | `sound/play` | M d037499 |
 | A cue trick acts, and only where it should | `progress/tricks.prop`, `physics/engine` | r 99131f5; M 948cf6b |
 | **Rules of play** | | |
+| The HUD says only what the rules state knows: no guess at the 8 in a foul, the 9 stays full until the ruling, the pocket is asked for before how to shoot | `ui/hud` | R 78f0261 5fdac45 01866d1 |
+| A friend link waits until the first table is over | `account/unlock` | R 1a67de8 |
 | Every ruling, in every state | `rules/rules.prop` (every state), `rules/rules` | r 06cf19f; M 49c7b75 b63b39e |
 | The 8 alone on an open table can be called and won, offline | `game/mode` | M 7452a8a |
 | Lit cushions belong to the table, not to its id | `learn/lessons` | M 4dc71ce |
-| A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
+| A lesson's verdict names the right fault, and the control that made it | `learn/lessons` | R d8fc9a8 df866de; M 9820bf5 |
+| "Tomorrow" on a cleared Daily Table names the pack of tomorrow's own pick | `daily/daily` | R 3d8c3ed |
 | **AI** | | |
 | It calls the pocket its ball drops in | `ai/turn` | M cde829c |
 | It pots a ball that hangs in the jaws, past the middle of the mouth | `ai/turn`, `ai/shot-ai` | M dfc433f |
@@ -67,9 +70,14 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A rematch ask that the server did not get can be sent again | `online/match` | M 17a386d |
 | An app killed in a live match starts in it again, with the shot it still owed; never in one over or left. Killed again in its first minute, the next start is Home and the match is lost | `online/device`, `account/unlock` | M 66c7feb |
 | Each shot struck in a live match, one struck again from a file or a sync too, prices its pots from the balls as they lay at that strike | `online/device` | M 463a05a |
+| A step of the opponent that comes with its ruling before the screen has laid a sync's table is played once, and pays and ends the match as for a player who stayed | `online/device`, `game/mode` | M e37e9d2 |
 | The rematch of a ranked match says that it is not rated, also after the app was killed in it | `online/device` | M 1b2f061 |
 | A live match played out pays once, also one that ended while the app was closed, and what it pays a player who stayed | `online/device`, `progress/progress.prop`, `online/cup` | M 7516a9d |
 | A player paired in the queue with a phone that is gone is told to find another | `online/device` | M c2b003c |
+| An invite sent or taken twice is one match | `site/test/invites`, `site/test/match` | R 46ae05f 7029e6d |
+| Sockets opened again on a bad network leave the saves' limit alone | `site/test/match` | R ab324e2 |
+| A player is told when the other is gone for good: after the end, or their account deleted | `site/test/match`, `site/test/async` | R 3f9fb82 da475d3 0e33b9b 1432ae6 3ecaeef |
+| A live match both players left ends | `site/test/match` | R c25e423 91b50fe |
 | A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
 | A place on a board is never wrong | `site/test/boards` | R 6fb0e30; M 92ef1e3 |
@@ -89,6 +97,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | **Site waitlist** | | |
 | A signup is stored or says it was not; a second one only fills gaps | `site/test/worker`, `site/test/join`, `site/test/events` | R 9bc74a4 2ee6775; r fe37118; M 3ab6189 46caffc f6034e5 505dafb 74bcfd5 71e49ef |
 | The first source of a visit counts | `site/test/join` | R 46c8150; M 4be995d ea9cb00 |
+| A shared link shows what it opens, and its visit counts once, under its own address | `site/test/preview`, `site/test/shot`, `site/test/events` | M d1e83c8 8fc2e44 977fc83 7c31da9 f83acbb |
 
 ### Fixes with no test, and why
 

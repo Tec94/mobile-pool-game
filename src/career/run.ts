@@ -165,6 +165,14 @@ export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }
 export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && !fewer(play) && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
 // A count (Three-Ball, Six for Six): the score is the shots, fewer better.
 export const fewer = (play: RunPlay) => play.rule === 'count' || play.rule === 'six';
+// Why a try did not clear its stage, for its results card. left = the object balls still on the table.
+// Six for Six ended by a pocket that took two balls: under its count, or at it with the table clear.
+export function missed(play: RunPlay, run: Run, left: number) {
+  const first = play.targets[0], unit = play.rule === 'high' ? ' in a row' : '';
+  if (!fewer(play)) return `You needed ${first}${unit}.`;
+  if (run.score < first || (!left && run.score === first)) return 'One pocket took two balls.';
+  return left ? `${left} ${left === 1 ? 'ball' : 'balls'} left.` : `The limit is ${first} shots.`;
+}
 // The next shot breaks a tight rack, so it is struck at the cue's break speed: The Ghost's each rack, Three-Ball's first.
 export const breaks = (play: RunPlay, run: Run) => 'racked' in play.table && !!play.table.racked && (run.brk ?? !run.shots);
 // Bank the Run's Bank key (between shots: the host's): the run moves into the score, where no miss can take it. A run of

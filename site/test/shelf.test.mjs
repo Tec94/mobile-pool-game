@@ -216,7 +216,7 @@ test('a link\'s table: shown rows only, and the maker\'s name only for a profile
 test('a bad id makes no database read', async () => {
   const { env } = await setup(); let reads = 0; const DB = { prepare: () => { reads++; throw Error('read'); } };
   for (const t of ['', 'x', 'I'.repeat(12), 'NEW', 5, null, undefined, `${'0'.repeat(12)}'`]) assert.deepEqual(await call({ ...env, DB }, '/api/table', { t }), [404, { error: 'none' }], String(t));
-  for (const path of ['/t/x', '/t/NEW', "/t/'", `/t/${'0'.repeat(13)}`, `/t/${'0'.repeat(12)}/x`]) assert.equal((await worker.fetch(new Request(`https://runout.win${path}`), { ...env, DB })).status, 404, path);
+  for (const path of ['/t/x', '/t/NEW', "/t/'", `/t/${'0'.repeat(13)}`, `/t/${'0'.repeat(12)}/x`]) assert.equal((await worker.fetch(new Request(`https://runout.win${path}`), { ...env, DB, ASSETS: { fetch: async () => new Response('', { status: 404 }) } })).status, 404, path);
   assert.equal(reads, 0);
 });
 test('the word new: the newest shown table of the staff, or 404', async () => {
@@ -228,9 +228,9 @@ test('the word new: the newest shown table of the staff, or 404', async () => {
 test('the link page sends the visitor to the web game with the id, and tells nothing of the table', async () => {
   const { env } = await setup(), page = async (path, init) => { const r = await worker.fetch(new Request(`https://runout.win${path}`, init), { ...env, DB: null }); return [r.status, await r.text(), r.headers]; };
   const id = '0123456789AB';
-  for (const [path, to] of [[`/t/${id}`, id], [`/t/${id.toLowerCase()}`, id], ['/t', 'new'], ['/t/', 'new']]) {
+  for (const [path, to] of [[`/t/${id}`, id], [`/t/${id.toLowerCase()}`, id], [`/t/${id}.`, id], ['/t', 'new'], ['/t/', 'new']]) {
     const [status, html, headers] = await page(path);
-    assert.equal(status, 200, path); assert.match(headers.get('content-type'), /^text\/html/); assert.ok(html.includes(`content="0; url=/play/?t=${to}"`), path);
+    assert.equal(status, 200, path); assert.match(headers.get('content-type'), /^text\/html/); assert.equal(headers.get('x-robots-tag'), 'noindex'); assert.ok(html.includes(`content="0; url=/play/?t=${to}${to === 'new' ? '' : '&amp;ref=share'}"`), path);
   }
   assert.equal((await page(`/t/${id}`, { method: 'POST' }))[0], 405);
 });

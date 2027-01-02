@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { forAll } from '../forall.mjs';
 import { CUE, P, predict } from '../physics/engine.ts';
 import { roundShot } from '../workshop/format.ts';
-import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, shotTip, tipOf, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
+import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, sheetSpot, shotTip, tipOf, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -55,7 +55,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   const masse = predict([mk(0.5, P.W / 2)], { ang: 0, speed: 3.5, ...shotTip({ x: 0.8, y: 0, elev: 65 }) }, 0.4);
   assert(masse.apex < 0.3 * P.R, 'the Massé 65 preset stays down');
   assert(Math.abs(masse.cue[Math.min(masse.cue.length - 1, 200)][1] - P.W / 2) > P.R, 'and curves off the aim line');
-  assert(spinLabel(LEVEL) === 'Center ball. No spin' && spinLabel({ x: 0.5, y: -0.5, elev: 0 }) === 'Bottom, draws back with right side · 71%', 'label');
+  assert(spinLabel(LEVEL) === 'Centre ball. No spin' && spinLabel({ x: 0.5, y: -0.5, elev: 0 }) === 'Bottom, draws back with right side · 71%', 'label');
   ok('presets give the engine a jump and a masse');
 }
 { // A stroke taken back on the free table: the control shows its spin and angle, and strikes the very same stroke again.
@@ -82,4 +82,15 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert(moveSpin(LEVEL, 0, 0.9, 0.5).tip.y === 0.9 && moveSpin(LEVEL, 0, -0.9).tip.y === -0.9, 'above centre and on any other cue the pad is whole');
   assert(tapSpin(LEVEL, 0.02, -0.4, 0.5).tip.y === -0.35, 'the lower mark sits inside the cut');
   ok('a pad with a low limit');
+}
+{ // The sheet in landscape: left first, off the balls and the ring, off the cue ball where nothing is free.
+  const at = (...clear) => sheetSpot(270, 170, [60, 90, 690, 385], clear), L = 60, R = 420;
+  assert.deepStrictEqual(at([500, 200, 12], [450, 230, 12]), { x: L, y: 152.5 }, 'left, in the middle');
+  assert.deepStrictEqual(at([200, 170, 12]), { x: L, y: 215 }, 'a ball at the top left: the left foot');
+  assert.deepStrictEqual(at([200, 235, 12]).x, R, 'a ball in the left middle: the right');
+  assert.deepStrictEqual(at([500, 235, 12], [200, 235, 12]).x, L, 'both sides taken: off the cue ball');
+  assert.deepStrictEqual(at([200, 235, 12], [500, 235, 12]).x, R, 'the same from the other side (a break)');
+  const up = (...clear) => sheetSpot(294, 201, [8, 154, 321, 818], clear); // portrait: one sheet wide, so up or down the table
+  assert.deepStrictEqual([up(), up([165, 430, 14]), up([165, 430, 14], [165, 700, 14])], [{ x: 17.5, y: 385.5 }, { x: 17.5, y: 617 }, { x: 17.5, y: 154 }], 'portrait: the middle, the foot, the head');
+  ok('the spin sheet opens clear of the balls');
 }

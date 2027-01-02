@@ -17,7 +17,7 @@ import { fouled, hustler, newLedger, newRack, noteShot, online, rackOver, settle
 import { newLook } from '../render/balls.ts';
 import { P } from '../physics/engine.ts';
 import { handCue, judge, legalSpot, newRec, record, setCall, spotBall } from '../rules/rules.ts';
-import { foePts, next, start, step as feed, waited } from './match.ts';
+import { foePts, next, onScreen, start, step as feed, waited } from './match.ts';
 import { begin, cueAt, matchOver, nextRack, placeCue, play, rackAt, stateHash } from './replay.ts';
 
 const it = globalThis.__net = {}, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__net; ${js}`)}`, shortCircuit: true });
@@ -85,7 +85,7 @@ const reopen = p => { const was = on(p, device.liveLeft); if (was) { mount(p, wa
 const free = p => { const n = p.live.now(); return !!n.official && !!p.t && n.up && !n.end && !p.anim && toPlay(p.t.s) === p.k && n.shown === n.steps.length && !matchOver(n.setup, p.t); };
 function look(p) {
   const n = p.live.now(); if (!n.official) return;
-  if (p.reset !== n.reset) { p.reset = n.reset; p.t = n.official; p.anim = null; p.laid++; }
+  if (p.reset !== n.reset) { p.reset = n.reset; p.t = onScreen(n); p.anim = null; p.laid++; }
   const s = next(n);
   if (s && !p.anim) { const a = p.anim = { turn: s.turn, after: play(n.setup, p.t, s) }; at(a.after.roll, () => { if (p.anim !== a) return; p.anim = null; if (p.game) { money.reloadProfile(); ruled(p, p.t.s.phase === 'over' ? nextRack(n.setup, p.t) : p.t, s, a.after); } p.t = a.after; p.live.feed({ t: 'shown', turn: a.turn, hash: hash(p.t) }); }); }
   if (!p.due && free(p)) p.due = at(p.think, () => { p.due = 0; if (free(p)) shoot(p); });
@@ -286,18 +286,18 @@ test('a match that ends while the app is closed or in the background pays once, 
   for (const k in seen) assert(seen[k] > 1, `${k}: ${seen[k]} cases`);
 });
 
-// The table screen with its real frame loop (useGameLoop.ts) and its real useLiveMatch.ts, from the official table on, until every step is ruled as GameScreen.tsx apply rules it. Gives player k's ledger.
-function watch(n, k, pre = []) { return on(ps[k], () => {
-  const ref = current => ({ current }), no = () => {}, no2 = () => false, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, was = it.cur.slots, o = n.official, won = ref(newLedger()), cue = cueAt(n.setup, k), vs = vsOf(n), { game, callAll } = n.setup, live = { aimed: ref(no), now: () => n, feed: m => { if (m.t === 'shown') n = { ...n, shown: n.shown + 1 }; } };
+// The table screen with its real frame loop (useGameLoop.ts) and its real useLiveMatch.ts, from the official table on, until every step is ruled as GameScreen.tsx apply rules it. Gives player k's ledger. late = the match state by the first render after that; each = told the table after each step: its hash, the ledger and who won each match it paid, with its score then.
+function watch(n, k, pre = [], { late, each } = {}) { return on(ps[k], () => {
+  const ref = current => ({ current }), no = () => {}, no2 = () => false, store = { get: () => ({ aim: 0, power: 0 }), set: no, sub: () => no }, was = it.cur.slots, o = onScreen(n), won = ref(structuredClone(n.won) ?? newLedger()), score = ref([...o.score]), end = ref(null), paid = [], payLive = s => { end.current = {}; paid.push([s.winner, ...score.current]); }, cue = cueAt(n.setup, k), vs = vsOf(n), { game, callAll, race } = n.setup, live = { rejoined: !!n.left, aimed: ref(no), now: () => n, feed: m => { if (m.t === 'shown') n = { ...n, shown: n.shown + 1 }; } };
   const x = { table: ref({ B: o.B.map(b => ({ ...b })), ids: [...o.ids], look: newLook(o.B), rules: o.s, rec: null, push: false }), moving: ref(false), lining: ref(false), stepping: ref(-1), pre: ref(pre), won, apply: ref(s => {
-    const t = x.table.current; if (s.phase === 'over' && s.winner !== -1) rackOver(won.current, s.winner === k, hustler(vs));
+    const t = x.table.current; if (s.phase === 'over' && s.winner !== -1) { rackOver(won.current, s.winner === k, hustler(vs)); if (++score.current[s.winner] === race && !end.current) payLive(s); }
     if (s.phase === 'break') { x.table.current = laid(rackAt(n.setup, s, n.shown)); newRack(won.current); } else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
-    if (x.stepping.current >= 0) { x.stepping.current = -1; live.feed({ t: 'shown' }); }
-  }) };
+    if (x.stepping.current >= 0) { x.stepping.current = -1; live.feed({ t: 'shown' }); each?.(seen()); }
+  }) }, seen = () => { const { theirs, ...own } = structuredClone(won.current); return [stateHash(x.table.current.B, x.table.current.rules), own, [...paid]]; }; // theirs = the opponent's pots: no live match pays by them
   it.cur.slots = {}; it.i = 0; frames = []; try {
-    const view = { land: true, s: 1, ox: 0, oy: 0, calm: true }, { wake } = useGameLoop({ ...x, view, where: [], map: ref(view), held: ref(false), paused: false, touch: ref(null), shot: store, tip: store, grab: ref(null), called: ref(0), at: ref(), les: ref({}), peeked: ref(false), aiCall: ref(-1), inPlay: ref({ stats: { aim: 4 }, cue }), snooker: ref(false), ended: ref(no), redraw: no, bot: no2, shut: () => true, struck: () => cue, foe: () => vs, mustCall: no2, dark: no2, tr: { k: { omen: {}, brake: {}, past: {} } }, rule: judge, stay: ref(null), own: 'house', lv: 1, S: false, vs: false, me: k });
-    for (let f = 0, from = it.i, t = performance.now(); n.shown < n.steps.length; f++) { assert(f < 1e6, `step ${n.shown} never ruled`); if (!x.table.current.rec) { it.i = from; useLiveMatch({ ...x, wake, score: ref([...o.score]), end: ref(null), net: { ...live, net: n }, live: n.setup, seat: k, game, callAll, shot: store, tip: store, shut: () => true, shotOf: no, payLive: no, paint: no, redraw: no }); } for (const g of frames.splice(0)) g(t + f * 16); }
-  } finally { it.cur.slots = was; } delete won.current.theirs; return won.current; // the opponent's pots: no live match pays by them
+    const view = { land: true, s: 1, ox: 0, oy: 0, calm: true }, { wake } = useGameLoop({ ...x, view, where: [], map: ref(view), held: ref(false), paused: false, touch: ref(null), shot: store, tip: store, grab: ref(null), called: ref(0), given: ref({ at: 0, ids: [] }), peek: judge, drop: ref(no), at: ref(), les: ref({}), peeked: ref(false), aiCall: ref(-1), inPlay: ref({ stats: { aim: 4 }, cue }), snooker: ref(false), ended: ref(no), redraw: no, bot: no2, shut: () => true, struck: () => cue, foe: () => vs, mustCall: no2, dark: no2, tr: { k: { omen: {}, brake: {}, past: {} } }, rule: judge, stay: ref(null), own: 'house', lv: 1, S: false, vs: false, me: k });
+    for (let f = 0, from = it.i, t = performance.now(); late || n.shown < n.steps.length; f++) { assert(f < 1e6, `step ${n.shown} never ruled`); if (!x.table.current.rec) { it.i = from; useLiveMatch({ ...x, wake, score, end, net: { ...live, net: n }, live: n.setup, seat: k, game, callAll, shot: store, tip: store, shut: () => true, shotOf: no, payLive, paint: no, redraw: no }); if (late) { n = late; late = null; } } for (const g of frames.splice(0)) g(t + f * 16); }
+  } finally { it.cur.slots = was; } return seen()[1];
 }); }
 // A match with no server: these steps, then two players who go for pots.
 function logOf(setup, seed, log = []) {
@@ -313,11 +313,26 @@ test('the pay so far, read from the server\'s steps, is what the table screen no
     assert.deepEqual(net.won, watch({ ...n, seat: k, shown: 0, official: begin(n.setup) }, k), `${why}, player ${k}`);
   }
 });
+test('a step of the opponent that comes before the screen has the table of the sync, and its ruling too, is played once: the table, the pay and the end are those of a player who stayed', async () => {
+  await world(); const seen = { shot: 0, end: 0 };
+  for (const setup of [{ game: 9, race: 2, callAll: true, seed: 4 }, { game: 8, race: 1, callAll: true, seed: 3 }]) for (const me of [0, 1]) {
+    const n = logOf(setup, setup.seed), stayed = []; watch({ ...n, seat: me, shown: 0, official: begin(setup) }, me, [], { each: x => stayed.push(x) }); let t = begin(setup);
+    for (const s of n.steps) {
+      const k = s.turn, h = stateHash(t.B, t.s), theirs = toPlay(t.s) !== me; t = play(setup, t, s); if (!theirs) continue; const over = matchOver(setup, t), back = () => start({}, { friend: false, steps: [] });
+      const sync = { t: 'sync', seat: me, log: n.steps.slice(0, k), hash: h, ...setup, ranked: n.ranked }, now = net => [sync, s, { t: 'turn', turn: k, stateHash: stateHash(t.B, t.s) }].reduce((net, m) => feed(net, m).net, net), { net } = feed(back(), { ...sync, log: [], hash: stateHash(begin(setup).B, begin(setup).s) });
+      for (const [why, first, late] of [['before the first render', () => now(back())], ['before the first render, after two syncs', () => now(net)], ['before the render of a later sync', () => feed(back(), sync).net, now]].filter((_, i) => over || i === k % 3)) { // each way at the end, and in turn before it: a sync replays the whole log
+        const from = first(); let at; watch(from, me, [], { late: late?.(from), each: x => { at = x; } }); assert.deepEqual(at, stayed[k], `${setup.game}-ball, player ${me}, step ${k} of ${n.steps.length} ${why}`);
+      }
+      seen[over ? 'end' : 'shot']++;
+    }
+  }
+  assert(seen.shot > 20 && seen.end > 1, JSON.stringify(seen));
+});
 test('a shot kept from a dead network is struck again at the next start, and its pots are priced from the table it was struck on', async () => {
   let pots = 0; for (const seed of [3, 4, 10]) for (const old of [[], [{ x: 9, y: 9, on: true }]]) { // the first table of the screen, or one with an older shot's table still noted
     const ps = await world(seed, { race: 3, think: 5000 }), p = ps[seed % 2]; for (const x of ps) { newGame(x); mount(x, CODE); } await run(300_000, () => p.due && p.t.s.phase === 'play' && p.live.now().steps.length > 3); die(p); const n = p.made.length; await run(6000, () => p.made.length > n);
     await run(1100); kill(p); await run(2000); assert(reopen(p)); await run(1000, () => !!p.live.now().official); const now = p.live.now(), won = watch(now, p.k, old), step = now.steps.at(-1);
-    newGame(p); ruled(p, now.official, step, play(now.setup, now.official, step)); assert.deepEqual(won, p.game.won, `seed ${seed}, ${old.length ? 'an older table' : 'no table'} noted`); pots += won.own; for (const x of ps) leave(x);
+    newGame(p, structuredClone(now.won)); ruled(p, now.official, step, play(now.setup, now.official, step)); assert.deepEqual(won, p.game.won, `seed ${seed}, ${old.length ? 'an older table' : 'no table'} noted`); pots += won.own - now.won.own; for (const x of ps) leave(x);
   }
   assert(pots > 2, `${pots} pots`);
 });

@@ -3,7 +3,8 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { hooked, newGame } from '../rules/rules.ts';
-import { bank, bonus, breaks, burnt, crossed, end, golden, lay, layoutAt, loanAt, greys, onRing, racked, runStars, safety, start, step, struck, touches } from './run.ts';
+import { bank, bonus, breaks, burnt, crossed, end, fewer, golden, lay, layoutAt, loanAt, greys, missed, onRing, racked, runStars, safety, start, step, struck, touches } from './run.ts';
+import { STAGES } from './stages.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -604,4 +605,12 @@ test('Fuse Balls: the try ends with the table empty; the fuses are stage data; t
   const end1 = fuses([2], [3, 4, 5, 6]);
   assert.deepStrictEqual([end1.done, end1.score, end1.lives], ['pass', 5, 2], 'the last ball burns out: the table is empty, the try over');
   assert.deepStrictEqual(golden(FUSE.marks), [], 'a fuse ball is no gold ball');
+});
+
+test('a failed try says why: the target for a score, the balls left or the shots over for a count, a pocket used twice', () => {
+  const runs = STAGES.flat().filter(s => s.play.kind === 'run');
+  for (const { name, play } of runs) if (!fewer(play)) assert.equal(missed(play, { score: play.targets[0] - 1 }, 2), `You needed ${play.targets[0]}${play.rule === 'high' ? ' in a row' : ''}.`, name);
+  const say = (rule, score, left) => missed(runs.find(s => s.play.rule === rule).play, { score }, left);
+  assert.deepEqual([say('count', 7, 2), say('count', 8, 1), say('count', 8, 0)], ['2 balls left.', '1 ball left.', 'The limit is 7 shots.']);
+  assert.deepEqual([say('six', 12, 3), say('six', 13, 0), say('six', 4, 2), say('six', 12, 0)], ['3 balls left.', 'The limit is 12 shots.', 'One pocket took two balls.', 'One pocket took two balls.']);
 });
