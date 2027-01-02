@@ -109,7 +109,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 
 Not listed: about 160 fixes of words, layout, drawing, the site page, the reels and the build. There is no rule in them that a property could hold.
 
-The aim errors of 520ea75 are tuning, not a fix. They keep each level about as strong as before dfc433f, except Hustler against a beginner. The measurements are above `TIERS` in `src/ai/shot-ai.ts`.
+The aim errors of 520ea75 are tuning, not a fix. They keep each level within 4 points of its win rate before dfc433f, in 8-ball and in 9-ball (Masters: 8-ball only). The largest gaps are Hustler against a beginner in 8-ball (3.5 points harder) and Pro in 9-ball (3.5 points easier). The measurements are above `TIERS` in `src/ai/shot-ai.ts`.
 
 ## Rules the code relies on and never states
 

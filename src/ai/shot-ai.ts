@@ -357,7 +357,9 @@ function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: num
 // of 8-ball, before / after: beginner (aim error 0.8) 854/886 Rookie, 629/608 Regular, 452/367 Hustler; decent (0.34)
 // 1419/1390 Hustler, 889/943 Shark, 445/466 Pro, 294/284 Legend, 103/84 Masters (not changed). The beginner leaves more
 // hanging balls, so no sigma fits both at Hustler: 0.46 fits the beginner and gives the decent player 7 points too many.
+// 9-ball, 4800 racks: beginner 2233/2180 Rookie; decent 2661/2576 Hustler, 2192/2117 Shark, 1378/1544 Pro, 968/1056 Legend.
 // Balls a visit (200 tables): 8-ball 1.31 1.70 2.19 3.42 4.72 5.64, 9-ball 0.49 0.61 0.57 1.13 1.81 3.06.
+// rail and run were not fitted again: the planner gives Hustler's forced banks 15%, and 12% drop (15% before).
 // run = the tier's chance to pot each ball of a 9-ball run after the next shot (rackOdds), fitted on the engine so a route's
 // predicted odds match the racks it clears in one visit (500 tables: Hustler 0.009 / 0.017, Pro 0.25 / 0.19, Legend
 // 0.56 / 0.51 before the fit; the planned next shot is noise-free, so the bare continuation rate, 0.57 0.82 0.875 0.953,
