@@ -122,3 +122,4 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - When leagues differ, name the rule set (BCA or APA) at the moment of the ruling.
 - In a zoom or slow motion the target ball and its pocket stay in frame with the moving ball. No unmarked cue ball jump between two shots: show the roll.
 - "Which pocket" quizzes: every offered pot is about as hard as the others (within 10 degrees of cut), the answer is never a thin side pocket cut, each letter is answered. The card carries the stake, not the speed.
+- Shot key `only=(x, y, r)`: everything outside that circle is blank (for the spin control alone).

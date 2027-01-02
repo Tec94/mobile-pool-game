@@ -191,6 +191,7 @@ class Seg:
             if hud < 1:
                 im = im.copy(); x0, y0, x1, y1 = (round(v * k) for v in APP)
                 for c in (np.s_[:y0], np.s_[y1:], np.s_[:, x1:]): im[c] = (im[c] * hud + np.array(GROUND) * (1 - hud)).astype(np.uint8)
+            if 'only' in d: m = np.zeros(im.shape[:2], np.uint8); x, y, r = (round(v * k) for v in d['only']); cv2.circle(m, (x, y), r, 255, -1, cv2.LINE_AA); m = m[..., None] / 255.0; im = (im * m + np.array(GROUND) * (1 - m)).astype(np.uint8)      # (x, y, r) in screen px: one round control, all else blank
             jolt = d.get('jolt') and s - self.o(d['jolt']); jolt = 9 * np.sin(jolt * 70) * np.exp(-jolt * 14) if jolt is not None and jolt is not False and 0 <= jolt < 0.4 else 0
             A = np.float32([[z / k * q, 0, (W / 2 - cx * z) * q], [0, z / k * q, (H / 2 - cy * z + jolt) * q]]); scr = lambda p: (np.array(p, float) - (cx, cy)) * z + (W / 2, H / 2 + jolt)
             img = cv2.warpAffine(im, A, (OW, OH), flags=cv2.INTER_LINEAR if half else cv2.INTER_LANCZOS4 if z > k else cv2.INTER_AREA, borderValue=GROUND); clear = img; w = max(2, round((5 + 1.6 * z) * q)); sc = lambda p: scr(p) * q
