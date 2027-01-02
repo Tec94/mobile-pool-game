@@ -1,0 +1,22 @@
+"""A dead straight 6, 4 ft 9 in from the cue ball, one aim line, 50%. With right english (0.2 of a ball, 60% of the app's limit) the cue ball leaves the line, is 9 mm off at the 6, and the 6 hits the rail 6 cm short of the corner's mouth; without it, same aim, same low tip, it drops. Regular noise, 200 tries: 34 and 113. Without the engine's squirt the 6 would miss on the other side (swerve and throw); a low-deflection shaft makes it. hunt/skill-added-english.mjs final"""
+from math import cos, sin, radians
+from ..film import FULL, TABLE
+B = {0: [0.4487, 0.8996], 6: [1.75, 0.26], 2: [0.8, 0.3], 8: [0.25, 0.35], 9: [0.5, 0.13], 11: [1.25, 0.98], 13: [1.02, 0.1], 14: [0.13, 0.72]}; AIM = -26.175; C, S = cos(radians(AIM)), sin(radians(AIM))
+def on(d): return (B[0][0] + d * C, B[0][1] + d * S)     # a point of the aim line, d metres from the cue ball
+X = dict(balls=B, aim=AIM, power=0.5, mode='pass', settings={'names': ['You', 'Cody']}, rules={'turn': 1, 'solids': 1}, pre=0.6, pull_s=0.4); EN, NO = [0.2, -0.25], [0, -0.25]
+LINE = [(B[0], on(1.95), 'sky', -1, 6)]; SHOULD = on(1.45 - 0.0572); HITS, JAW = (2.0933, 0.0303), 2.1532     # where a straight cue ball meets the 6; where the 6 meets the rail; the corner's nose
+DIAL = ((-0.315, -0.34), 'sky', -1, None); UP = dict(at=(345, 410), size=58); BIG = dict(loose=True, hud='keep', cam=(984, 1785, 4.2), only=(984, 1785, 84), beat='hold'); LOW = dict(at=(715, 1330), size=68)
+R = dict(takes={'eng': dict(X, tip=EN, post=0.3), 'engs': dict(X, tip=EN, dt=8, frameMs=8, post=0.1, max=12), 'none': dict(X, tip=NO, post=0.5)},
+    film=[
+        dict(t='eng', T=[(0, 'strike-0.6'), (0.6, 'strike'), (2.2, 'rail6')], loose=True, cam=[(0, 540, 960, 1.0), (2.2, 540, 950, 1.02)], beat='tick', rings=[DIAL], dashes=LINE, trails=[(0, 'white'), (6, 'red')], say=[(0, 2.0, 'Same aim.\n*He added english.*', 'hook', UP)]),
+        dict(t='engs', T=[(0, 'rail6-0.5'), (0.4, 'rail6-0.02'), (1.4, 'rail6+0.05')], cam=[(0, 700, 420, 2.5), (1.4, 715, 400, 3.0)], beat='low', trails=[(6, 'red')], marks=[(HITS, 'red', 0.4)], dashes=LINE + [((HITS[0], 0.0), (JAW, 0.0), 'yellow', 0.4, 12)], say=[(0.4, None, '*2 inches*\nshort.', 'mid', dict(at=(330, 620), size=104))]),
+        dict(BIG, t='eng', T=[(0, 0.1), (0.75, 0.4)], say=[(0, None, 'Tip *to the right.*', 'mid', dict(at=(540, 480), size=110))]),
+        dict(t='engs', T=[(0, 'strike+0.05'), (2.25, 'hit6-0.05')], cam=dict(ball=0, z=3.0, box=(200, 300, 700, 1500)), hud=False, beat='low', dashes=LINE, trails=[(0, 'white')], say=[(0, None, 'Replay: english\npushes the cue ball\n*off line.*', 'mid', LOW)]),
+        dict(t='engs', T=[(0, 'hit6-0.05'), (1.3, 'hit6+0.01')], cam=(600, 600, 4.0), hud=False, beat='hold', dashes=LINE, marks=[(SHOULD, 'sky', 0)], trails=[(0, 'white')], say=[(0, None, 'Off by *a third*\n*of an inch.*', 'mid', dict(at=(715, 1330), size=84))]),
+        dict(t='eng', T=[(0, 'rail6'), (0.45, 'strike-0.05')], beat='hold', say=[(0, None, '<<', 'big', dict(at=(300, 420), size=150))]),
+        dict(BIG, t='none', T=[(0, 0.1), (0.65, 0.4)], say=[(0, None, '*No english.*', 'mid', dict(at=(540, 480), size=110))]),
+        dict(t='none', T=[(0, 'strike-0.3'), (0.3, 'strike'), (1.5, 'pot6'), (2.25, 'pot6+0.3')], loose=True, cam=[(0, 540, 960, 1.0), (2.25, 540, 950, 1.02)], beat='full', rings=[DIAL], dashes=LINE, trails=[(0, 'white'), (6, 'b6')], say=[(0, '@pot6', 'Same aim.\n*No english.*', 'hook', UP), ('@pot6', None, '*It drops.*', 'mid', dict(at=(345, 410), size=92))]),
+        dict(t='none', T=[(0, 'pot6+0.3'), (1.0, 'rest-0.2'), (2.75, 'rest-0.05')], cam=TABLE, beat='low', say=[(0, None, 'Amateur stroke drops:\nenglish *34 of 200,*\nnone *113 of 200.*', 'mid', dict(at=(500, 560), size=64))]),
+        dict(t='none', T=[(0, 'rest-0.05'), (2.05, 'rest-0.03')], cam=[(0, *TABLE), (2.05, 431, 900, 1.26)], beat='full', say=[(0, None, 'Who puts *a little right*\non everything?', 'hook', dict(at=(490, 560), size=62))])],
+    line=(14.1, 1320), cover=dict(shot=0, at=0.5, text='Same aim.\nOne missed.', xy=(330, 430), size=76),
+    caption='Dead straight. Same aim twice.\nWith right english and a standard shaft the cue ball leaves the line as soon as it is hit. Players call it deflection.\nNo english: it goes. That is why the straight ones miss.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #pooltips #8ball #cuesports', comment='Do you aim off for it, or leave the english out?')
