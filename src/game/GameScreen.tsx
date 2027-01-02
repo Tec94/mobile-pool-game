@@ -71,7 +71,7 @@ import { CLIP, fullGame, update } from '../clip';
 import { FeedbackPage, nudgeNow } from '../ui/FeedbackPage';
 import { ended as visited, isOn, points } from '../online/week';
 import type { Play } from '../online/protocol';
-import { modeOf, setupOf } from './mode';
+import { modeOf, onlyEight, setupOf } from './mode';
 import { type Facts, shut as isShut, theirs } from './phase';
 import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
@@ -83,7 +83,7 @@ import { type Carry, useCareerRun } from './useCareerRun';
 import { type Bench, useSandbox } from './useSandbox';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
-import { foePts } from '../online/match';
+import { foePts, onScreen } from '../online/match';
 import { ratedLine } from '../online/rating';
 import { cueAt, placeCue, rackAt, stateHash } from '../online/replay';
 import { STICK } from './stick';
@@ -104,7 +104,7 @@ const newTable = (rules: State, seed = Math.floor(Math.random() * 2 ** 31)) => {
   return { B, ids, look: newLook(B), rules, rec: null as Rec | null, push: false };
 };
 // A tournament match's saved table, as Game plays it (snap.ts).
-const resumed = (t: unknown) => { const s = t as Snap, B = s.B.map(b => ({ ...b })); return { B, ids: [...s.ids], look: newLook(B), rules: s.rules, rec: null as Rec | null, push: s.push }; };
+const resumed = (t: unknown) => { const s = t as Snap, B = s.B.map(b => ({ ...b })); return { B, ids: [...s.ids], look: newLook(B), rules: onlyEight(s.rules), rec: null as Rec | null, push: s.push }; };
 export type Table = ReturnType<typeof newTable>;
 export type TourMatch = TM<ReturnType<typeof payRun>>;
 // A lesson's table. No rules play: the state only marks the lesson's pocket, and the lesson judges the shot.
@@ -180,7 +180,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const L: Lesson | undefined = S ?? LESSONS[n];
   const at = useRef(L); // the table up: in a lesson's solo step, a new one every shot
   const [bench0] = useState(() => sb?.table()); // once: it hands its balls to the frame loop, and a render while they roll must not
-  const table = useRef(sr ? sr.table() : bench0 ? bench0 : L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
+  const table = useRef(sr ? sr.table() : bench0 ? bench0 : L ? newLesson(L) : net ? laid(onScreen(net.now())) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
   useState(() => { const t = table.current; if (career && !sr && !saved0 && !t.rules.note) t.rules = { ...t.rules, note: career.stage.line }; }); // a stage's match opens on its rule line: Next goes past the map's panel that says it
   // The lesson's step, the passes in a row in the solo step, and the verdict on the last shot (a card over the table).
   const [stage, setStage] = useState<Stage>('watch'), [run, setRun] = useState(0), [said, setSaid] = useState<Said | null>(null);
@@ -194,14 +194,15 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // The table never changes during play: one picture, drawn again only when the window does.
   const felt = useMemo(() => { const rec = Skia.PictureRecorder(); drawTable(Skia, rec.beginRecording(), view, CLOTHS[cloth]); return rec.finishRecordingAsPicture(); }, [...where, cloth]);
 
-  const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
+  const score = useRef<[number, number]>(net ? [...onScreen(net.now()).score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
   const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
   const drops = useRef<Drop[]>([]), why = useRef<string[]>([]); // what the match's other pays saved (progress.ts featsDone, dayCase, dayWin), for the drops row with the award's; why = what they were for, in two or three words each
   const dayLine = useRef(''); // the first win of the day, and what the next one pays (income.ts dayNote): at the slab's foot, in the line's place that the Rival's and the rank's leave free, so no card is taller
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
-  const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
+  const [won0] = useState(() => (snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : net?.now().won ?? newLedger())); // net's: the app was killed in this match, and its ledger with it
+  const won = useRef(won0), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line (the web: the Android waitlist's) on a quick match's results, and the feedback page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
@@ -341,14 +342,15 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); moving.current = true; pace.current = null; // the frames made ahead are dropped: the next one starts the queue again
     scheduleOnUI(still, draw.current(), mark.current(), ...ringOf()); redraw(); wake.current();
   };
-  // A live match pays once, at its end, on the shots this screen noted and the result. No feats or streak online.
-  // shortcut: pay lives on this screen and trusts its own ruling: re-entry drops earlier shots, a match that ends while away pays nothing, a win the server later refuses stays paid; pay from the server's result if players notice.
+  // A live match pays once (awardLive's mark), at its end, on the shots noted and the result. No feats or streak online.
+  // shortcut: pay lives on this screen and trusts its own ruling: a win the server later refuses stays paid; a turn-by-turn game left and entered again drops the shots before, and pays nothing when it ended while away; pay from the server's result if players notice.
   const payLive = (s: State) => {
-    end.current = settle(won.current, { ...online(friend, net && foePts(net.now()), stakes), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
-    xp0.current = profile().xp; const g = awardLive(end.current.total); gained.current = g.saved ? g : null;
+    const e = settle(won.current, { ...online(friend, foePts(net!.now()), stakes), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] }), xp = profile().xp, g = awardLive(net!.code, e.total);
+    if (g) { end.current = e; xp0.current = xp; gained.current = g.saved ? g : null; } // none: paid before the app was killed
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
   apply.current = (s: State, lay?: Table) => {
+    if (!net && !wk) s = onlyEight(s);
     const t = table.current, k = atStrike.current; atStrike.current = null;
     if (boss && k && t.rec && takesBack(boss, wits.current, k.rules, s, k.safety)) { // Mara's take-back: the table as it was at her strike, and she thinks again blind
       t.B.splice(0, t.B.length, ...k.B); t.look.m = k.m; t.look.fx = [];
@@ -411,7 +413,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     if (net && stepping.current >= 0) { const k = stepping.current; stepping.current = -1; net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play
     shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball it may hit and the controls unlock
   };
-  const { follow, aimMoved } = useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake });
+  const { follow, aimMoved } = useLiveMatch({ net, live, seat, game, callAll, table, score, end, moving, lining, stepping, pre, shot, tip, shut, shotOf, apply, payLive, paint, redraw, wake });
   // The rail calls this on release: the strike. The cue goes back to level and centre ball after every shot.
   // shortcut: no follow-through of the stick; the cue is off the table from the frame of the strike.
   const fire = (power: number) => {

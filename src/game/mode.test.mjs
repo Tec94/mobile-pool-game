@@ -6,7 +6,8 @@ import { stage } from '../career/stages.ts';
 import { LESSONS } from '../learn/lessons.ts';
 import { SCENARIOS } from '../scenarios/scenarios.ts';
 import { DEFAULTS, RIVAL } from '../settings/settings.ts';
-import { modeOf, setupOf } from './mode.ts';
+import { canCall, judge, legalFirst, newGame, newRec, setCall } from '../rules/rules.ts';
+import { modeOf, onlyEight, setupOf } from './mode.ts';
 
 // Two players' settings that differ in everything a kind may read, so a fact read from the wrong place shows.
 const SET = { ...DEFAULTS, names: ['Ann', 'Bo'], game: 9, race: 5, callAll: false, bank: 2, aiGame: 8, aiRace: 3 };
@@ -71,6 +72,20 @@ test('a match restarted from its score breaks by its frames, unless its sheet sa
   assert.deepEqual([breaker({ ...at(1, 0), sheet: sheet(1) }), breaker({ ...at(1, 1), sheet: sheet(0) }), breaker({ ...at(1, 0), sheet: sheet('alternate') })], [1, 0, 0]);
 });
 
+// Every other ball went down on a foul, in a wrong pocket or with no bank, so no group was ever set.
+test('the 8 alone on an open table: either player may call it and win (WPA 4.4)', () => {
+  for (const bank of [0, 1, 2]) for (const turn of [0, 1]) for (const hand of [false, 'any']) for (const callAll of [false, true]) {
+    const open = { ...newGame(8, 0, callAll, bank, 5), phase: 'play', turn, hand, balls: [8], note: 'Foul: scratch.' }, s = onlyEight(open);
+    assert(!legalFirst(open, 8), 'rules.ts has every shot there as a foul');
+    assert(legalFirst(s, 8) && canCall(s) && s.lit.length === (bank ? 2 : 0), `bank ${bank}: the 8 is the ball to call`);
+    assert.deepEqual([s.turn, s.hand, s.note, s.choice], [turn, hand, open.note, null], 'the turn, the ball in hand and the ruling stay');
+    const shot = { ...newRec(), first: 8, railAfter: true }, pot = { ...shot, pots: [{ id: 8, pocket: 0 }], cush: s.lit.map(k => [0, k]) };
+    const won = judge(setCall(s, 0), pot); assert.deepEqual([won.phase, won.winner], ['over', turn], won.note);
+    const miss = judge(s, shot); assert(!miss.foul && miss.turn === 1 - turn && legalFirst(miss, 8), 'a miss passes the turn, and the other player is on the 8 too');
+  }
+  for (const more of [{ balls: [3, 8] }, { solids: 0 }, { phase: 'break' }, { game: 9 }]) { const s = { ...newGame(8, 0), phase: 'play', balls: [8], ...more }; assert.equal(onlyEight(s), s, 'any other state stays as it is'); }
+});
+
 // GameScreen.tsx and useGameLoop.ts are React Native, so their wiring is read, not run: a rule guards a fix only where the screen calls it with the right values.
 test('the table screen calls these rules where the fixes were made', () => {
   const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), screen = read('./GameScreen.tsx'), loop = read('./useGameLoop.ts');
@@ -83,8 +98,14 @@ test('the table screen calls these rules where the fixes were made', () => {
   once(screen, 'const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1)', "the Rival's rating is the one of the game played against the AI");
   once(screen, 'newTable({ ...newGame(game, fresh0, callAll, bankRule,', 'a match restarted from its score breaks as setupOf says (c0c214a)');
   once(screen, 'safe.current = { row: 0, rack: 0 }; newRack(won.current);', 'a run of pots ends with its rack (f03d971)');
+  once(screen, 'if (!net && !wk) s = onlyEight(s);', 'the server rules a live match and a weekly visit with rules.ts alone');
+  once(screen, 'rules: onlyEight(s.rules),', 'a cup or career match saved by 1.5.0 with the 8 alone is picked up on the 8');
   once(screen, 'closed.current = !isOn(wk.week, Date.now());', 'a visit after its week is not sent (4f527de)');
   once(screen, 'won: m.won, early: m.early,', 'only an early 8 is an early loss (eea7af3)');
+  once(screen, 'net ? laid(onScreen(net.now()))', 'a live match starts on the table under the step to play next, not on one with that step on it');
+  once(screen, 'net ? [...onScreen(net.now()).score]', 'and with its score');
+  once(screen, 'net?.now().won ?? newLedger()', 'a live match the app was killed in pays the shots before too');
+  once(screen, 'g = awardLive(net!.code, e.total);', 'a live match is paid by its code, so once');
   once(loop, 'noteShot(won.current, p, fouled(next),', 'the foul is the one of the ruling, read by fouled (bb38346)');
   // The pause card: each key says its own words, and asks again in the words of the same key.
   for (const [line, why] of [

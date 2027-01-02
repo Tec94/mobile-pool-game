@@ -77,6 +77,18 @@ import { SCENARIOS } from '../scenarios/data.ts';
   const back = readDaily(JSON.stringify({ firstDay: '2026-11-01', stars: { '2026-11-20': 1 }, chalk: { charges: 2, lastGrantDay: '2026-11-20', armed: false } }), today);
   assert.deepStrictEqual(back.stars, { '2026-11-20': 1 }, 'a later day is kept when the clock goes back');
   assert.strictEqual(readDaily('{"firstDay":"2026-11-20"}', today).firstDay, today, 'today is always playable');
+  // a launch on a phone whose clock fell back (1970 after a dead battery, a firmware date), then the right time again
+  const was = { firstDay: '2026-11-01', stars: { '2026-11-05': 7 }, chalk: { charges: 1, lastGrantDay: '2026-11-10', armed: false } };
+  for (const wrong of ['1970-01-01', '2026-03-05']) {
+    const there = grantChalk(readDaily(JSON.stringify(was), wrong), wrong); there.stars[wrong] = 1; // a clear made there
+    const home = readDaily(JSON.stringify(there), today);
+    assert.deepStrictEqual([home.firstDay, home.stars], ['2026-11-01', { '2026-11-05': 7, [wrong]: 1 }], `${wrong}: the first day and every star are kept`);
+  }
+  // a save whose first day such a clock wrote: the Daily screen draws a tile for each day from it
+  const hurt = { ...was, firstDay: '1970-01-01' };
+  assert.strictEqual(readDaily(JSON.stringify(hurt), today).firstDay, '2026-11-05', 'the days start at the first star again, not 20,000 days ago');
+  assert.strictEqual(readDaily('{"firstDay":"1970-01-01","stars":{"1970-01-01":1}}', today).firstDay, today, 'no star since: today');
+  assert.strictEqual(readDaily(null, '1970-01-01').firstDay, '1970-01-01', 'a first launch in 1970: its own today, until the clock is right');
   console.log('daily save: all checks passed');
 }
 { // clear pay
