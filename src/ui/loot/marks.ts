@@ -46,6 +46,13 @@ const chalk: Part[] = [
 // XP: two chevrons up. Gold like coins (gold = XP and coins only), told apart by shape.
 const chev = (y: number) => poly([7, 20 + y], [23, 6 + y], [39, 20 + y], [39, 28 + y], [23, 14 + y], [7, 28 + y]);
 const xp: Part[] = [[chev(0), GOLD[1], 0, D], [chev(13), GOLD[1], 0, D], [chev(0), GOLD[0]], [chev(13), GOLD[0]]];
+// A gift (src/ui/GiftCard.tsx): a cream box, its lid and a red ribbon tied in a bow.
+const BOX = rr(7, 22, 34, 21, 2), LID = rr(4, 14, 40, 10, 2), RIBBON = MODE.scenarios, DOWN = [0, 2.5] as const;
+export const GIFT: Part[] = [
+  [BOX, CREAM[1], 0, DOWN], [BOX, CREAM[0]], [rr(20.5, 22, 7, 21, 0), RIBBON[1], 0, DOWN], [rr(20.5, 22, 7, 21, 0), RIBBON[0]],
+  [LID, CREAM[1], 0, [0, 1.8]], [LID, CREAM[0]], [rr(20.5, 14, 7, 10, 0), RIBBON[0]],
+  ['M24 15C19 3 7 3 8 9.5C9 15 18 15 24 15z', RIBBON[0], 3.6], ['M24 15C29 3 41 3 40 9.5C39 15 30 15 24 15z', RIBBON[0], 3.6],
+];
 export const MARKS = { coin, diamond, chalk, xp };
 // A cue piece: a snapped length of butt, splintered end down-left, joint ring up-right. body = [face, lip].
 // A wild piece (any cue of a tier) takes the tier's colours and two more signs that are not colour: a chalk keyline

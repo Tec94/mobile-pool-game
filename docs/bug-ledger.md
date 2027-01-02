@@ -2,9 +2,9 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-263 fixes. 238 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+264 fixes. 239 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
-- **R** (57): the whole fix commit taken out.
+- **R** (58): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
 - **M** (166): the code has moved on, so the same rule was broken again by hand.
 
@@ -34,7 +34,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | "Tomorrow" on a cleared Daily Table names the pack of tomorrow's own pick | `daily/daily` | R 3d8c3ed |
 | **AI** | | |
 | It calls the pocket its ball drops in | `ai/turn` | M cde829c |
-| It pots a ball that hangs in the jaws, past the middle of the mouth | `ai/turn`, `ai/shot-ai` | M dfc433f |
+| It pots a ball that hangs in the jaws, past the middle of the mouth | `ai/turn`, `ai/shot-ai` | M dfc433f; R 889bd94 |
 | Its aim sends its ball no further off its line than the ghost aim, however close the cue ball lies | `ai/aim`, `ai/tricks` | M fede821 95f79e1 |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
 | It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 75d7641 |

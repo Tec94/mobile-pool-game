@@ -104,7 +104,8 @@ const Input = Animated.createAnimatedComponent(TextInput);
 // new text without a render; its width is fixed, so nothing beside it moves. Hidden from a screen reader (aria-hidden on
 // web): its row or chip carries the label. text takes the clock only: it also gives the first frame in render.
 export function Num({ t, text, style }: { t: SharedValue<number>; text: (t: number) => string; style: StyleProp<TextStyle> }) {
-  const props = useAnimatedProps(() => ({ text: text(t.get()) }) as object);
+  // defaultValue too: when a count ends, Reanimated renders its last props in React, where TextInput makes text from defaultValue: with the first one the total went back to 0.
+  const props = useAnimatedProps(() => { const s = text(t.get()); return { text: s, defaultValue: s } as object; });
   return <Input editable={false} focusable={false} pointerEvents="none" caretHidden maxFontSizeMultiplier={1} underlineColorAndroid="transparent" accessibilityElementsHidden
     importantForAccessibility="no" aria-hidden defaultValue={text(0)} animatedProps={props} style={[styles.num, style]} />;
 }

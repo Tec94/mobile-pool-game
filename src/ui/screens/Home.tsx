@@ -3,13 +3,14 @@
 // open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type HostInstance, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { cloud, counts, unlock } from '../../account/device';
+import { AppState, type HostInstance, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { broadcasts, cloud, counts, tabOld, unlock } from '../../account/device';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
+import { CLIP } from '../../clip';
 import { streak, weekday } from '../../daily/daily';
 import { LESSONS } from '../../learn/lessons';
-import { profile, stash } from '../../progress';
+import { claim, profile, profileDamaged, stash } from '../../progress';
 import { winToday } from '../../progress/income';
 import { levelOf } from '../../progress/profile';
 import { shown } from '../../progress/rival';
@@ -23,6 +24,7 @@ import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
 import { CountsCard } from '../CountsCard';
+import { GiftCard } from '../GiftCard';
 import { NewsCard, newsDue, newsShut } from '../NewsCard';
 import { Scroll, Shell, useFrame, useToast } from '../shell';
 import { Cover } from '../TabNav';
@@ -32,13 +34,32 @@ import { tap } from '../../sound/play';
 import { FRAME, FRAME_PAD, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
 import { PlayHero } from './PlayHero';
 
-type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void };
+type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void; stowChalk: () => void };
 
-export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
+export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage, stowChalk }: HomeProps) {
+  const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast, say] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
-  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); else if (counts.asks()) cover(<CountsCard done={() => cover(null)} />); }, []);
+  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); else if (counts.asks()) cover(<CountsCard done={() => cover(null)} />); else if (!CLIP) return gifts(); }, []);
+  const stow = useRef(stowChalk); stow.current = stowChalk; // a claim can come days after the mount: this render's daily save, never an old one
+  // A gift or news from Jack (broadcast.ts), one card a visit: as Home shows and as the app comes back to it. Not over a
+  // save that can't take it (damaged, waiting for the server's, or behind another tab's): it comes at a later look.
+  const gifts = () => {
+    let here = true, up = false;
+    const look = async () => {
+      const b = await broadcasts.next(() => stash().claimed);
+      if (!b || !here || up || profileDamaged() || stash().wait || tabOld()) return;
+      up = true;
+      cover(<GiftCard gift={b} done={() => {
+        const paid = claim(b), held = b.loot.some(d => d.kind === 'case');
+        cover(null); stow.current();
+        if (b.loot.length) say(!paid ? 'Could not save your gift. It will come back.' : held ? 'Claimed. Open your case in the Shop.' : 'Claimed.'); // drawn again with it: the coins in the strip
+      }} />);
+    };
+    look();
+    const sub = AppState.addEventListener('change', a => { if (a === 'active') look(); });
+    return () => { here = false; sub.remove(); };
+  };
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;

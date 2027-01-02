@@ -76,5 +76,5 @@ def test_tip_without_end_card_passes(tmp_path):
 
 def test_tip_with_close_card_passes(tmp_path):
     d = str(tmp_path); sp = make_tip(d); p = os.path.join(sp, 'reel.json'); spec = json.load(open(p))
-    spec.update(end=None, close={'lines': ['Free on iPhone.', 'Link in bio.'], 'dur': 1.5}); json.dump(spec, open(p, 'w'))
+    spec.update(end=None, close={'lines': ['Play it on iPhone.', 'Link in bio.'], 'dur': 1.5}); json.dump(spec, open(p, 'w'))
     assert not render_qa(sp, os.path.join(d, 'work'), os.path.join(d, 'out'))

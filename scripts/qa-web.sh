@@ -33,6 +33,7 @@ export class File {
   textSync() { const t = localStorage.getItem(k(this.name)); if (t == null) throw new Error('no file ' + this.name); return t; }
   writeSync(s) { localStorage.setItem(k(this.name), s); }
   moveSync(to) { localStorage.setItem(k(to.name), this.textSync()); localStorage.removeItem(k(this.name)); }
+  delete() { localStorage.removeItem(k(this.name)); }
 }
 EOF
 cat > metro.config.js <<'EOF'
