@@ -112,3 +112,6 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 `rack` copies only the two cards (y 12 to 143), since the next cue sticks out above and below them. In 9-ball the ball row lies at y 165 to 219: `rack=('@pot9~+0.2', 165, 219)`.
 
 - A caption that claims a contact (a rail, ball first, over) stands on a freeze of that contact with a mark at the spot, never on other film. A quiz survives the stop shot: speed and spin are fixed in the words, or the wrong option fails at any speed. Frame 0 carries the whole question: every label there, the aim line on a ball.
+
+- A quiz with no real dilemma scores low: both options must look possible from frame 0, and the wrong one fails at any sensible stroke (or the stroke is in the claim). The cue ball's route stays 2+ balls clear of every pocket it does not threaten. Vary the order: viewers learn that the first try always fails.
+- "Bank", "rail first", "straight in": the picture shows that exact contact, marked. Two takes that differ only in the contact need both freezes side by side.
