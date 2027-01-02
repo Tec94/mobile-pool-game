@@ -127,3 +127,6 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - No caption over a live app panel whose numbers still tick. A counter moves on the line that earns it, never before.
 - Counts ("200 breaks") say that they are played in the game, and at what power; compare the two results side by side.
 - Every cut-in clip matches the story state: same header, same number of balls as the clips around it.
+- After the numbers, one caption says why. The same error is shown on both options.
+- Every caption and card stays on the cloth: none on a rail, none clipped, no word alone on a line.
+- Two shots cut together while a ball still rolls: only if the camera moves too.
