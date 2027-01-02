@@ -9,7 +9,8 @@ import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
 import { streak, weekday } from '../../daily/daily';
 import { LESSONS } from '../../learn/lessons';
-import { profile } from '../../progress';
+import { profile, stash } from '../../progress';
+import { winToday } from '../../progress/income';
 import { levelOf } from '../../progress/profile';
 import { shown } from '../../progress/rival';
 import { SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
@@ -32,7 +33,6 @@ import { FRAME, FRAME_PAD, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_
 import { PlayHero } from './PlayHero';
 
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void };
-export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
   const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
@@ -62,12 +62,14 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
   const pass = unlock.pass(), tag = pass?.on ? passTag(quickW, quickH, pass.days) : null;
+  // Until the day's first win is paid, it is on the card, in the facts' place, or under them, short, where it stands beside the Change key. Not on a narrow card with a week pass's tag: no room for both.
+  const win = winToday(stash(), today);
   // Quick match: the whole slab plays it, but for one key with a lip of its own, Change, which opens its setup.
   const quick = (
     <View style={{ width: land ? undefined : quickW, flex: land ? 1 : undefined, minHeight: 0 }}>
-      <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={{ flex: 1 }} face={styles.quick}>
+      <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}${win ? `. ${win.join(' ')}` : ''}`} style={{ flex: 1 }} face={styles.quick}>
         <View style={styles.quickHead}>{wide && <Glyph id="play" size={16} color={C.chalk} />}<Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt></View>
-        {!!lines && !tag?.over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !tag ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
+        {(!!lines || !!win) && !tag?.over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{win ? (tag ? win.join(' ') : lines === 2 ? `${set.aiGame}-ball · vs ${opp}\n${quickW >= 224 || quickH >= 112 ? win.join(' ') : win.join(' ').replace(' today', '')}` : win.join('\n')) : lines === 2 && !tag ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
       {/* Change and the week pass's tag take their touch from padding, not a hitSlop, which the web does not take: a miss here starts a match */}
@@ -108,8 +110,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // locked, the trophy is silver: the dark one of no medal does not show on a dimmed face
   const three = [
     small('tour', MODE.tour, !full ? 'Tournament' : `Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`, 'Tournament', () => <Trophy medal={full ? me.trophies[top] : 2} size={26} />, wordW(0)),
-    small('calendar', MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`, 'Daily Table', () =>
-      <View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>, wordW(1)),
+    small('calendar', MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, ${run}-day run` : ''}`, 'Daily Table', ink =>
+      <View style={styles.vs}><View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>{run > 0 && <Txt maxFontSizeMultiplier={1} style={[styles.runText, { color: ink }]}>{`${run}d\nrun`}</Txt>}</View>, wordW(1)),
     small('scenarios', MODE.scenarios, `Scenarios, ${total} of ${all} stars`, 'Scenarios', () =>
       <View style={styles.count}><Star size={11} /><Txt style={styles.countText}>{total}</Txt></View>, wordW(2)),
   ];
@@ -196,6 +198,7 @@ const styles = StyleSheet.create({
   smallText: { fontFamily: FONT.bold, textAlign: 'center' },
   date: { width: 24, height: 24, borderRadius: 3, backgroundColor: CREAM[0], alignItems: 'center', justifyContent: 'center' },
   dateText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, color: C.ink, ...TYPE.num },
+  runText: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 11, ...TYPE.num }, // two lines: the smallest tile holds no "12-day run" beside the date
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   countText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },

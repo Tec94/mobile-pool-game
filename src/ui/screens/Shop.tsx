@@ -12,7 +12,7 @@ import { dayKey } from '../../daily/daily';
 import { buyCase, newCues, openCase, profile, stash } from '../../progress';
 import { playerBand } from '../../progress/cases';
 import { CASES } from '../../progress/economy';
-import type { CaseId, Drop, Rarity } from '../../progress/loot';
+import { type CaseId, type Drop, FREE_CASE, type Rarity } from '../../progress/loot';
 import { levelOf } from '../../progress/profile';
 import { bar, type Card, daily, nextBand, offer, pct, pityLeft, sheet, sheetText, span, untilTomorrow } from '../../progress/shop';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
@@ -22,11 +22,11 @@ import { CASE } from '../loot/marks';
 import type { Props } from '../Menus';
 import { FADE, POP } from '../motion';
 import { Scroll, Shell, useBox, useFrame, usePanel } from '../shell';
-import { BallArt, Chip, feel, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
+import { BallArt, Chip, feel, FitTxt, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
 import { Cover } from '../TabNav';
 
 const CARDS: Card[] = ['daily', 'soft', 'hard', 'tour'];
-const nameOf = (c: Card) => (c === 'daily' ? 'Daily Case' : CASES[c].name);
+const nameOf = (c: Card) => (c === 'daily' ? FREE_CASE : CASES[c].name);
 const ART = CASE.shut[1] / CASE.w; // a shut case's height over its width
 const start = (band: number) => CASES.bands[band - 1].levels[0];
 const art = (size: number) => Math.max(24, Math.floor(size / 8) * 8); // a case picture's width, in steps: every size is an image kept for good (icons.tsx)
@@ -38,12 +38,12 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   const [now, setNow] = useState(() => new Date()), today = dayKey(now);
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []); // the Daily Case's countdown, and the day it runs to
   const p = profile(), s = stash(), you = playerBand(p), level = levelOf(p.xp).level, day = daily(s, today);
-  const [card, setCard] = useState<Card>(() => (day === 'ready' ? 'daily' : 'soft')), [odds, setOdds] = useState(false), [failed, setFailed] = useState(false);
+  const [card, setCard] = useState<Card>(() => (day === 'ready' || p.coins < CASES.soft.price.coins! ? 'daily' : 'soft')), [odds, setOdds] = useState(false), [failed, setFailed] = useState(false);
   const priceOf = (c: Card) => { const pr = CASES[c === 'daily' ? 'soft' : c].price; return pr.coins !== undefined ? { n: pr.coins, unit: 'coins' as const, have: p.coins } : { n: pr.diamonds!, unit: 'diamonds' as const, have: s.diamonds }; };
   const left = untilTomorrow(now), [dayChip, daySaid] = day === 'ready' ? ['Free', 'free'] : day === 'play' ? ['1 match', 'a finished match gives it'] : [left, `the next one in ${left}`]; // the Daily card's chip, and as said
   // The one key: what it does, or why it cannot be pressed (shop.ts offer).
   const k = offer(p, s, card, today), price = priceOf(card);
-  const why = k.why === null ? null : k.why === 'wait' ? SYNC : k.why === 'play' ? 'Finish a match against the AI to get it' : k.why === 'taken' ? `Next Daily Case in ${left}`
+  const why = k.why === null ? null : k.why === 'wait' ? SYNC : k.why === 'play' ? 'A match against the AI gives it' : k.why === 'taken' ? `Next Daily Case in ${left}`
     : k.why === 'cap' ? `${CASES.soft.perDay} bought today. More tomorrow.` : `${num(price.n - price.have)} ${price.n - price.have === 1 ? price.unit.slice(0, -1) : price.unit} short`;
   const shown = useRef(false); // a reveal is up: a second press before it is drawn must not open a case nobody sees
   const open = () => {
@@ -60,7 +60,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
     stowChalk();
     const drops = newCues(r.drops), got = (kind: Drop['kind']) => drops.reduce((n, d) => n + (d.kind === kind ? d.n : 0), 0);
     // The wallet as it was before these drops: the reveal's claim counts them in.
-    cover(<ChestOpen case={live.id} drops={drops} wallet={{ coins: profile().coins - got('coins'), diamonds: stash().diamonds - got('diamonds') }} onDone={() => { shown.current = false; cover(null); redraw(); }} />);
+    cover(<ChestOpen case={live.id} name={nameOf(card)} drops={drops} wallet={{ coins: profile().coins - got('coins'), diamonds: stash().diamonds - got('diamonds') }} onDone={() => { shown.current = false; cover(null); redraw(); }} />);
     redraw();
   };
   const pick = (c: Card) => { if (c === card) return; feel(Haptics.selectionAsync); setCard(c); setFailed(false); };
@@ -76,8 +76,8 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
         <Fit>{(w, h) => { const size = art(Math.min(h, w / ART, 150) * 0.9); return <View style={{ width: size * ART, height: size, alignItems: 'center', justifyContent: 'center' }}><View style={{ transform: [{ rotate: '-90deg' }] }}><CaseArt id={id} size={size} /></View></View>; }}</Fit>
         <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.cardName}>{nameOf(c).replace(' ', '\n')}</Txt>
         {/* a line every card keeps, so the names stand level: the Tour Case's pity count */}
-        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.pity}>{c === 'tour' ? `Legendary in ${pityLeft(s)}` : ''}</Txt>
-        <View style={styles.chip}>{c === 'daily' ? <Txt style={styles.chipText}>{dayChip}</Txt> : <><Mark id={pr.unit === 'coins' ? 'coin' : 'diamond'} size={14} /><Txt style={styles.chipText}>{num(pr.n)}</Txt></>}</View>
+        <FitTxt style={styles.pity}>{c === 'tour' ? `Legendary in ${pityLeft(s)}` : ''}</FitTxt>
+        <View style={styles.chip}>{c === 'daily' ? <FitTxt style={styles.chipText}>{dayChip}</FitTxt> : <><Mark id={pr.unit === 'coins' ? 'coin' : 'diamond'} size={14} /><Txt style={styles.chipText}>{num(pr.n)}</Txt></>}</View>
         {badge && <View style={styles.badge}><Txt style={styles.badgeText}>{`×${n}`}</Txt></View>}
       </Slab>
     );
@@ -95,7 +95,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1, minHeight: 0 }} face={styles.panel} aria-hidden={odds}>
       <View style={styles.head}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{name}</Txt>
+        <FitTxt accessibilityRole="header" style={styles.title}>{name}</FitTxt>
         <View style={styles.tag}><Txt style={styles.tagText}>{`${rows.drops} drops`}</Txt></View>
       </View>
       {/* the alert lies over the picture's foot, so the keys stay where they are under a finger
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   cardName: { fontFamily: FONT.display, fontSize: 17, lineHeight: 19, color: C.chalk, textAlign: 'center' },
   pity: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, height: 13, color: C.chalk, opacity: 0.8, marginTop: -4, marginHorizontal: -3 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#0006', borderRadius: 3, paddingHorizontal: 8, height: 28, maxWidth: '100%' },
-  chipText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
+  chipText: { flexShrink: 1, fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
   badge: { position: 'absolute', top: 6, right: 6, backgroundColor: CREAM[0], borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1 },
   badgeText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.ink },
   fit: { flex: 1, minHeight: 0, minWidth: 0, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },

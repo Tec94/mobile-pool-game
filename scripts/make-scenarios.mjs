@@ -101,7 +101,7 @@ function trick(jump) {
 
 const SAY = {
   pots: ['Pot the 1 in the marked pocket.', L('aim')], cut: ['Cut the 1 into the marked pocket.', L('aim')], bank: ['Bank the 1 off a lit cushion into the marked pocket.', L('bank')],
-  position: ['Pot the 1 and stop the cue ball in the ring.', L('position')], nine: ['Hit the 1 first and send it into the 9. Pot the 9.', L('combo')],
+  position: ['Pot the 1 and stop the cue ball in the ring.', L('position')], nine: ['Hit the 1 first and send it into the 9. Pot the 9.', { how: L('combo').how.replace('the 2', 'the 9') }],
   combo: ['Hit the 1 into the 2 and pot the 2.', L('combo')], kick: ['The 2 is in the way. Go off a cushion and pot the 1.', L('kick')],
   safety: ['Hit the 1, pot nothing, and hide the cue ball in the ring behind the 2.', L('safety')],
   jump: ['Jump the cue ball over the 2 and hit the 1 first.', L('jump')], masse: ['Curve the cue ball around the 2 to hit the 1 first.', L('masse')],
@@ -156,7 +156,7 @@ PACKS.forEach(([name], pack) => {
     const c = make(kind);
     if (!c) continue;
     const k = kind === 'trick' ? (c.ref.tip.elev === 40 ? 'jump' : 'masse') : kind, [say, from] = SAY[k];
-    let s = { id: '', title: '', say, how: from.how, ...(from.short && { short: from.short, long: from.long }), ...c };
+    let s = { id: '', title: '', say, how: from.how, ...c };
     let w = window(s, c.ref.ang);
     if (!w || w.tol < 0.0002) continue;
     if (kind === 'position') { // the ring is where the reference shot leaves the cue ball
@@ -177,7 +177,7 @@ PACKS.forEach(([name], pack) => {
   console.log(name, got.length, 'candidates, tol', got[0].tol, 'to', got.at(-1).tol);
 });
 
-const lines = out.map(({ id, title, say, how, short, long, cue, balls, goal, ref, pack, tol, type }) => '  ' + JSON.stringify({ id, title, pack, type, tol, say, how, short, long, cue, balls, goal, ref }));
+const lines = out.map(({ id, title, say, how, cue, balls, goal, ref, pack, tol, type }) => '  ' + JSON.stringify({ id, title, pack, type, tol, say, how, cue, balls, goal, ref }));
 writeFileSync(new URL('../src/scenarios/data.ts', import.meta.url), `// Made by scripts/make-scenarios.mjs: do not edit by hand. Each reference shot clears its table on the engine (scenarios.test.mjs).
 import type { Scenario } from './scenarios.ts';
 

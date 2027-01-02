@@ -93,9 +93,10 @@ test('a page view is stored for HTML GETs of / and /play/ with the referrer host
   const env = fresh();
   await get(env, '/?ref=bio', { referer: 'https://l.instagram.com/?u=x', 'user-agent': 'Mozilla/5.0 (iPhone) Instagram 300.0' });
   await get(env, '/play/?utm_source=r-spin', { 'user-agent': 'Googlebot/2.1' });
+  await get(env, '/shot/bank', { 'user-agent': 'WhatsApp/2.22.19.78 I' });
   await get(env, '/style.css');
   await worker.fetch(new Request('https://runout.win/', { method: 'HEAD' }), env);
-  assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref, r.bot]), [['page_view', '/', 'l.instagram.com inapp', 'bio', 0], ['page_view', '/play/', null, 'r-spin', 1]]);
+  assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref, r.bot]), [['page_view', '/', 'l.instagram.com inapp', 'bio', 0], ['page_view', '/play/', null, 'r-spin', 1], ['page_view', '/shot/bank', null, null, 1]]);
 });
 test('/get sends an iPhone or iPad to the App Store with the Ref as campaign, anyone else to /play/ with the Ref, and counts the tap', async () => {
   const env = fresh();

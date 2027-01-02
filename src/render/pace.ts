@@ -17,6 +17,9 @@ export function nextFrame(p: Pace, now: number): number {
   p.next += p.frame; p.owed += p.frame;
   const ms = Math.floor(p.owed); p.owed -= ms; return ms;
 }
+// JS thread. The ms from now until the frame just made (ms of play) comes on screen, for what sounds or buzzes with it:
+// the first frame shows at once and AHEAD of play waits behind it, so each one shows AHEAD after its place on p's clock.
+export const leadOf = (p: Pace, ms: number, now: number) => p.next - ms - now + AHEAD;
 // JS thread. cost = the ms it took to make one frame. A phone that cannot make frames at the display's rate would
 // show play in slow motion, so after 12 slow frames in a row the rate is halved (120 to 60 to 30 frames a second).
 export function spent(p: Pace, cost: number) {

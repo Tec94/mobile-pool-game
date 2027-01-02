@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type HostInstance, Pressable, StyleSheet, View } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
 import { cueStash, keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
 import { CUE_IDS, cueCard, CUES, type CueId, type CueInfo, FAMILIES, levelText, specs, type Stat, STATS } from '../../progress/cues';
@@ -12,9 +12,10 @@ import { CueArt } from '../CuePicture';
 import type { Props } from '../Menus';
 import { Piece } from '../loot/icons';
 import { RaritySlot, slotArt } from '../loot/RaritySlot';
-import { type Action, Panel, PIC, Shell, Split, useFrame, usePanel } from '../shell';
+import { type Action, Panel, PIC, Shell, Split, useCut, useFrame, usePanel } from '../shell';
 import { Blocks, feel, Hatch, Txt, TYPE } from '../slab';
 import { room } from '../stage';
+import { Recheck } from '../TabNav';
 
 const SLOT = 78, ART_H = 48; // SLOT = a rarity slot's least width, for its name and foot; ART_H = the panel's picture, tall enough for what hangs off a cue
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -32,6 +33,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => CUE_IDS.indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const [said] = useState(() => stash().notice); // the move's notice (a stat came out lower), said on this visit only
   useEffect(() => { if (said) noticeSeen(); }, [said]);
+  const recheck = useContext(Recheck);
+  useEffect(recheck, [p, s, recheck]); // the tab's Up mark
   const { land, side, width, height, pad, fs } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const cols = Math.max(1, Math.floor(left / (SLOT + 8))), cw = Math.floor((left - 8 - 8 * (cols - 1)) / cols); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
@@ -55,10 +58,11 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
     : c.price !== undefined ? { label: p.coins < c.price ? `${n(c.price)} · ${n(c.price - p.coins)} short` : `Buy ${n(c.price)}`, name: p.coins < c.price ? `${c.name} costs ${c.price} coins, ${c.price - p.coins} more than you have` : `Buy ${c.name} for ${c.price} coins`, off: p.coins < c.price, slim: p.coins < c.price, quiet: true,
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
     : off('Unlock');
+  const none = !s.wild.some(Boolean) && !Object.values(s.pieces).some(Boolean);
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id, true), R = c.rarity;
   // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 10 pt paddingTop stays over the row opened to, as over the first.
   const roomy = panel - 24 >= 300 * fs; // a panel under 300 pt inside (667x375, 568x320): a shorter label and bare counts, or the wild pieces run past its edge
-  const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
+  const barW = Math.max(60, Math.min(170, panel - 24 - 44 * fs - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
   // The play meter: the cue XP toward its next piece (levels.ts playPieces). The next level's gain, worded from its step.
   const per = MIGRATION.xpPerPiece[R], xp = s.meter[id] ?? 0, step = owned && !k.top ? CUE_LEVELS[id].levels[lv - 1] : undefined;
   const gain = !step ? '' : step.type === 'stat' ? `${cap(step.stat)} +${step.value}` : step.type === 'trick' ? levelText(id, step.text) : `+${step.value}% ${step.type === 'xp' ? 'XP' : 'coins'}`;
@@ -70,10 +74,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const synced = s.wait && (owned || !k.short.pieces); // the sync line; the off Level up or Unlock key says it too under level 10
   const gives = [!land && room(height, pad.top, pad.bottom) >= PIC && 'pic', miles.length > 0 && 'miles', 'tight', owned && !k.top && 'meter', !land && 'tall',
     synced && !k.top && 'sync', 'head2', said && 'notice'].filter(Boolean);
-  // Measured before paint and climbed from none for each cue, face, size and state, so the first frame is the last.
-  const sig = [id, owned, use, adv, width, height, fs, pad.top, pad.bottom, unsaved, lv, s.wait, rest].join(' '), [fit, setFit] = useState({ sig, cut: 0 }), cut = fit.sig === sig ? fit.cut : 0;
-  const mid = useRef<HostInstance>(null), text = useRef<HostInstance>(null), hi = (r: typeof mid) => r.current?.getBoundingClientRect().height ?? 0;
-  useLayoutEffect(() => { const more = cut < gives.length && hi(text) > hi(mid) + 1; if (more || fit.sig !== sig) setFit({ sig, cut: cut + (more ? 1 : 0) }); });
+  // Climbed from none for each cue, face, size and state.
+  const { cut, room: mid, text } = useCut([id, owned, use, adv, width, height, fs, pad.top, pad.bottom, unsaved, lv, s.wait, rest].join(' '), gives.length);
   const gone = (g: string) => { const i = gives.indexOf(g); return i >= 0 && i < cut; }, on = (g: string) => gives.includes(g) && !gone(g), tight = gone('tight');
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>{/* a tab (TabNav.tsx): the strip every tab has */}
@@ -92,10 +94,11 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             <Txt style={[TYPE.small, styles.family, { flexShrink: 0 }]}>{RARITY[R].name}</Txt>
             <Txt numberOfLines={1} style={[TYPE.small, styles.family, { marginLeft: -3 }]}>{`· ${family}`}</Txt>
             <View style={{ flex: 1 }} />
-            <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
+            {/* no piece yet: where they come from, in the room of four zeros */}
+            {none ? <Txt style={[TYPE.small, styles.bold]}>{roomy ? 'Play and cases give pieces' : 'Play gives pieces'}</Txt> : <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
               <Txt style={[TYPE.small, { opacity: 0.6 }]}>{roomy ? 'Wild pieces' : 'Wild'}</Txt>
               {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{roomy ? `×${n(w)}` : n(w)}</Txt></View>)}
-            </View>
+            </View>}
           </View>}
         </View>} cta={cta} midRef={mid}
           picture={!on('pic') ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={ART_H} whole />}
@@ -142,10 +145,10 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
 
 // A stat: its name, its blocks (the points of its levels in chalk) and its value.
 function StatRow({ s, value, tuned, barW, tight }: { s: Stat; value: number; tuned: number; barW: number; tight: boolean }) {
-  const name = cap(s);
+  const name = cap(s), { fs } = useFrame();
   return (
     <View style={[styles.stat, tight && { minHeight: 17 }]} accessible accessibilityLabel={`${name} ${value} of 10${tuned ? `, ${tuned} from levels` : ''}`}>
-      <Txt style={[TYPE.body, styles.statName]}>{name}</Txt>
+      <Txt style={[TYPE.body, styles.statName, { width: 44 * fs }]}>{name}</Txt>
       <Blocks value={value} tuned={tuned} width={barW} />
       <Txt style={[TYPE.body, TYPE.num, styles.bold, { width: 23, textAlign: 'right' }]}>{value}</Txt>
     </View>
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
   advOn: { backgroundColor: C.chalk, borderColor: C.chalk },
   advText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, color: C.chalk },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
-  statName: { width: 44, opacity: 0.8 },
+  statName: { opacity: 0.8 },
   facts: { flexDirection: 'row', gap: 8 },
   big: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, fontVariant: ['tabular-nums'] },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8 },

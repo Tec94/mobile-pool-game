@@ -12,8 +12,13 @@ const params = sql => {
 export const d1 = () => {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const ready = new Map(); // each text is prepared once: to prepare took most of the time of a query
   const stmt = (sql, args = []) => {
-    const q = () => { const n = params(sql); if (args.length !== n) throw Error(`D1_ERROR: Wrong number of parameter bindings for SQL query. (${args.length} for ${n}: ${sql})`); return db.prepare(sql); };
+    const q = () => {
+      const { n, p } = ready.get(sql) ?? ready.set(sql, { n: params(sql), p: db.prepare(sql) }).get(sql);
+      if (args.length !== n) throw Error(`D1_ERROR: Wrong number of parameter bindings for SQL query. (${args.length} for ${n}: ${sql})`);
+      return p;
+    };
     return {
       bind: (...a) => stmt(sql, a),
       // A batch's statement: the rows of a SELECT or a RETURNING as results, as D1's batch gives them (changes 0 then).

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --format=esm --minify --target=es2020 --outfile=public/app.js && node ../scripts/demo-web.mjs",
+    "build": "esbuild src/app.js src/shot.js --bundle --format=esm --minify --target=es2020 --outdir=public && node ../scripts/demo-web.mjs",
     "dev": "wrangler dev",
     "predeploy": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs tables",
     "deploy": "wrangler deploy",
