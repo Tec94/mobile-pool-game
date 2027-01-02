@@ -146,3 +146,18 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - A legal kick or safety shows the rail contact after the hit: league players look for it. To check: the take's `ev` list has `bb`, `rail` and the app's `rules` note.
 - A story pays off on a mistake or a dilemma, not on a make. Trash talk first, the rule after the first shot.
 - After a foul the end card has XP and pay rows: `only=(540, -8172, 9000)` hides all below the yellow card. In 9-ball the table sits lower: give pocket rings as table points, not `P0` to `P5`.
+
+Reviews 61 to 72:
+- Open on the mistake already moving: something is hit by 0.3 to 1.0 s ("Took *the easy 1.*"), then the consequence, `<<`, then the question. A still table with a question lost to it every time, except the swinging aim line of the choice quizzes.
+- A wrong option fails for the stated reason, with drawn proof (blocked lines to each pocket). A miss, or bad luck with the cue ball, proves nothing. It is the shot a league player would really take, and it ends in a place the player feels.
+- App markers are facts: a pocket ring, the lit name tab, the dialog and the row of balls never say something else than the caption, and never say it earlier. No ring on a pocket before it is called.
+- Print the power and the spin from frame 0 in a quiz, the same for each option. Every option gets a stated result.
+- A count ends on the number a player would count ("7", then the 8). Every number has a drawn line the eye can measure: inches, never degrees.
+- One word, one meaning in a reel ("off", "wide", "on the 8"). "Miss" needs its object: a miss by a foot can be read as a foul.
+- No "Game." while a ball rolls. Result cards 1.5 s, 3 s at most. End on the answer to the first question; no second act after it.
+- League facts are checked at the source: a scratch on the break is ball in hand, never a new rack. A skill level goes up over several matches, not after one win.
+- A comparison must hold for an error to either side: run both before filming.
+- The opponent's wrong claim stands in quotes. Nobody makes a blunder that the script needs.
+- Something that happens off the table (a phone, a new tip) needs a picture in the first second, or the story is dropped.
+- Hooks: two lines at most, clear of the cue and the object ball. The last words name a friend to send it to ("Who passes these up?").
+- The end position is judged in the comments: the winning shot leaves the cue ball where a league player would accept it.
