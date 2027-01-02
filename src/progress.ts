@@ -5,6 +5,7 @@ import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, p
 import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
+import { type Broadcast, isClaimed, withClaim } from './account/broadcast';
 import { type Career, levelPay, type Stash } from './progress/stash';
 import { idOf, payable, satOut, tried } from './career/progress';
 import { payOnce } from './saves';
@@ -206,6 +207,8 @@ export function give(drops: Drop[], then = (s: Stash) => s, also = (p: Profile) 
   const g = grant(also(profile()), seeded(then(stash())), drops);
   return keepBoth(g, true) ? g.paid : null;
 }
+// A gift from Jack (src/account/broadcast.ts) paid with its claim mark, so once: [] = claimed before (a second tap), null = not saved.
+export const claim = (b: Broadcast) => (isClaimed(stash().claimed, b.id) ? [] : give(b.loot, s => ({ ...s, claimed: withClaim(s.claimed, b.id) })));
 // The first held case of a kind, opened (cases.ts open): its contents and opened + 1 in one stash save, so the same case
 // shows again until that save, never after. drops = its contents as paid (give). null = none held, or not saved: nothing to show.
 // Its first caller is the Shop (#313).

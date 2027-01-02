@@ -14,6 +14,7 @@ import { type Info, type Sdk, unlocker, WEEK } from './unlock';
 import { screens } from './screens';
 import { type Screens, walls } from './walls';
 import { card, deviceOf, funnel, logged, toApp } from './funnel';
+import { inbox } from './broadcast';
 import { counter, LIVE } from './counts';
 import { dayKey } from '../daily/daily';
 
@@ -32,6 +33,12 @@ export const counts = counter({ on: LIVE && Platform.OS === 'ios' && !CLIP && !_
   post: body => fetch(`${BASE}/api/e`, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', body }).then(r => r.ok, () => false) }); // omit: a cookie would be an id
 toApp(counts.step);
 AppState.addEventListener('change', a => { if (a === 'active') counts.step('load'); });
+
+// The gifts and news on now (broadcast.ts), for Home. A hung call ends, so the next look asks again.
+export const broadcasts = inbox(async () => {
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(), 15000);
+  try { const r = await fetch(`${BASE}/api/broadcasts`, { credentials: 'omit', signal: stop.signal }); if (!r.ok) throw Error(`${r.status}`); return await r.json(); } finally { clearTimeout(late); }
+});
 
 // A menu or a table is on screen (App.tsx). On the web a stale tab reloads on a menu while visible (src/account/tab.ts).
 const tab = staleTab(() => location.reload(), () => document.visibilityState === 'visible');
