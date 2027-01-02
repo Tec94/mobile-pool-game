@@ -130,3 +130,7 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - After the numbers, one caption says why. The same error is shown on both options.
 - Every caption and card stays on the cloth: none on a rail, none clipped, no word alone on a line.
 - Two shots cut together while a ball still rolls: only if the camera moves too.
+- Losers first, the winner last; the reel ends on the drop. Show the cue ball stop on every 8 shot: viewers look for the scratch.
+- A bank or kick has its path drawn before the hit. A counter stays at one place on the screen.
+- A claimed distance or order of contact is marked at the gap itself, on a freeze of the first touch.
+- Picture and sound never go quiet together for more than a second.
