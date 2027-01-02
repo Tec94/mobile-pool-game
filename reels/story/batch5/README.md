@@ -140,3 +140,9 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 - League words: "tied up", not "stuck"; "center", not "stop", for a tip.
 - After the last ship run `python -m reels.story.batch5.ship sums`: the shared drive adds a provenance record (C2PA, "Claude provided this file") to every video and cover, so the copy there has another md5 than the work file; picture and sound are the same.
 - `dashes` takes an optional 5th item, a width in screen px: the line is then thin and solid (ticks across a small gap).
+- The words at 0 s describe the ball that moves at 0 s. The fact that the hook names (frozen, hanging, blocked) is seen at ball size in the first second: open zoomed, then pull back.
+- Never "49 in." for a count when the reel also shows inches: "Drops 49 of 200", and say whose tries they are. Pay the hook in the hook's own unit.
+- The last caption answers the hook's question in the hook's own words. Exceptions ("APA: no push outs") go in the middle. No still result card over 1.5 s.
+- A legal kick or safety shows the rail contact after the hit: league players look for it. To check: the take's `ev` list has `bb`, `rail` and the app's `rules` note.
+- A story pays off on a mistake or a dilemma, not on a make. Trash talk first, the rule after the first shot.
+- After a foul the end card has XP and pay rows: `only=(540, -8172, 9000)` hides all below the yellow card. In 9-ball the table sits lower: give pocket rings as table points, not `P0` to `P5`.
