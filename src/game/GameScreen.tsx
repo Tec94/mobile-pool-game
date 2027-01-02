@@ -392,8 +392,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
-      // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt)
-      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && (WEB ? asksAndroid(xp0.current, gained.current?.profile.xp ?? 0) : nudgeNow());
+      // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt high, or under 610 with the keys on two rows)
+      nudge.current = vs && !tour && !unrated && !CLIP && !(height < (width < 348 ? 610 : 360) && drops.current.length > 0) && (WEB ? asksAndroid(xp0.current, gained.current?.profile.xp ?? 0) : nudgeNow());
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; newRack(won.current); clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
