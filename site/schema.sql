@@ -226,6 +226,15 @@ CREATE TABLE IF NOT EXISTS gifts (hash TEXT PRIMARY KEY, id TEXT, used_at TEXT) 
 CREATE TABLE IF NOT EXISTS feedback (ts TEXT NOT NULL, mood INTEGER, note TEXT, at TEXT, mode TEXT, v TEXT, os TEXT, level INTEGER, country TEXT);
 -- feedback is on the live DB since 2026-12-17 (Jack's OK); npm run deploy's predeploy checks it is there.
 
+-- Gifts and news to every player (2027-01-02, src/account/broadcast.ts, worker.js broadcasts). id = its slug, kept in the
+-- saves of the players who claimed it, so one never used again; title, text = plain words; loot = JSON, its rewards (at
+-- most 3, [] for news); starts, ends = ms since 1970. Rows are written only by the SQL of site/scripts/broadcast.mjs, each
+-- with Jack's OK: no endpoint writes here. Ended early = ends set to that moment. The CHECK: one row the worker can't
+-- parse would hide them all.
+CREATE TABLE IF NOT EXISTS broadcasts (id TEXT PRIMARY KEY, title TEXT NOT NULL, text TEXT NOT NULL, loot TEXT NOT NULL CHECK (json_valid(loot)), starts INTEGER NOT NULL, ends INTEGER NOT NULL) WITHOUT ROWID;
+-- broadcasts is not on the live DB yet: run this file as above (needs Jack's OK) before deploying the worker that reads
+-- it; npm run deploy's predeploy refuses until it is there.
+
 -- The Workshop's Shelf (docs/workshop-release-2.md, worker.js shelf). tables: one row a posted table. id = 12 chars, the
 -- alphabet of the player ids: the id in a link (runout.win/t/<id>). pid = the maker's public id. code = the table code with
 -- its proof (src/workshop/format.ts); hash = SHA-256 hex of the code without the proof, so one row for one layout and goal.

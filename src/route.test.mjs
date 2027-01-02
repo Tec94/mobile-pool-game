@@ -101,3 +101,9 @@ test('the root calls these rules where the fixes were made', () => {
   eq(app.split('{...tableSet(route, set, intro)}').length - 1, 2, 'a quick match and the queue\'s AI match get their settings from tableSet');
   assert.ok(app.includes('useEffect(() => { if (!table && !tabOld()) bossCues(); }, [table]);'), "each menu, the launch's too, gives the cue of a beaten boss whose reward screen never opened");
 });
+test('Home shows a gift, but not in the App Clip, and not over a save that cannot take it or from a late answer', () => {
+  const home = readFileSync(new URL('./ui/screens/Home.tsx', import.meta.url), 'utf8');
+  assert.ok(home.includes('else if (!CLIP) return gifts(); }, []);'));
+  assert.ok(home.includes('if (!b || !here || up || profileDamaged() || stash().wait || tabOld()) return;'));
+  assert.ok(home.includes('cover(<GiftCard gift={b} done={() => {') && home.includes('const paid = claim(b)'));
+});

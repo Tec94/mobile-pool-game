@@ -19,14 +19,18 @@ import { Txt } from './slab';
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
   : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="tour" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
-// A card over the tabs: its title, what it says and its keys; shut = Android's back. Comes in with POP, or is just there (still).
-export function OverCard({ title, tag, still, shut, children, keys }: { title: string; tag?: string; still?: boolean; shut?: () => void; children: ReactNode; keys: ReactNode }) {
-  const calm = useReducedMotion(), { land } = useFrame(), [enter] = useState(!still);
+// Android's back while a card is up: shut, or nothing (the tabs' cover handler eats it).
+export function useBack(shut?: () => void) {
   useEffect(() => { // a tick late: after the tabs' cover handler (TabNav.tsx), which eats back, so this one runs first
     if (!shut) return;
     let b: { remove: () => void } | undefined; const t = setTimeout(() => { b = BackHandler.addEventListener('hardwareBackPress', () => { shut(); return true; }); });
     return () => { clearTimeout(t); b?.remove(); };
   }, []);
+}
+// A card over the tabs: its title, what it says and its keys; shut = Android's back. Comes in with POP, or is just there (still).
+export function OverCard({ title, tag, still, shut, children, keys }: { title: string; tag?: string; still?: boolean; shut?: () => void; children: ReactNode; keys: ReactNode }) {
+  const calm = useReducedMotion(), { land } = useFrame(), [enter] = useState(!still);
+  useBack(shut);
   return (
     <View style={styles.sheet} accessibilityViewIsModal>{/* also here: over a page that is not under the tabs' cover (Account) */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, enter && FADE]} />

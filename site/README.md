@@ -38,6 +38,12 @@ try again later when the app is newer than the server); a hello of another proto
 `test/do.mjs` runs a Durable Object in node (storage, alarms, hibernatable WebSockets) for the match server's tests;
 `npm test` needs this folder's packages (`npm ci` here) to bundle the Worker.
 
+Gifts and news to every player (`src/account/broadcast.ts`, from app 1.5.2): `GET /api/broadcasts` answers the rows of
+`broadcasts` on now, and the game shows each once as a card over Home. No endpoint writes that table. To send one, with
+Jack's OK on that very gift: write it as JSON, `node scripts/broadcast.mjs send gift.json` checks it and prints the SQL,
+then run that as a file on the live D1. `node scripts/broadcast.mjs end <id>` prints the SQL that ends one early: no phone
+shows it 5 minutes later, a card already up can still be claimed, and what is claimed stays. A reward an old app does not know is not shown there until it updates.
+
 Play counts of the iPhone app (`src/account/counts.ts`; off until its `LIVE`): rows in `events` with name `ios`, no id. k =
 `load`, `match` (against the AI), `paywall` or `bought`, each at most once a day from a phone; v = days since the phone's first
 day, null for a player from before the counts. Only players who said yes are in them. New players, and the share that comes back

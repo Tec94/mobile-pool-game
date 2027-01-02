@@ -11,6 +11,7 @@ import { Act, Results } from '../MatchHud';
 import { newGame } from '../../rules/rules';
 import { useFrame } from '../shell';
 import { Chip, Txt, TYPE } from '../slab';
+import { GiftCard } from '../GiftCard';
 import { ChestOpen } from './ChestOpen';
 import { DropsRow, type TileDrop } from './DropTile';
 import { caseLayer, CaseArt, Mark, Piece, Points, TabIcon, VenueMark } from './icons';
@@ -55,9 +56,11 @@ const CASE_LOOT = {
   'hard, Rare new cue': ['hard', [{ kind: 'coins', n: 300 }, { kind: 'piece', id: 'ironwood', n: 3, rarity: 0 }, { kind: 'cue', id: 'performative', n: 1, rarity: 1 }]],
   'soft, one Epic': ['soft', [{ kind: 'wild', n: 1, rarity: 2 }]],
 } as const satisfies Record<string, readonly [CaseId, readonly Drop[]]>;
-type Scene = keyof typeof RESULTS | keyof typeof CASE_LOOT;
+type Scene = keyof typeof RESULTS | keyof typeof CASE_LOOT | 'gift';
+const SCENES = [...Object.keys(RESULTS), ...Object.keys(CASE_LOOT), 'gift'] as Scene[]; // ios.yml plays them all
 function Play({ scene, again, close }: { scene: Scene; again: () => void; close: () => void }) {
   const { land } = useFrame();
+  if (scene === 'gift') return <GiftCard gift={{ id: 'gift', title: 'New Year gift', text: 'Thanks for playing Runout.', loot: [{ kind: 'coins', n: 1000 }, { kind: 'case', case: 'hard', n: 1 }, { kind: 'cue', id: 'seer', n: 1, rarity: 3 }], ends: 1.8e12 }} done={close} />;
   if (scene in CASE_LOOT) { const [id, drops] = CASE_LOOT[scene as keyof typeof CASE_LOOT]; return <ChestOpen case={id} drops={[...drops]} wallet={{ coins: 12480, diamonds: 35 }} onDone={close} />; }
   const [into, dropped] = RESULTS[scene as keyof typeof RESULTS], win = scene !== 'lose';
   return (
@@ -75,7 +78,7 @@ export function Gallery() {
   if (scene) return <View style={styles.stage}><Play key={scene.n} scene={scene.id} again={() => play(scene.id)} close={() => setScene(null)} /></View>;
   return (
     <ScrollView style={{ backgroundColor: C.menu }} contentContainerStyle={styles.page}>
-      <Row name={`scenes${calm ? ', reduced' : ''}`}>{([...Object.keys(RESULTS), ...Object.keys(CASE_LOOT)] as Scene[]).map(id => <Chip key={id} onPress={() => play(id)}>{id}</Chip>)}</Row>
+      <Row name={`scenes${calm ? ', reduced' : ''}`}>{SCENES.map(id => <Chip key={id} onPress={() => play(id)}>{id}</Chip>)}</Row>
       {(Object.keys(MARKS) as (keyof typeof MARKS)[]).map(id => <Row key={id} name={id}>{SIZES.map(s => <Mark key={s} id={id} size={s} />)}
         {[CREAM[0], C.gold].map(bg => <Swatch key={bg} bg={bg}>{s => <Mark key={s} id={id} size={s} ring />}</Swatch>)}</Row>)}
       {[undefined, 0, 1, 2, 3].map(r => { const t = r as Rarity | undefined;

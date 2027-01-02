@@ -162,6 +162,18 @@ export async function feedback(req, env) {
 }
 const FMAX = 4096;
 
+// GET /api/broadcasts from the apps and /play (src/account/broadcast.ts): the gifts and news on now by this clock, oldest
+// first, the same for everyone. It reads nothing of the caller but the address, for the limit (SAVES, own key). Not cached, so one
+// ended early is gone from the next answer. 503 until the broadcasts table exists: the game shows nothing then.
+export async function broadcasts(req, env, now = Date.now()) {
+  const say = (o, status = 200) => Response.json(o, { status, headers: API });
+  if (!(await env.SAVES.limit({ key: `bc:${req.headers.get('cf-connecting-ip') || 'none'}` })).success) return say({ error: 'slow' }, 429);
+  try {
+    const { results } = await env.DB.prepare('SELECT id, title, text, loot, ends FROM broadcasts WHERE starts <= ?1 AND ends > ?1 ORDER BY starts, id LIMIT 10').bind(now).all();
+    return say({ broadcasts: results.map(r => ({ ...r, loot: JSON.parse(r.loot) })) });
+  } catch { return say({ error: 'db' }, 503); }
+}
+
 // The body as a Blob, or false past max bytes: reading stops there, so a big body costs no more than max.
 async function read(body, max = MAX) {
   const parts = [], reader = body?.getReader();
@@ -2109,6 +2121,7 @@ export default {
     if (pathname === '/api/version') return ['GET', 'POST'].includes(req.method) ? version(req) : new Response('GET or POST only', { status: 405, headers: { ...API, allow: 'GET, POST' } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     if (pathname === '/api/feedback') return req.method === 'POST' ? feedback(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
+    if (pathname === '/api/broadcasts') return req.method === 'GET' ? broadcasts(req, env) : new Response('GET only', { status: 405, headers: { ...API, allow: 'GET' } });
     if (pathname === '/get' && (req.method === 'GET' || req.method === 'HEAD')) {
       const ref = refOf(url.searchParams.get('ref')), ios = device(req.headers.get('user-agent')) === 'ios';
       if (req.method === 'GET') { const p = view(req, env, url, ios && 'ios'); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
