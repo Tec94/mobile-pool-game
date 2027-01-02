@@ -20,7 +20,7 @@ import { usePost } from './ShelfPost';
 import { Cta, useFrame } from './shell';
 import { answerH } from './stage';
 import { BallArt, Keys, Slab, Txt } from './slab';
-import { TableMenu } from './TableMenu';
+import { CopyLink, TableMenu } from './TableMenu';
 
 export type Sb = NonNullable<ReturnType<typeof useSandbox>>;
 export type Open = 'goal' | 'share' | 'menu' | null; // the sheet that is up; menu = of the table a link opened
@@ -35,7 +35,7 @@ const IPHONE = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPh
 // linked one; onExit = to the Workshop; onWall = to the paywall and back.
 export function BenchCards({ sb, open, close, at, land, calm, no, onShare, onAgain, onWatch, onCopy, onMake, onSolve, onExit, onWall }: { sb: Sb; open: Open; close: () => void; at: ViewStyle | false; land: boolean; calm: boolean; no: string; onShare: () => void; onAgain: () => void; onWatch: () => void; onCopy: () => void; onMake: () => void; onSolve: () => void; onExit: () => void; onWall: () => void }) {
   const { now, shelf } = sb;
-  if (open === 'menu') return shelf ? <TableMenu title={sb.title} row={shelf} close={close} say={no} keys={[...canSolve(now) && !moving(now) ? [['Show the solution', onSolve, !now.solution.length] as [string, () => void, boolean]] : [], ['Make your own', onMake], ...IPHONE ? [['Get the app', fullGame] as [string, () => void]] : []]} /> : null;
+  if (open === 'menu') return shelf ? <TableMenu link title={sb.title} row={shelf} close={close} say={no} keys={[...canSolve(now) && !moving(now) ? [['Show the solution', onSolve, !now.solution.length] as [string, () => void, boolean]] : [], ['Make your own', onMake], ...IPHONE ? [['Get the app', fullGame] as [string, () => void]] : []]} /> : null;
   if (open) return open === 'goal' ? <GoalSheet sb={sb} close={close} /> : <ShareSheet sb={sb} close={close} onWall={onWall} onExit={onExit} />;
   if (now.state !== 'play' || now.end === 'on') return null;
   return (
@@ -47,6 +47,7 @@ export function BenchCards({ sb, open, close, at, land, calm, no, onShare, onAga
           <Act paint={CREAM} label="Again" onPress={onAgain} />
           <Act label="Watch" onPress={onWatch} />
           {now.own ? <Act label="Share" onPress={onShare} /> : shelf ? shelf.link ? <Act label="Make your own" onPress={onMake} /> : <Act label="Back to the Shelf" onPress={onExit} /> : <Act label="Edit a copy" onPress={onCopy} />}
+          {shelf?.link && now.end === 'clear' && <CopyLink id={shelf.id} />}
         </View>
       </Animated.View>
     </View>
@@ -99,14 +100,15 @@ function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; 
   </>;
 }
 
-// pop = over the foot rail, where it covers cloth: it comes in as the match's banner does and goes after 3 seconds.
-export function Note({ say, box, pop }: { say: string; box?: object; pop?: typeof POP | typeof FADE }) {
+// pop = over the foot rail, where it covers cloth: it comes in as the match's banner does and goes after 3 seconds. small = between the keys of the strip. more = a second line; spent = it is read: it goes, its room stays, so the plate keeps its size.
+export function Note({ say, box, pop, small, more, spent }: { say: string; box?: object; pop?: typeof POP | typeof FADE; small?: boolean; more?: string; spent?: boolean }) {
   const [gone, setGone] = useState(false);
   useEffect(() => { if (!pop) return; const id = setTimeout(() => setGone(true), 3000); return () => clearTimeout(id); }, []);
   if (!say || gone) return null;
   return (
     <Animated.View pointerEvents="none" style={[styles.note, box ? styles.on : styles.in, box, pop]}>
-      <Slab paint={DARK} lip={3} radius={3} style={styles.fits} face={styles.noteFace}><Txt role="status" accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.noteText}>{say}</Txt></Slab>
+      <Slab paint={DARK} lip={3} radius={3} style={styles.fits} face={[styles.noteFace, small && styles.smallFace, !!more && styles.moreFace]}><Txt role="status" accessibilityLiveRegion="polite" numberOfLines={small ? 3 : 1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.noteText, small && styles.smallText]}>{say}</Txt>
+        {!!more && <Txt aria-hidden={spent} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.noteText, styles.smallText, spent && { color: 'transparent' }]}>{more}</Txt>}</Slab>
     </Animated.View>
   );
 }
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
   title: { color: C.chalk, fontFamily: FONT.display, fontSize: 24, lineHeight: 28, textAlign: 'center' },
   line: { color: C.chalk, fontFamily: FONT.semi, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   acts: { gap: 12 },
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   steps: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { flex: 1, color: C.chalk, fontFamily: FONT.bold, fontSize: 15, lineHeight: 19 },
   step: { width: 48, height: 44 },
@@ -136,4 +138,7 @@ const styles = StyleSheet.create({
   fits: { maxWidth: '100%' }, // large system text on a 320 pt phone: the line shrinks a little
   noteFace: { paddingVertical: 6, paddingHorizontal: 12, justifyContent: 'center' },
   noteText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
+  smallFace: { paddingVertical: 1, paddingHorizontal: 6 },
+  moreFace: { paddingVertical: 4 },
+  smallText: { fontSize: 11, lineHeight: 13 },
 });

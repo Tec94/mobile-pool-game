@@ -67,8 +67,8 @@ export function setupSizes({ land, width, height, side, top, bottom, fs, panelW,
   const foot = Math.max(bottom, 16), above = land ? 12 : 8, room = height - top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), cta = height >= 430 ? 64 : 58;
   const aboutLines = left < 28 + 257 * fs ? 3 : 2, row = rulesH(fs), text = Math.max(34, 16 * aboutLines * fs); // aboutLines = the Rival's sentence (402 pt long) beside the "All 8" key; row = the Rules and Chalk faces; text = the detail's
   const slim = inner < 240 * fs, termLines = inner + 8 < 176 * fs ? 3 : inner < 300 * fs ? 2 : 1, pay2 = inner < 236 * fs; // the head has no centre for "vs"; the longest terms ("8-ball · Race to 5 · Call every shot · Bank every ball") and the Masters' pay with chalk need two lines, the terms, which stand 4 pt out on each side and break after a dot only, on a 568 pt wide phone with larger text three
-  // What comes only where it fits: raceCap = "Race to" before the race's keys; moodCap = "Mood" before the moods; sheetBall = a ball before "Regular" and its bars in the sheet of the opponents.
-  const raceCap = !quick || left >= 195 + 118 * fs, moodCap = left >= 124 + 154 * fs, sheetBall = left >= 196 + 93 * fs;
+  // What comes only where it fits: raceCap = "Race to" before the race's keys, which then stand 8 apart (4 without it: the game's keys end 6 before them); moodCap = "Mood" before the moods; sheetBall = a ball before "Regular" and its bars in the sheet of the opponents.
+  const raceCap = !quick || left >= 203 + 118 * fs, moodCap = left >= 124 + 154 * fs, sheetBall = left >= 196 + 93 * fs;
   const xpW = 56 * fs, coinW = 36 * fs, payGap = Math.max(0, Math.min(4, (inner - xpW - coinW - 13) / 2)); // the pay's two columns, as wide as the Masters' with chalk and 5% for a phone that sets it wider, and the space before the second and the coin
   const headH = quick ? Math.max(26, 18 * fs) : 34, termsH = 15 * termLines * fs, payH = quick ? (pay2 ? 32 : 16) * fs : 0;
   // Quick match's head: a ball beside a name only where the widest name, "Rival 6.5", stays whole, and "vs" the same.

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
-import { LESSONS } from '../../learn/lessons';
+import { LESSONS, short } from '../../learn/lessons';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
 import { freeTable } from '../../workshop/format';
 import { STARTER } from '../../workshop/sandbox';
@@ -12,7 +12,6 @@ import { benchOf, MiniTable, miniH, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Txt } from '../slab';
 import { bodyH, fitGrid, learnRow, overflows, spread, stretch } from '../stage';
-import { short } from './Home';
 
 const N = LESSONS.length + 1; // the lessons' tiles, and the Workshop's after them
 

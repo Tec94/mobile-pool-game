@@ -111,6 +111,15 @@ export function useBox(set: (h: number, w: number) => void) {
   return box;
 }
 
+// How many of its lesser parts a text gives up to fit its room, at most `most`: one more at each measure that comes up short, before
+// paint, so the first frame is the last. sig = what the text hangs on: a new one starts from none. room and text = the refs of the two boxes.
+export function useCut(sig: string, most: number) {
+  const room = useRef<HostInstance>(null), text = useRef<HostInstance>(null), [fit, setFit] = useState({ sig, cut: 0 }), cut = fit.sig === sig ? fit.cut : 0;
+  const hi = (r: typeof room) => r.current?.getBoundingClientRect().height ?? 0;
+  useLayoutEffect(() => { const more = cut < most && hi(text) > hi(room) + 1; if (more || fit.sig !== sig) setFit({ sig, cut: cut + (more ? 1 : 0) }); });
+  return { cut, room, text };
+}
+
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
 // at = the offset to open scrolled to (Infinity = the end); starts = as Scroll's, at then the end as computed (without it no contentOffset: iOS does not stop one at the end); box = the choices' box (its height, More strip and all: useBox);
 // tall = in portrait the panel may take more than its 60%, the height it needs (the choices scroll in what is left).

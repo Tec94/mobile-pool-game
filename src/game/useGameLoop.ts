@@ -7,12 +7,13 @@ import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { type Ball, type Cue, type Ev, P, type Shot } from '../physics/engine';
 import { advance, drawBalls, makeKit, SKIP } from '../render/balls';
-import { drawMarks, SETTLE } from '../render/marks';
+import { drawMarks, OWN, SETTLE } from '../render/marks';
 import { drawBank } from '../render/bank';
-import { frameOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
+import { frameOf, leadOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
 import { drawCue } from '../render/cue';
 import { drawPieces } from '../render/pieces';
 import { drawAim, toScreen, type View } from '../render/table';
+import { goalTone, potStep, potTone, type Visit, visitOn } from './tone';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
 import type { Piece } from '../workshop/format';
@@ -32,12 +33,13 @@ import { RAIL_FONT, type ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
 import { warns } from '../ui/hud';
-import { hear, type Hit, mixFrame, strikeHit } from '../sound/mix';
+import { climb, hear, type Hit, mixFrame, strikeHit } from '../sound/mix';
 import * as sound from '../sound/play';
 import type { Table } from './GameScreen';
 import { GUIDE_AIM, STICK } from './stick';
 
 const GUIDE_WORK = 3200, LONG_WORK = 8000, DAY_WORK = 12000; // ball-steps the aim guide may follow after first contact: a guide of 45 cm or less past the hit, a longer one (3,200 cuts a 60 cm line short on most soft shots), and the Daybreak's. The steps before it are not capped: a slow guide is worked out off the JS thread (src/shot/pacer.ts)
+const KINDS = [['kick', 'Kick'], ['bank', 'Bank'], ['combo', 'Combo'], ['sharp', 'Hard pot'], ['spin', 'Spin']] as const; // the hard pots, by what their feats count (ai/turn.ts potPay)
 const STILL = 1e9; // ms: a picture that stays on screen until the next one comes (the table at rest, the last frame of a shot)
 const kit = makeKit(Skia);
 const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording(); return rec.finishRecordingAsPicture(); })();
@@ -45,7 +47,8 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // What the loop reads and calls in Game. The loop runs from the first render's functions, so they read refs, not state.
 // where = the layout (view.land, s, ox, oy): a change ends a drag (touch) and paints the table again.
 // me = the player's seat in a match that pays (0 against the AI, their seat in a live match): its shots pay, and its
-// guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it).
+// guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it);
+// peek = the same of a shot still in play, which changes nothing. drop = the HUD draws a potted ball's pip hollow.
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
@@ -56,12 +59,12 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
-  shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
+  shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>; given: RefObject<{ at: number; ids: number[] }>;
   at: RefObject<Lesson | undefined>; les: RefObject<{ stage: Stage; said: object | null; guideOff: boolean }>; peeked: RefObject<boolean>;
   lining: RefObject<boolean>; aiCall: RefObject<number>; inPlay: RefObject<{ stats: { aim: number }; cue: Cue }>; pre: RefObject<Ball[]>; won: RefObject<Ledger>; snooker: RefObject<boolean>;
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
-  tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
+  tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; peek: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; drop: RefObject<() => void>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[]; replay?: Replay; ran?: () => void; level?: Level; go?: (B: Ball[], ev: Ev[]) => boolean; pieces?: Piece[]; pick?: Piece; bad?: number[][] }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
@@ -69,7 +72,7 @@ export interface LoopCtx {
   coil?: () => boolean; // the AI plays the Coil (Juno's curve, #332): her raised line-up's guide pays the Coil's price too
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, given, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, peek, stay, drop, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
   const cueNow = useRef({ own, pen }); cueNow.current = { own, pen }; // the loop runs from the first render's functions, and a Workshop table can change cues when its goal does
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
@@ -82,6 +85,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // values, so a frame of play or of aiming never re-renders React.
   // The marks (src/render/marks.ts) are a picture of their own: the pulse of the ring round the cue ball in hand
   // redraws them alone, not the 16 balls (4 canvas calls a frame in place of about 190, scripts/draw-bench.mjs).
+  const paid = useRef<{ balls: number[]; pocket: number; kind: string; sum: string; aim?: number } | null>(null); // the pay written on the table, the ruling's balls and the first aim after it: another ruling, a rack, a take-back or a new aim ends it
   const picture = useSharedValue(EMPTY), guide = useSharedValue(EMPTY), marks = useSharedValue(EMPTY), pieces = useSharedValue(EMPTY);
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
@@ -90,10 +94,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {
-    const rec = Skia.PictureRecorder(), { B, rules: s, rec: shot } = table.current;
+    const rec = Skia.PictureRecorder(), { B, ids, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, own: shot ? undefined : B.filter((b, i) => b.on && given.current.ids.includes(ids[i])).map(b => [b.x, b.y]), since: given.current.at, pay: !shot && paid.current?.balls === s.balls && paid.current.aim !== undefined ? paid.current : undefined, B, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   const under = useRef((): SkPicture | undefined => undefined);
@@ -130,7 +134,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // Where the ring is and whether it pulses: the player's own ball in hand, at rest, not paused, motion not reduced.
   const ringOf = (): [number[], number] => { const { B, rules: s, rec } = table.current, v = map.current, c = toScreen(v, B[0].x, B[0].y); return [[c.x, c.y, P.R * v.s], !v.calm && !held.current && !rec && !bot() && !s.choice && s.hand ? 1 : 0]; };
   const setMarks = (mk: SkPicture) => { 'worklet'; marks.value = mk; };
-  const pace = useRef<Pace | null>(null), made = useRef([0, 0]), heard = useRef<object | null>(null); // heard = the shot record whose strike was played // made = frames made and the ms they took, for the readout
+  const pace = useRef<Pace | null>(null), made = useRef([0, 0]), heard = useRef<object | null>(null), visit = useRef<Visit>({ of: null, turn: 0, from: 0, pots: 0 }); // heard = the shot record whose strike was played // made = frames made and the ms they took, for the readout
   // The table as it is now, shown at once in place of any frames that wait. Play that goes on starts its frames again.
   // A ball the rules or a finger moved did not travel there: no speed streak.
   // again = the guide is drawn again too; a ball the AI carries does not need that.
@@ -138,10 +142,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   useEffect(() => { touch.current = null; paint(); }, where); // a drag measured in the old layout ends when the window turns
   useEffect(() => { const off = [shot.sub(dirty), tip.sub(dirty)]; return () => off.forEach(f => f()); }, []);
   useEffect(() => () => guides.drop(), []); // leaving the match: a guide still away is not shown on a table that is gone
-  useEffect(() => { held.current = paused; scheduleOnUI(setRing, ...ringOf()); wake.current(); }, [paused]); // the marks and the ring stop under the pause card, and move again after it
-  // The marks move while a called pocket settles. At rest they do not, and the ring round the cue ball in hand pulses on the UI thread.
+  useEffect(() => { held.current = paused; scheduleOnUI(setMarks, mark.current()); scheduleOnUI(setRing, ...ringOf()); wake.current(); }, [paused]); // the marks and the ring stop under the pause card, and move again after it
+  // The marks change while a called pocket settles and while the player's new balls are ringed. At rest they do not, and the ring round the cue ball in hand pulses on the UI thread.
   // Not under the pause card, which hides the table: the loop sleeps there.
-  const beats = () => !map.current.calm && !held.current && performance.now() - called.current < SETTLE;
+  const beats = () => !held.current && (!map.current.calm && performance.now() - called.current < SETTLE || performance.now() - given.current.at < OWN);
   const watching = () => !!L && les.current.stage === 'watch' && !les.current.said && !moving.current && !table.current.rec; // the reference shot is lined up: its guide shows
   useEffect(() => {
     let raf = 0, on = true; // on = the UI thread's frame callback runs. It stops between shots: it keeps the display at full rate
@@ -151,6 +155,8 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     let was = performance.now();
     let dead = false, beat = false; // beat = the marks moved last turn: one more picture shows them at rest
     const busy = () => { const rp = run?.current.replay; return rp ? !held.current && rolls(rp) : moving.current || table.current.look.fx.length > 0; }; // effects (a ball falling into a pocket) outlive the last moving ball; the pause card holds a replay, not a shot
+    // The Warning of a foul, once a shot: on the frame that makes it, or at the ruling when only that can tell (no rail, no ball hit). wait = ms to that frame.
+    const alarm = (r: Rec & { warned?: boolean }, n: State, wait = 0) => { if (!warns(n) || r.warned) return; r.warned = true; setTimeout(() => feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)), wait); };
     const tick = (t: number) => {
       raf = 0; if (dead) return;
       const { B, ids, look, rules: s, rec, push: pushOut } = table.current;
@@ -165,6 +171,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
       }
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
         const rec = Skia.PictureRecorder(), c = rec.beginRecording(), { aim, power } = shot.get(), lim = cut?.(), g = line.current && lim !== undefined ? cutGuide(line.current, lim) : line.current; // a sheet's guide limit cuts what every cue and trick drew
+        const pay = paid.current; if (pay?.balls === s.balls && pay.aim !== aim) { if (pay.aim === undefined) pay.aim = aim; else paid.current = null; scheduleOnUI(setMarks, mark.current()); } // it is written beside the stick, and goes as the stick moves
         if (!shut() || watching() || lining.current) {
           const bad = !!g && !L && !run && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first (a Career run has no first-ball rule: its table's 8-ball state would refuse the 8)
           const coiled = (vs && s.turn === 0 && own === 'coil' || !!lining.current && !!coil?.()) && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball
@@ -188,15 +195,25 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         // run until 12 ms of this turn are spent (one at least), then the frame yields, so Pause still answers.
         const quick = !!fast?.current && !!rec && bot(), from = performance.now();
         for (let n = 0, ms; (quick ? !n || performance.now() - from < 12 : n < 4) && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
-          const t0 = performance.now(), hits: Hit[] = []; let k = 0;
-          if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
+          const t0 = performance.now(), hits: Hit[] = [], lead = leadOf(p, ms, t); let k = 0;
+          if (rec && rec !== heard.current) { heard.current = rec; visit.current = visitOn(visit.current, table.current, s); if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           if (rp && !rp.ms && rp.speed === 1) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
           if (rp) play(rp, ms, ev => { if (rp.speed === 1) hear(ev, look.pre, B, k++, hits); });
           else moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } }, run?.current.go);
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
-          sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
+          if (rec && unhit && rec.first >= 0 && !L && !run && !pushOut && !legalFirst(s, rec.first)) { look.fx.push({ t: 'bad', i: ids.indexOf(rec.first), age: 0, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }); alarm(rec, peek(s, rec, pushOut), lead); } // the foul, on the frame it is made
+          if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
+            const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
+            f.tone = L ? goalTone(L, rec as LessonRec, p, B[0]) : run ? (p.id ? undefined : 'bad') : potTone(s, rec, p, me < 0 || s.turn === me, (s, r) => peek(s, r, pushOut));
+            if (p.id && !L && !run && (s.game === 9 || s.solids >= 0)) setTimeout(() => drop.current(), lead); // an open table shows no pips
+            if (f.tone === 'bad' && !L && !run) alarm(rec, peek(s, rec, pushOut), lead);
+            const once = rec as Rec & { felt?: boolean }; if (f.tone === 'good' && !L && !once.felt) { once.felt = true; setTimeout(() => feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)), lead); } // the first good pot of a shot, with its frame; a lesson buzzes at its verdict
+            const own = f.tone === 'good' || !!p.id && (run ? true : !L && !f.tone && (me < 0 || s.turn === me) && peek(s, rec, pushOut).winner === s.turn); // the 8 or the 9 that wins gets no ring, and climbs too
+            const up = climb(potStep(visit.current, f.tone === 'bad', own)), h = hits.find(h => h.k === 'pocket' && h.key === f.i); if (h) h.rate = up;
+          }
+          sound.table(mixFrame(hits), lead);
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
           if (rp) run!.current.ran!();
@@ -214,10 +231,12 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             const p = potPay(s.phase === 'break' ? [] : candsFor(pre.current, ids, s), rec, s, next, won.current.run, foe(), inPlay.current.cue.tipLimit, pushOut ? undefined : won.current.aura, free ? tr.k.flukes : undefined, tr.k.omen.plain); // a push-out neither adds to the Aura's run nor ends it
             if (snooker.current && !pushOut && !next.foul && rec.first >= 0 && !tr.k.omen.plain) p.feats.push('escape'); // out of a snooker with a legal hit
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
+            const kind = KINDS.find(k => p.feats.includes(k[0]))?.[1]; // a plain pot's pay is not written: it stands by the cue ball until the next strike, tens of times a match
+            if (kind && p.pay.xp > 0 && !p.held) paid.current = { balls: next.balls, pocket: rec.pots.filter(q => q.id).at(-1)!.pocket, kind, sum: `+${p.pay.xp} XP` };
             noteShot(won.current, p, fouled(next), s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me, next.phase !== 'over' && next.turn !== me);
           } else if (me >= 0) won.current.theirs = (won.current.theirs ?? 0) + rec.pots.filter(p => p.id).length; // the opponent's pots, for a 9-ball margin
           // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
-          if (warns(next)) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+          alarm(rec, next);
           tr.k.brake.live = false; tr.k.brake.frames = []; // the braked shot is over, tapped or not
           const ask = hind && s.turn === 0 && tr.k.past.was ? hindsight(next, 0) : 'no';
           if (ask === 'keep') tr.k.past.was!.kept = true; else if (ask === 'no') tr.k.past.was = null;

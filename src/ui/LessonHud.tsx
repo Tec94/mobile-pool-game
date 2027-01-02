@@ -4,20 +4,17 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { type Lesson, SOLO_RUN, type Stage } from '../learn/lessons';
+import { guidedLine, type Lesson, SOLO_RUN, type Stage } from '../learn/lessons';
 import { BAR } from '../render/table';
-import { spinLabel, zoneLabel } from '../render/tip';
 import { C, DARK, FONT } from '../theme';
-import { Slab } from './slab';
+import { FitTxt, Slab } from './slab';
 
 export const LESSON_HUD = 92; // screen units above the table: the step, the goal on up to two lines, one line of help
 
 const STEP: Record<Stage, string> = { watch: 'Watch', guided: 'Guided', solo: 'Solo' };
-// A scenario names itself and its tries in head and line.
-export function LessonHud({ lesson, n, stage, run, land, pad, head, line: said, pause, children }: { lesson: Lesson; n: number; stage: Stage; run: number; land: boolean; pad: EdgeInsets; head?: string; line?: string; pause: ReactNode; children?: ReactNode }) {
-  const { tip, power } = lesson.ref;
-  const line = said ?? (stage === 'guided' ? `${spinLabel(tip)}${tip.elev ? ` · ${zoneLabel(tip)} ${tip.elev}°` : ''} · power about ${Math.round(power * 100)}%`
-    : stage === 'solo' ? `${run} of ${SOLO_RUN} in a row. No help with spin and power.` : 'Watch the spin and the power.');
+// A scenario names itself and its tries in head and line. hint = a line more in landscape on the first lesson, whose goal leaves its second line free; a no-break space keeps the room.
+export function LessonHud({ lesson, n, stage, run, land, pad, head, line: said, hint, pause, children }: { lesson: Lesson; n: number; stage: Stage; run: number; land: boolean; pad: EdgeInsets; head?: string; line?: string; hint?: string; pause: ReactNode; children?: ReactNode }) {
+  const { x, y, elev } = lesson.ref.tip, line = said ?? (stage === 'guided' ? guidedLine(lesson) : stage === 'solo' ? `${run} of ${SOLO_RUN} in a row.${x || y || elev ? ' No help with spin and power.' : ''}` : lesson.watch);
   return (
     <View style={[styles.hud, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) + (land ? BAR : 0) }]}>
       <View style={styles.key}>{pause}</View>
@@ -25,7 +22,8 @@ export function LessonHud({ lesson, n, stage, run, land, pad, head, line: said, 
       <View style={styles.slab} accessible accessibilityLiveRegion="polite"><Slab paint={DARK} lip={3} radius={3} style={{ flex: 1 }} face={styles.text}>
         <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.eyebrow}>{head ?? `Lesson ${n + 1} · ${STEP[stage]}`}</Text>
         <Text maxFontSizeMultiplier={1.1} numberOfLines={2} style={styles.say}>{lesson.say}</Text>
-        <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.line}>{line}</Text>
+        <FitTxt maxFontSizeMultiplier={1.1} style={styles.line}>{line}</FitTxt>
+        {!!hint && <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.line}>{hint}</Text>}
       </Slab></View>
       {!!children && <View style={styles.key}>{children}</View>}
     </View>

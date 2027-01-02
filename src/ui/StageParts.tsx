@@ -3,7 +3,7 @@
 // caller, which has it from useFrame().
 import { Platform, StyleSheet, View } from 'react-native';
 import type { Boss } from '../career/boss';
-import { dropWords, idOf } from '../career/progress';
+import { idOf } from '../career/progress';
 import { golden, hazards, lay, litAt, racked, type RunPlay, start } from '../career/run';
 import { type Foe, stage } from '../career/stages';
 import { HOLES, P } from '../physics/engine';
@@ -11,6 +11,7 @@ import { profile, stash } from '../progress';
 import { preview } from '../progress/cases';
 import { type CueId, CUES } from '../progress/cues';
 import { CAREER } from '../progress/economy';
+import { dropSaid } from '../progress/income';
 import type { Drop } from '../progress/loot';
 import { RAIL } from '../render/table';
 import { SET_SHOTS } from '../scenarios/sets';
@@ -44,7 +45,7 @@ export function Rewards({ drops, dim, end, num: numW }: RewardsProps) {
   return (
     <View style={[styles.drops, dim && { opacity: 0.5 }, end && { justifyContent: 'flex-end' }]}>
       {drops.map((d, i) => (
-        <View key={i} style={styles.drop} accessible accessibilityRole="text" role={Platform.OS === 'web' ? 'img' : undefined} accessibilityLabel={dropWords(d)}>{/* the web drops a label from a plain box */}
+        <View key={i} style={styles.drop} accessible accessibilityRole="text" role={Platform.OS === 'web' ? 'img' : undefined} accessibilityLabel={dropSaid(d)}>{/* the web drops a label from a plain box */}
           {d.kind === 'case' ? <CaseArt id={d.case!} size={30} /> : d.kind === 'xp' ? <Mark id="xp" size={14} /> : d.kind === 'coins' ? <Mark id="coin" size={14} /> : d.kind === 'diamonds' ? <Mark id="diamond" size={14} /> : <Piece size={14} rarity={d.kind === 'wild' ? d.rarity : undefined} />}
           <Txt style={[styles.dropText, !!numW && { width: numW, textAlign: 'right' }]}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'xp' || d.kind === 'coins' || d.kind === 'diamonds' ? num(d.n) : `×${d.n}`}</Txt>
         </View>
@@ -56,7 +57,7 @@ export function Rewards({ drops, dim, end, num: numW }: RewardsProps) {
 // one coins chip, so at most one chip more (a cue filled part way keeps some pieces and pays the rest as coins).
 export const Drops = ({ drops, ...rest }: RewardsProps) => <Rewards drops={preview(profile(), stash(), drops)} {...rest} />;
 // The drops in words, for a row whose label is hidden: "First clear: 100 coins, 1 Tour Case, 15 Banker pieces".
-export const dropsSaid = (word: string, drops: Drop[]) => `${word}: ${preview(profile(), stash(), drops).map(d => dropWords(d)).join(', ')}`;
+export const dropsSaid = (word: string, drops: Drop[]) => `${word}: ${preview(profile(), stash(), drops).map(d => dropSaid(d)).join(', ')}`;
 // Six bars for a rating on the tier scale, a part bar for a part of a tier (as the bracket's card shows one).
 export const Pips = ({ rating }: { rating: number }) => (
   <View style={styles.pips} accessible accessibilityRole="text" accessibilityLabel={`Rating ${rating.toFixed(1)} of 6`}>

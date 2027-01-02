@@ -162,7 +162,7 @@ const table = (solids, on, feats) => ({ ids: Array.from({ length: 16 }, (_, id) 
 const stripes = n => Array.from({ length: n }, (_, i) => 9 + i);
 
 test('a try\'s stars are judged from the score, the ledger and the balls left on the table', () => {
-  const play = stage('garage-1').play, m = CAREER.margin, few = stripes(m.balls - 1), many = stripes(m.balls);
+  const play = stage('garage-9').play, m = CAREER.margin, few = stripes(m.balls - 1), many = stripes(m.balls);
   assert.strictEqual(stageResult(play, 1, [1, 0], table(0, few)), 1, 'the rack won: the pass');
   assert.strictEqual(stageResult(play, 1, [1, 0], table(0, few, { bank: 1 })), 3, 'with a bank potted: the themed goal');
   assert.strictEqual(stageResult(play, 1, [1, 0], table(0, few, { kick: 2, bank: 0 })), 1, 'another feat is not the theme');
@@ -368,7 +368,7 @@ test('a cue on loan: On Loan\'s sheet gives the player the Ironwood, the drill i
   const loan = stage('garage-3');
   assert.deepStrictEqual([sheetOf(loan).sides[0].cue, loanOf(loan), loanOf(stage('garage-6'))], ['ironwood', 'ironwood', 'banker']);
   assert.deepStrictEqual(['garage-1', 'garage-2', 'garage-4', 'garage-7', 'garage-8'].map(id => loanOf(stage(id))), [undefined, undefined, undefined, undefined, undefined]);
-  assert.deepStrictEqual([sheetOf(stage('garage-7'), 1).sides.map(x => x.race), sheetOf(stage('garage-1'))], [[1, 1], { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate' }], 'a spot\'s sheet, or the plain one');
+  assert.deepStrictEqual([sheetOf(stage('garage-7'), 1).sides.map(x => x.race), sheetOf(stage('garage-9'))], [[1, 1], { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate' }], 'a spot\'s sheet, or the plain one');
 });
 
 // The Play hero (Home): what it shows from the progress model. stageOf = stages.ts stage; full = the unlock.
