@@ -161,3 +161,5 @@ Reviews 61 to 72:
 - Something that happens off the table (a phone, a new tip) needs a picture in the first second, or the story is dropped.
 - Hooks: two lines at most, clear of the cue and the object ball. The last words name a friend to send it to ("Who passes these up?").
 - The end position is judged in the comments: the winning shot leaves the cue ball where a league player would accept it.
+
+Before a new batch: `/mnt/project-files/reels/editing-tips/ginyboi/TIPS.md`, part A (five checks; write `watch=` in each shot, and ring or follow that ball across a cut), after the refresh in `editing-tips/README.md`. Brand, motion spec and the rules above win over a tip.
