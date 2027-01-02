@@ -4,7 +4,7 @@
 import { type Ball, coast, CUE, type Cue, type Ev, HOLES, P, quiet, type Shot, step, strike, type Watch } from '../physics/engine.ts';
 import { stick } from '../progress/cues.ts';
 import { banked, newRec, record } from '../rules/rules.ts';
-import { type Cand, curves, decide, dist, enumerate, escape, fancy, legalFor, nine, type Obj, oppBest, type Pick, type Planned, plays, POCKETS, potFor, type Pt, nineValue, rackOdds, safety, type Safety, type Then, type Tier, tierProb, winBall } from './shot-ai.ts';
+import { type Cand, curves, decide, dist, enumerate, escape, fancy, legalFor, nine, type Obj, oppBest, type Pick, type Planned, plays, potFor, type Pt, nineValue, rackOdds, safety, type Safety, type Then, type Tier, tierProb, winBall } from './shot-ai.ts';
 
 // Direction the object ball actually leaves in, for a given strike. Stops at first contact.
 function departure(cue: Ball, obj: Ball, shot: Shot) {
@@ -448,7 +448,8 @@ export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: numb
     // a jump's aim is not corrected here: the probe has no ball to jump over
     const first = ids.indexOf(c.type === 'safety' ? c.ball : c.first), start: Shot = c.elev ? { ang: c.aim, speed, a: 0, b: 0, elev: c.elev } : { ang: correctAim(B[0], B[first], c, speed, 0, b) ?? c.aim, speed, a: 0, b };
     const cr = tier.tricks && (c.type === 'kick' || c.type === 'safety') ? c.rails ?? +(c.type === 'kick') : 0, or = tier.tricks && c.type === 'bank' ? c.rails ?? 1 : 0;
-    const k = ids.indexOf(c.ball), pk = c.type === 'safety' ? null : POCKETS[c.pocket], sd = aimSd(tier, c.type);
+    // the end of its planned line: the pocket's point, or past it for a ball that hangs in the jaws (shot-ai.ts hangs)
+    const k = ids.indexOf(c.ball), pk = c.type === 'safety' ? null : c.paths.at(-1)!.at(-1)!, sd = aimSd(tier, c.type);
     const verifyAt = tier.tricks || tier.check ? (s: Shot) => verify(B, ids, group, tier, s, sd, k, first, pk && { x: pk.x / 1000, y: pk.y / 1000 }, { x: c.G.x / 1000, y: c.G.y / 1000 }, cr, or, clk, lit) : undefined;
     return { c, more: sims < 2 && !free ? null : refine(B, ids, group, tier, k, first, pk, c.G, lv, start, clk, cr, or, verifyAt, tier.tricks && !pk ? oppGroup : undefined, lit, c.type === 'safety' ? undefined : then?.(c)), verifyAt, v: -Infinity, p: 0, shot: start, r: null as Roll | null };
   };

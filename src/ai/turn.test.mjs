@@ -37,9 +37,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
 }
 { // The 8 hangs in the jaws, past the middle of the mouth: Hustler and up pot it clean in the pocket they call, with the cue
   // ball in hand and from where it lies. The corner spot is a real rack that never ended: both sides missed it for good.
-  const turn = (x, y, hand, level, seed) => {
+  const turn = (x, y, hand, level, seed, dial = { sigma: 0.05, tipErr: 0, speedErr: 0 }) => {
     const B = [mk(0.9, 0.5), mk(x, y)], ids = [0, 8], s = play8({ balls: [8], hand }), r = newRec(), ev = [];
-    const m = clocked(B.map(b => ({ ...b })), ids, s, level, seed, 0, undefined, Infinity, { sigma: 0.05, tipErr: 0, speedErr: 0 });
+    const m = clocked(B.map(b => ({ ...b })), ids, s, level, seed, 0, undefined, Infinity, dial);
     if (m.at) moveCue(B, ...m.at, hand);
     strike(B[0], m.shot); for (let mv = true; mv;) { ev.length = 0; mv = step(B, ev); record(r, ev, B, ids); }
     const end = judge(setCall(s, m.call), r); return { won: end.phase === 'over' && end.winner === s.turn, m, end };
@@ -49,6 +49,13 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
     assert(won, `level ${level}, the 8 hangs in the ${name}, hand ${hand}: ${m.kind}, ${end.note}`);
   }
   ok('a ball hanging in the jaws: Hustler and up pot it clean');
+  // With its own errors too: the search steers the ball down its planned line. Steered at the pocket's point, which the ball is
+  // past, it aims fuller, and Shark followed the 8 in on 89 turns of 200.
+  for (let level = 4; level <= TIER_COUNT; level++) for (let seed = 1; seed <= 20; seed++) {
+    const { won, m, end } = turn(-0.0017, 0.0279, false, level, seed, {});
+    assert(won, `level ${level}, seed ${seed}, its own errors: ${m.kind}, ${end.note}`);
+  }
+  ok('a ball hanging in the jaws: Shark and up pot it clean with their own errors');
   // The easy tiers stay easy: Rookie and Regular see that pot one turn in ten (and so the rack ends), a rating half way to Hustler half the time.
   const seen = level => { let n = 0; for (let seed = 1; seed <= 200; seed++) n += +(turn(-0.0017, 0.0279, false, level, seed).m.kind === 'direct'); return n / 200; }, [rookie, regular, half] = [1, 2, 2.5].map(seen);
   assert(rookie > 0.04 && rookie < 0.17 && regular === rookie && half > 0.4 && half < 0.6, `the pot is seen by Rookie ${rookie}, Regular ${regular}, half way to Hustler ${half}`);
