@@ -41,7 +41,7 @@ export const does = (who: string, verb: string) => `${who} ${who === 'You' ? ver
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
 export const FIRST_SHOT = 'Drag to aim. Pull the cue down, let go to shoot.';
 // Once, on their turn after their first shot with no pot: how to read the aim guide (the House Cue draws 32 cm of the ball's path).
-export const AIM_LINE = "The short line shows the ball's path. Drag to turn it.";
+export const AIM_LINE = 'Aim at a ball: turn its short line to a pocket.';
 
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
