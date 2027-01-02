@@ -1,0 +1,19 @@
+"""The 8 is frozen to his 13. Aimed at the corner it leaves square to the pair and drops in the side: called in the corner that loses the rack, called in the side the same stroke wins it.
+hunt/quiz-kiss-line.mjs: side pocket at every aim within 0.5 degrees and 10% of power; the 8 leaves 0.4 degrees off the right angle."""
+B = {0: [1.8508, 0.4334], 8: [1.3468, 0.3813], 9: [0.9, 0.98], 13: [1.2964, 0.4085], 15: [2.0858, 0.9622]}
+A, G = -175.4511, -179.8487; E8, COR, SIDE = (1.3468, 0.3813), (0.01, 0.01), (1.1176, -0.01)
+S = dict(mode='pass', settings={'names': ['You', 'Joey']}, balls=B, aim=A, power=0.3, rules={'solids': 0})
+TO = [(E8, COR, 'white', -1, 7), (E8, SIDE, 'white', -1, 7)]        # solid: the app's own short line on the 8 already points to the side
+say = lambda a, b, x, at, sz=88, st='mid': (a, b, x, st, dict(at=at, size=sz)); Q = (400, 1330)
+R = dict(takes={'a': dict(S, guide=False, callLate=0, pre=2.2, aims=[[0, A], [0.6, A], [1.0, G], [1.5, G], [1.9, A]], pull_s=0.4, dt=16, frameMs=16, post=2.5, max=18), 'slow': dict(S, rules={'solids': 0, 'call': 4}, pre=0.4, pull_s=0.3, dt=8, frameMs=8, post=0.1, max=10), 'b': dict(S, rules={'solids': 0, 'call': 4}, pre=0.3, pull_s=0.3, post=4)},
+    film=[
+        dict(t='a', T=[(0, 0.03), (2.55, 'strike'), (3.0, 'hit8')], beat='tick', dashes=TO, rings=[(8, 'yellow', 0, None), ('P0', 'yellow', 0, None), ('P4', 'yellow', 0, None)], chips=[('A', 0, [(0, 0.8), (1.7, None)], (-96, -20)), ('B', 4, [(0.8, 1.7)], (-96, 30))], say=[say(0, None, '8 frozen\nto his ball.\n*Corner or side?*', (365, 1310), 74, 'hook')]),
+        dict(t='a', T=[(0, 'hit8'), (1.6, 'pot8'), (2.45, 'pot8+0.9')], loose=True, cam=[(0, 540, 960, 1.0), (0.5, 600, 900, 1.7), (2.45, 640, 890, 2.0)], beat='low', trails=[(8, 'yellow')], rings=[('P4', 'red', '@pot8', None)], say=[say(0, 1.55, 'You call *the corner.*', (450, 1440), 84), say('@pot8~+0.03', None, '*Side pocket.*', (480, 1440), 110)]),
+        dict(t='a', T=[(0, 'end-2.2'), (1.95, 'end-0.2')], loose=True, cam=[(0, 540, 960, 1.0), (1.95, 540, 940, 1.05)], beat='low', say=[say(0, None, 'APA and BCA:\n*you lose the rack.*', (540, 250), 72)]),
+        dict(t='a', T=[(0, 'pot8+0.5'), (1.0, 'hit8')], loose=True, cam=[(0, 640, 890, 2.0), (1.0, 550, 800, 3.2)], beat='hold', say=[say(0, None, '<< *Same stroke.*', (470, 1480), 88)]),
+        dict(t='slow', T=[(0, 'hit8'), (2.5, 'hit8+0.04')], loose=True, hud=False, cam=[(0, 550, 800, 3.2), (2.5, 560, 805, 3.0)], beat='low', dashes=[((1.3972, 0.3540), (1.2256, 0.4467), 'white', 0.15), (E8, SIDE, 'yellow', 1.25)], say=[say(0.1, 1.25, 'They *touch.*', (540, 1440), 110), say(1.25, None, '8 leaves *square.*', (540, 1440), 104)]),
+        dict(t='slow', T=[(0, 'hit8+0.04'), (1.9, 'pot8'), (2.5, 'pot8+0.7')], loose=True, hud=False, cam=[(0, 560, 805, 3.0), (1.0, 660, 870, 2.2), (2.5, 660, 880, 2.2)], beat='full', jolt='@pot8', dashes=[(E8, SIDE, 'yellow')], rings=[('P4', 'yellow', 0, None)], say=[say(0.1, 1.6, 'So call *the side.*', (450, 1440), 88), say('@pot8~+0.03', None, '*In.*', (540, 1440), 130)]),
+        dict(t='b', T=[(0, 'pot8+0.15'), (2.9, 'rest-0.2'), (3.6, 'rest-0.05')], loose=True, cam=[(0, 540, 960, 1.0), (3.6, 540, 950, 1.02)], beat='full', dashes=[(E8, SIDE, 'yellow')], say=[say(0, 1.2, '8 ball. *Game.*', (430, 480), 100), say(1.2, None, 'Frozen: it leaves\n*at 90 degrees.*', (430, 480), 76, 'hook')]),
+    ],
+    line=(15.2, 690), cover=dict(shot=0, at=0.3, text='Corner\nor side?', xy=Q, size=110),
+    caption='The 8 is frozen to his ball. The corner looks like the shot.\nA frozen ball can\'t be cut through its neighbor: it leaves square to the pair.\nHere that line runs to the side pocket. Same stroke, other call.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #pooltips #poolleague', comment='Do you check for frozen balls before you call it?')

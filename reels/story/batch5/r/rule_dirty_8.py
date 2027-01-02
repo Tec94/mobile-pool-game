@@ -1,0 +1,15 @@
+"""On the 8 and his 11 hangs in your pocket: the 8 knocks it in and crawls in after it. Mitch calls it dirty; the app (and APA and world rules) gives you the rack.
+hunt/rule-dirty-8.mjs: both drop at every aim within 0.3 degrees and 8% of power; no other plain pocket for the 8 (hunt/easy.mjs)."""
+B = {0: [0.526, 0.7215], 8: [0.2538, 0.8727], 9: [1.2572, 0.9307], 11: [0.043, 1.0884], 12: [0.5803, 0.3612], 14: [0.861, 0.642]}
+S = dict(mode='pass', settings={'names': ['You', 'Mitch']}, balls=B, aim=154.6613, power=0.35, rules={'solids': 0, 'call': 2})
+Z = (250, 1380, 2.3); W = lambda y, z: dict(at=(540, y), size=z)
+R = dict(takes={'slow': dict(S, pre=0.8, pull_s=0.5, dt=8, frameMs=8, post=0.1, max=7), 'full': dict(S, pre=0.3, pull_s=0.3, post=5)},
+    film=[
+        dict(t='slow', T=[(0, 'strike-0.9'), (1.1, 'strike'), (1.8, 'hit8'), (2.7, 'hit11'), (3.3, 'pot11'), (4.9, 'pot8'), (5.9, 'pot8+0.6')], loose=True, cam=[(0, 540, 960, 1.0), (1.75, 540, 960, 1.0), (2.5, *Z), (5.9, *Z)], beat='tick', trails=[(8, 'yellow')], rings=[(8, 'yellow', 0, '@hit11')], say=[(0, 1.95, '8 through his ball.\n*Does it count?*', 'hook', dict(at=(450, 560), size=84)), ('@pot11~+0.05', '@pot8', 'His 11 *drops.*', 'mid', W(620, 110)), ('@pot8~+0.03', None, 'The 8 *too.*', 'mid', W(620, 110))]),
+        dict(t='full', T=[(0, 'pot8+0.1'), (1.7, 'rest-0.1')], beat='low', say=[(0, None, 'Mitch: *"Dirty 8.*\n*You lose."*', 'mid', dict(at=(470, 560), size=92))]),
+        dict(t='full', T=[(0, 'end-2.2'), (1.9, 'end-0.3')], beat='full', loose=True, cam=[(0, 540, 960, 1.0), (1.9, 540, 940, 1.05)], say=[(0, None, 'APA and world rules:\n*you win.*', 'mid', dict(at=(540, 250), size=76))]),
+        dict(t='slow', T=[(0, 'pot8+0.6'), (1.0, 'strike+0.05')], loose=True, cam=[(0, *Z), (1.0, 270, 1370, 2.2)], beat='hold', say=[(0, None, '<< *Why?*', 'mid', W(620, 120))]),
+        dict(t='slow', T=[(0, 'strike+0.05'), (0.6, 'hit8'), (1.7, 'hit8+0.03'), (2.3, 'hit11'), (3.0, 'pot11+0.3'), (4.3, 'pot8+0.15')], loose=True, cam=[(0, 270, 1370, 2.2), (1.7, 270, 1370, 2.3), (2.4, *Z), (4.3, *Z)], beat='full', trails=[(8, 'yellow')], rings=[(8, 'yellow', '@hit8', 1.7), ('P2', 'yellow', 1.8, None)], jolt='@pot8', say=[('@hit8', 1.75, '8 hit *first.*', 'mid', W(620, 110)), (1.8, None, 'In the pocket\n*you called.*', 'mid', W(620, 104))]),
+        dict(t='full', T=[(0, 'pot8+0.1'), (2.2, 'rest-0.1'), (2.8, 'rest-0.05')], beat='full', loose=True, cam=[(0, 540, 960, 1.0), (2.8, 540, 955, 1.02)], say=[(0.1, None, '"Clean" is\n*a house rule.*', 'hook', dict(at=(450, 440), size=84))])],
+    line=(15.0, 690), cover=dict(shot=0, at=0.3, text='Does it\ncount?', xy=(450, 560), size=120),
+    caption='His ball was hanging in your pocket. The 8 knocked it in and followed.\nPlenty of bars say the 8 has to go in clean.\nWorld rules and APA: the 8 was hit first and went where you called it. You win.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #poolrules #barpool', comment='Clean 8 only, or does dirty count where you play?')
