@@ -115,3 +115,6 @@ BAR since review 23: above the reference in the same sitting AND 6.5 or more. Th
 
 - A quiz with no real dilemma scores low: both options must look possible from frame 0, and the wrong one fails at any sensible stroke (or the stroke is in the claim). The cue ball's route stays 2+ balls clear of every pocket it does not threaten. Vary the order: viewers learn that the first try always fails.
 - "Bank", "rail first", "straight in": the picture shows that exact contact, marked. Two takes that differ only in the contact need both freezes side by side.
+- Say "US league rules", or name APA or BCA: UK league players play blackball with other foul rules.
+- Never cut within 0.5 s of a ball at a pocket lip or of balls still rolling: show where they stop, since players look for the scratch. On the winning shot the cue ball stops well clear of a pocket.
+- Every option the question offers is shot or ruled out on screen. Two options that share one line are drawn one after the other, never on top of each other.

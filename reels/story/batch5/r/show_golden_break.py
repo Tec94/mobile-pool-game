@@ -1,0 +1,13 @@
+"""One 9-ball break for $50: the 9 hits the point of the side pocket, jumps it, runs the whole right rail and drops in the corner. Nothing else drops, no scratch: Sam wins in one stroke."""
+B = {0: [0.3503, 0.8661], 1: [1.590652, 0.558708], 2: [1.640399, 0.530157], 3: [1.640519, 0.587432], 4: [1.69029, 0.501385], 5: [1.690098, 0.616165], 6: [1.739952, 0.530046], 7: [1.739908, 0.587469], 8: [1.789614, 0.558748], 9: [1.69025, 0.558877]}
+S = dict(game=9, mode='pass', settings={'names': ['You', 'Sam']}, balls=B, aim=-14.2086, speed=9.5858, tip=[0, 0], pull=0.95, rules={'phase': 'break', 'turn': 1, 'breaker': 1, 'hand': False})
+R = dict(money=True, takes={'slow': dict(S, pre=0.1, pull_s=0.5, dt=8, frameMs=8, post=0.1, max=17), 'real': dict(S, pre=0.3, pull_s=0.5, post=2.6)},
+    film=[
+        dict(t='slow', T=[(0, 'strike-0.1'), (0.5, 'strike'), (1.2, 'strike+2.6'), (2.1, 'rail9-1.2'), (3.0, 'rail9'), (4.0, 'rail9#2+0.3')], loose=True, cam=[(0, 540, 960, 1.0), (1.5, 540, 960, 1.0), (2.4, 610, 880, 1.9), (4.0, 610, 930, 2.1)], beat='tick', jolt='@strike~+0.1', rings=[(9, 'yellow', 0, 2.4)], trails=[(9, 'b9')],
+             say=[(0, 1.65, '$50 a rack.\n*You never shoot.*', 'hook', dict(at=(600, 1220), size=72)), ('@rail9~+0.1', None, '*Phew.*', 'mid', dict(at=(230, 720), size=120))]),
+        dict(t='slow', T=[(0, 'rail9#2+0.3'), (1.5, 'pot9-2.6'), (3.2, 'pot9'), (4.2, 'pot9+0.7')], cam=dict(ball=9, z=[(0, 2.1), (1.5, 2.1), (3.2, 2.5)], box=(560, 900, 700, 1480), lag=0.25), hud=False, beat='low', rings=[(9, 'yellow', -0.5, 1.0)], trails=[(9, 'b9')],
+             say=[(0.2, 2.9, 'Still *rolling...*', 'mid', dict(at=(330, 760), size=92)), ('@pot9', None, '*9 on\nthe break.*', 'mid', dict(at=(330, 760), size=104))]),
+        dict(t='real', T=[(0, 'pot9+0.35'), (1.6, 'rest-0.2')], beat='full', say=[(0, None, 'One stroke.\n*Pay Sam.*', 'mid', dict(at=(410, 830), size=90))]),
+        dict(t='real', T=[(0, 'rest+0.1'), (2.4, 'rest+0.25')], loose=True, hud='keep', cam=[(0, 540, 600, 1.0), (2.4, 540, 590, 1.06)], beat='full', say=[(0, None, 'Who does this\n*to you?*', 'hook', dict(at=(540, 470), size=96))])],
+    line=(10.1, 1360), cover=dict(shot=0, at='@rail9~-0.1', text='$50 on\n*the 9*', xy=(325, 1500)),
+    caption='$50 a rack, 9-ball, and Sam has the break.\nThe 9 hits the point of the side pocket and comes out. Then it runs the whole rail and drops in the corner.\nWho do you know that does this every time money is on the table?\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #9ball #poolleague #barpool', comment='Have you ever lost a rack without getting out of your chair?')
