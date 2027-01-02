@@ -1,0 +1,13 @@
+"""UK pub: loser buys nine pints. His last ball stops over the pocket; your black, tight to a cushion, only goes as a double and drops in the middle at dead weight."""
+T0 = dict(balls={0: [1.268, 0.0962], 8: [1.4679, 0.0556], 12: [1.6171, 0.6983]}, aim=62.0547, power=0.3859, tip=[0, 0])
+T1 = dict(balls={0: [1.4595, 0.6774], 8: [1.4679, 0.0556], 12: [2.23, 1.0891]}, aim=-87.2706, power=0.43, tip=[0, 0])
+S = dict(mode='pass', settings={'names': ['You', 'Dave']})
+R = dict(takes={'his': dict(S, **T0, rules={'turn': 1, 'solids': 0}, pre=0.2, pull_s=0.3, dt=16, post=0.3),
+                'mine': dict(S, **T1, rules={'solids': 0, 'call': 5}, pre=1.5, pull_s=0.5, dt=16, aims=[[0, -80], [1.1, -87.6], [1.4, -87.2706]], post=3.2, max=18)},
+    film=[
+        dict(t='his', T=[(0, 'strike-0.3'), (0.5, 'strike'), (0.8, 'hit12'), (2.2, 'rest-1.7'), (3.5, 'rest-0.3')], loose=True, cam=[(0, 540, 960, 1.0), (0.8, 540, 960, 1.0), (2.2, 260, 450, 2.1), (3.5, 245, 430, 2.3)], beat='tick', rings=[(12, 'yellow', 0, 1.2)], trails=[(12, 'b12')], say=[(0, 1.95, 'Loser buys\n*nine pints.*', 'hook', dict(at=(440, 1230), size=110)), (2.0, None, 'Dave\'s is *over the pocket.*', 'mid', dict(at=(540, 1390), size=76))]),
+        dict(t='mine', T=[(0, 0.1), (1.9, 'strike-0.1')], loose=True, cam=[(0, 560, 740, 1.5), (0.7, 560, 740, 1.5), (1.9, 431, 800, 1.25)], beat='hold', rings=[(8, 'yellow', 0, None)], dashes=[((1.4679, 0.0556), (2.2352, 0.0), 'red'), ((1.4679, 0.0556), (1.1176, 0.0), 'red'), ((1.4679, 0.03), (1.1176, 1.14), 'yellow', 0.9)], say=[(0, None, 'No straight pot.\n*Double it.*', 'hook', dict(at=(480, 1420), size=96))]),
+        dict(t='mine', T=[(0, 'strike-0.1'), (0.1, 'strike'), (0.6, 'hit8'), (2.4, 'pot8-1.3'), (4.2, 'pot8'), (5.3, 'pot8+0.8')], loose=True, cam=[(0, 431, 800, 1.25), (0.5, 500, 790, 1.5), (2.4, 300, 860, 2.0), (4.2, 200, 890, 2.5), (5.3, 195, 890, 2.55)], beat='full', rings=[('P5', 'yellow', 0, '@pot8')], trails=[(8, 'yellow')], say=[('@hit8~+0.2', 2.4, 'Miss, and *you pay.*', 'mid', dict(at=(540, 1400), size=90)), ('@pot8~+0.2', None, '*Dead weight.*', 'mid', dict(at=(600, 1330), size=130))]),
+        dict(t='mine', T=[(0, 'rest-0.05'), (0.35, 'rest+0.22'), (3.0, 'rest+0.42')], loose=True, cam=[(0, 540, 960, 1.0), (3.0, 540, 930, 1.08)], beat='full', say=[(0.3, None, 'Which mate still\n*owes a round?*', 'hook', dict(at=(540, 930), size=88))])],
+    line=(11.0, 1200), cover=dict(shot=0, at=0.1, text='Nine\npints', xy=(440, 1200), size=130),
+    caption='Loser buys the round. There are nine of you.\nHis last ball is over the pocket.\nYour black only goes as a double.\nRunout: play it on iPhone. Link in bio.\n#pool #8ballpool #pubpool #englishpool #ukpool', comment='Play the double, or play safe?')
