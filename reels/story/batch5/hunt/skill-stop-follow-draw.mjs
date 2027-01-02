@@ -1,0 +1,17 @@
+// The 3 is a hair off straight (2 to 5 degrees) in a far corner. One aim, one speed: low centre stops, high tip follows, low tip draws: each leaves an easy shot on another solid (the 2, 6 and 7), and only on that one from there counts as best. node skill-stop-follow-draw.mjs [seed] [want] [secs] [k]
+import { D, HOLES, R, L, W, go, pot, rng, r4, ghostAng, near } from './kit_b.mjs';
+const [seed = '1', want = '4', secs = '50', K = ''] = process.argv.slice(2), U = rng(seed), t0 = Date.now(), C = [0, 0, 0, 0]; let n = 0;
+const one = (r) => r.pots.length === 1 && r.pots[0].ball === 3, clear = (e) => HOLES.every((h) => Math.hypot(h[0] - e[0], h[1] - e[1]) > 0.17);
+while (n < +want && Date.now() - t0 < secs * 1000) {
+  const k = K ? +K : U(0, 4) | 0, h = HOLES[k], d = U(0.6, 1.4), th = U(22, 40) * D, e = [(k % 2 ? -1 : 1) * Math.cos(th), (k > 1 ? -1 : 1) * Math.sin(th)], o = [h[0] + d * e[0], h[1] + d * e[1]].map(r4), q = U(0.22, 0.4), cu = U(2, 5) * (U(0, 1) < 0.5 ? 1 : -1) * D, c = [o[0] + q * (e[0] * Math.cos(cu) - e[1] * Math.sin(cu)), o[1] + q * (e[1] * Math.cos(cu) + e[0] * Math.sin(cu))].map(r4); C[0]++; if (c[0] < 0.1 || c[0] > L - 0.1 || c[1] < 0.1 || c[1] > W - 0.1) continue;
+  const b = { 0: c, 3: o }, a = ghostAng(c, o, k) / D, back = (r) => { const E = r.end[0], v = [E[0] - r.at[0], E[1] - r.at[1]]; return [v[0] * e[0] + v[1] * e[1], Math.abs(v[0] * e[1] - v[1] * e[0])]; };
+  const p = [0.7, 0.8, 0.9][U(0, 3) | 0]; let S, st; for (const t of [0, -0.04, -0.08, -0.12, -0.16]) { const r = go(b, a, p, [0, t], 10); if (one(r) && Math.hypot(...back(r)) < 0.08) { S = r; st = t; break; } } if (!S) continue;
+  const F = [0.3, 0.25, 0.2].map((t) => [t, go(b, a, p, [0, t], 10)]).find(([, r]) => one(r) && clear(r.end[0]) && r.rails.filter((v) => !v[0]).length < 4 && r.t < 9 && Math.hypot(...back(r)) > 0.35); if (!F) continue; C[1]++;
+  const G = [-0.33, -0.3, -0.27].map((t) => [t, go(b, a, p, [0, t], 10)]).find(([, r]) => one(r) && clear(r.end[0]) && back(r)[0] > 0.35 && back(r)[0] < 1.3); if (!G) continue; C[2]++;
+  const ends = [S, F[1], G[1]], P = ends.flatMap((r) => [...r.paths[0], ...r.paths[3]]), N = {}; let B = { ...b }, Z = [];
+  for (const [j, id] of [2, 6, 7].entries()) { let bz = null; for (let i = 0; i < 60; i++) { const s = [U(0.1, L - 0.1), U(0.1, W - 0.1)].map(r4); if (near(P, s) < 0.13 || Object.values(B).some((v) => Math.hypot(v[0] - s[0], v[1] - s[1]) < 0.2)) continue; const E = ends[j].end[0], dd = Math.hypot(s[0] - E[0], s[1] - E[1]); if (dd < 0.22 || dd > 0.6) continue; const oth = ends.filter((_, i) => i !== j).every((r) => Math.hypot(r.end[0][0] - s[0], r.end[0][1] - s[1]) > dd + 0.05); if (!oth) continue;
+      const { 3: _, ...B3 } = B, z = pot({ ...B3, 0: E, [id]: s }, id, { powers: [0.35, 0.45], off: 0.4 }); if (z && z.cut < 28 && clear(z.end[0]) && (!bz || z.q < bz.z.q)) bz = { s, z }; } if (!bz) { Z = null; break; } B[id] = bz.s; Z.push([id, bz.z.aim, bz.z.power, bz.z.k, +bz.z.cut.toFixed(0), bz.z.end[0], bz.z.t]); }
+  if (!Z) continue; C[3]++; const q3 = [[st, S], F, G].map(([t]) => go(B, a, p, [0, t])); if (!q3.every(one)) continue; n++;
+  console.log(JSON.stringify({ balls: B, k, a: r4(a), p, tips: [st, F[0], G[0]], back: ends.map((r) => +(back(r)[0] / 0.0254).toFixed(1)), ends: ends.map((r) => r.end[0]), at: S.at.map(r4), potT: ends.map((r) => r.pots[0].t), t: ends.map((r) => r.t), next: Z }));
+}
+console.error(C);
