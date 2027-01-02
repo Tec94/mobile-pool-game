@@ -13,7 +13,7 @@ from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
 from .take import lag, judder, duplicates
-from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
+from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, FREE_RE, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, CLEAN_RAMP, LOGO, END_SHARE,
@@ -698,10 +698,12 @@ def c23(c):
     allowed, cw = claims(); low = lambda s: s.lower()
     for where, t in texts(c):                            # the close card is the reel's one CTA: it may name the store ("iPhone"), not a price
         if any(b in low(t) for b in BANNED) and where != 'close' or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
-        if where == 'close': continue                    # the close card's words are the brief's ("Free on iPhone."): no claims.txt check
+        if where == 'close': continue                    # the close card's words are the brief's: no claims.txt check
         rest = low(t)
         for a in allowed: rest = rest.replace(a, ' ')
         if any(w in rest for w in cw): bad.append(f'claim not in claims.txt ({where}): {t!r}')
+    shut = ' '.join((c.r.cl or {}).get('lines', []))         # joined: the words may be split over two rows
+    if re.search(FREE_RE, shut, re.I): bad.append(f'"free on iPhone" in close: {shut!r}')
     starts = sorted([(f, 's') for f, kind, fc in r.slab.e if fc] + [(m['t0'], 'm') for m in r.marks.m if m['type'] in ('text', 'letter')])
     cause = {round(f) for f, _, _ in c.tl.pots()} | ({bf(n, c.tl.bpm) for n in range(64)} if c.tl.bpm else set())
     for (a, ka), (b, kb) in zip(starts, starts[1:]):
