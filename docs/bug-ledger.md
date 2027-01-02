@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-262 fixes. 237 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
+263 fixes. 238 have a test that was seen to fail with the bug back in today's code. 25 do not (reasons below). How the bug was put back:
 
 - **R** (57): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (165): the code has moved on, so the same rule was broken again by hand.
+- **M** (166): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -108,6 +108,8 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 - Only another engine shows it (a local time that does not exist, on the day the clocks change): Node gives the same day with the old code. The rule itself is searched in `daily/daily.prop`: 8d88998
 
 Not listed: about 160 fixes of words, layout, drawing, the site page, the reels and the build. There is no rule in them that a property could hold.
+
+The aim errors of 520ea75 are tuning, not a fix. They keep each level about as strong as before dfc433f, except Hustler against a beginner. The measurements are above `TIERS` in `src/ai/shot-ai.ts`.
 
 ## Rules the code relies on and never states
 
