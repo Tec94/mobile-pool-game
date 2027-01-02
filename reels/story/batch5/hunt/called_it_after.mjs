@@ -1,0 +1,14 @@
+// His 12 misses the called corner and falls in another pocket off one rail; his 14 hits the point and stays up; your called 8 goes long. node called_it_after.mjs [seed] [secs]
+import { start, go, only, sure, gap, pot, inside, dist, r4, HOLES, R } from './chained.mjs';
+const { U, rnd, late } = start(), out = [], N = [0, 0, 0]; const clear = (p) => Math.min(...HOLES.map((h) => dist(h, p)));
+while (!late()) {
+  const k = [1, 3][rnd() * 2 | 0], o = [U(0.9, 1.8), U(0.25, 0.87)].map(r4), c = [U(0.3, o[0] - 0.25), U(0.2, 0.92)].map(r4), p = pot(c, o, k); if (p.cut > 45 || p.d < 0.45) continue;
+  for (const power of [0.5, 0.62, 0.75]) for (const da of [-2.4, -2, -1.6, -1.2, 1.2, 1.6, 2, 2.4]) {
+    const s = { aim: r4(p.aim + da), power }, b = { 0: c, 12: o }, r = go(b, s); if (r.scratch || r.pots.length !== 1 || r.pots[0].ball !== 12 || r.pots[0].pocket === k || r.pots[0].railsBefore > 2 || r.pots[0].t > 3.2 || clear(r.next[0]) < 0.15) continue; N[0]++;
+    const near = Math.min(...r.paths[r.ids.indexOf(12)].map((x) => dist(x.slice(1), HOLES[k]))), w = r.next[0];
+    for (let q = 0; q < 150 && !late(); q++) { const o2 = [U(0.3, 1.94), U(0.2, 0.92)].map(r4), k2 = [0, 1, 2, 3][rnd() * 4 | 0], p2 = pot(w, o2, k2), l = dist(w, o2); if (p2.cut > 40 || l < 0.3 || l > 0.9 || p2.d < 0.35 || p2.d > 0.8 || gap(r, o2) < 0.075) continue;
+      for (const da2 of [-2, -1.5, -1, 1, 1.5, 2]) { const s2 = { aim: r4(p2.aim + da2), power: 0.5 }, r2 = go({ ...r.next, 14: o2 }, s2); if (r2.pots.length || r2.scratch || r2.first !== 14) continue; const q2 = r2.paths[r2.ids.indexOf(14)].map((x) => dist(x.slice(1), HOLES[k2])), e = r2.next[14], w2 = r2.next[0]; if (Math.min(...q2) > 0.145 || q2.at(-1) < 0.16 || clear(w2) < 0.12 || clear(e) < 0.12) continue; N[1]++;
+        for (let z = 0; z < 60; z++) { const o8 = [U(0.8, 1.5), U(0.2, 0.92)].map(r4), k8 = [0, 1, 2, 3][rnd() * 4 | 0], p8 = pot(w2, o8, k8), l8 = dist(w2, o8); if (p8.d < 1.2 || p8.cut < 15 || p8.cut > 38 || l8 < 0.3 || l8 > 0.85 || [r, r2].some((v) => gap(v, o8) < 0.075) || dist(o8, e) < 0.2) continue;
+          for (const pw of [0.5, 0.6]) { const s3 = { aim: p8.aim, power: pw }, b3 = { ...r2.next, 8: o8 }, r3 = go(b3, s3); if (!only(r3, 8, k8) || r3.moved.has(14) || clear(r3.next[0]) < 0.18) continue; N[2]++;
+            out.push({ sure: sure(b3, s3, (x) => only(x, 8, k8), 0.12), rails: r.pots[0].railsBefore, near: r4(near), tDrop: r.pots[0].t, k: [k, r.pots[0].pocket, k2, k8], t: [r.t, r2.t, r3.t], d8: r4(p8.d), cut: [p.cut, p2.cut, p8.cut].map(r4), balls: { 0: c, 12: o, 14: o2, 8: o8 }, s: [s, s2, s3] }); } } } } } }
+out.sort((a, b) => b.sure - a.sure || a.rails - b.rails || a.tDrop - b.tDrop); const seen = new Set(); for (const x of out) { const q = x.balls[12].join(); if (seen.has(q)) continue; seen.add(q); console.log(JSON.stringify(x)); if (seen.size > 7) break; } console.error(N, out.length);

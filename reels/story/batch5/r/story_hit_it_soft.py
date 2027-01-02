@@ -1,0 +1,15 @@
+"""Your teammate yells "Hit it soft!" mid-stroke. The 6 drops, but in league play that is coaching: your one time-out is gone. Then the long 8 alone."""
+UP = {9: [0.4, 0.85], 13: [1.9, 0.9], 15: [0.95, 0.75]}; EIGHT = [1.4937, 0.3101]
+T0 = dict(balls={0: [1.6012, 0.5571], 6: [1.8786, 0.2931], 8: EIGHT, **UP}, aim=-44.2296, power=0.19, tip=[0, 0])
+T1 = dict(balls={0: [1.8942, 0.2407], 8: EIGHT, **UP}, aim=166.6432, power=0.45, tip=[0, 0])
+S = dict(mode='pass', settings={'names': ['You', 'Marco']}, dt=16, frameMs=16); OUT = dict(name='TIME-OUTS', size=150)
+R = dict(takes={'six': dict(S, **T0, rules={'solids': 0}, pre=0.6, pull_s=0.5, post=3, max=10),
+                'eight': dict(S, **T1, rules={'solids': 0, 'call': 0}, pre=3.2, pull_s=0.5, aims=[[0, 169.5], [1.2, 164.5], [2.2, 167.6], [2.9, 166.6432]], post=40, max=21)},
+    film=[
+        dict(t='six', T=[(0, 'strike-0.5'), (0.85, 'strike'), (1.7, 'hit6')], beat='tick', rings=[('P1', 'yellow', 0, None), (6, 'yellow', 0, None)], count=dict(OUT, at=(250, 760), keys=[(0, '1')]), say=[(0, None, 'Your teammate yells:\n*"Hit it soft!"*', 'hook', dict(at=(540, 1180), size=84))]),
+        dict(t='six', T=[(0, 'hit6-0.1'), (1.8, 'pot6'), (2.15, 'pot6+0.46'), (2.9, 'pot6+0.47')], loose=True, cam=[(0, 620, 480, 2.1), (1.8, 660, 430, 2.5), (2.9, 650, 436, 2.4)], beat='low', count=dict(OUT, at=(190, 860), keys=[(0, '1')]), rings=[('P1', 'yellow', 0, 1.8)], trails=[(6, 'b6')], say=[(0, 1.2, '*"Hit it soft!"*', 'hook', dict(at=(480, 1250), size=92)), ('@pot6~+0.2', None, 'It *dropped.*', 'hook', dict(at=(480, 1250), size=100))]),
+        dict(t='eight', T=[(0, 0.1), (3.2, 1.3), (5.1, 'strike-0.3'), (5.4, 'strike')], cam=[(0, 470, 890, 1.14), (5.4, 470, 905, 1.19)], beat='hold', rings=[(8, 'yellow', 0, None), ('P0', 'yellow', 3.4, None)], count=dict(OUT, at=(230, 800), keys=[(0, '1'), (1.8, '0')]), say=[(0, 1.4, 'Marco: *"That\'s\ncoaching."*', 'hook', dict(at=(520, 1285), size=92)), (1.4, 3.4, 'League rules:\n*your time-out. Gone.*', 'hook', dict(at=(520, 1285), size=84)), (3.4, None, 'Now the 8.\n*Nobody can help.*', 'hook', dict(at=(520, 1285), size=84))]),
+        dict(t='eight', T=[(0, 'strike'), (0.25, 'hit8'), (1.3, 'pot8-1.0'), (2.5, 'pot8'), (2.9, 'pot8+0.6'), (3.9, 'pot8+1.6')], loose=True, cam=dict(ball=8, z=[(0, 1.9), (2.5, 2.5)], box=(300, 600, 620, 1400)), beat='full', rings=[('P0', 'yellow', 0, 2.5)], trails=[(8, 'yellow')], say=[('@pot8~+0.2', None, '*Game.*', 'mid', dict(at=(460, 640), size=130))]),
+        dict(t='eight', T=[(0, 'rest+0.37'), (2.8, 'rest+0.48')], loose=True, cam=[(0, 540, 960, 1.0), (2.8, 540, 940, 1.04)], beat='full', say=[(0.1, None, '"Nice shot!"\n*That one\'s legal.*', 'hook', dict(at=(540, 930), size=92))])],
+    line=(14.6, 1200), cover=dict(shot=0, at=0.5, text='*"Hit it*\n*soft!"*', xy=(440, 1180), size=140),
+    caption='He yelled it from his chair, mid-stroke.\nAPA: that is coaching, and it costs your time-out.\nThen the 8, and nobody on your bench can help.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #apapool #poolleague', comment='Does your team coach from the chair?')

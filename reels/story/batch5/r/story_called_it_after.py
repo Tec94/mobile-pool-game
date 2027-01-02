@@ -1,0 +1,17 @@
+"""Ricky's 12 misses his corner, runs the rail into another one, and he calls that. The 14 he calls first stays up. Your 8 is called first and goes."""
+UP = {10: [0.45, 0.2]}; EIGHT = [1.2344, 0.3676]
+T0 = dict(balls={0: [0.9377, 0.8042], 8: EIGHT, 12: [1.4596, 0.8158], 14: [1.9176, 0.2906], **UP}, aim=0.7586, power=0.75, tip=[0, 0])
+T1 = dict(balls={0: [1.7554, 0.5938], 8: EIGHT, 14: [1.9176, 0.2906], **UP}, aim=-64.5589, power=0.5, tip=[0, 0])
+T2 = dict(balls={0: [1.6642, 0.2596], 8: EIGHT, 14: [1.5853, 1.0093], **UP}, aim=168.4355, power=0.5, tip=[0, 0])
+S = dict(mode='pass', settings={'names': ['You', 'Ricky']}, dt=16, frameMs=16); HE = {'turn': 1, 'solids': 0}
+R = dict(money=True, takes={'slop': dict(S, **T0, rules=HE, pre=0.7, pull_s=0.4, aims=[[0, -1.2414], [0.8, -1.2414], [1.0, 0.7586]], post=0.6, max=9), 'next': dict(S, **T1, rules=HE, pre=0.7, pull_s=0.4, aims=[[0, -65.5589], [0.8, -65.5589], [1.0, -64.5589]], post=0.2, max=12),
+                'eight': dict(S, **T2, rules={'solids': 0, 'call': 2}, pre=1.2, pull_s=0.4, aims=[[0, 172], [0.9, 168.4355]], post=40, max=19)},
+    film=[
+        dict(t='slop', T=[(0, 'strike-0.6'), (0.9, 'strike'), (1.3, 'hit12'), (1.95, 'hit12+0.3')], beat='tick', rings=[('P3', 'yellow', 0, None), (12, 'yellow', 0, 0.8)], trails=[(12, 'b12')], say=[(0, None, '$10. Ricky calls it\n*after it drops.*', 'hook', dict(at=(500, 1172), size=84))]),
+        dict(t='slop', T=[(0, 'hit12+0.3'), (0.5, 'rail12+0.1'), (2.4, 'pot12'), (2.8, 'pot12+0.5'), (4.1, 'pot12+1.2')], loose=True, cam=[(0, 300, 560, 2.0), (1.1, 300, 560, 2.0), (2.1, 300, 1330, 2.0), (4.1, 290, 1340, 2.1)], beat='low', rings=[('P3', 'yellow', 0, 0.8)], trails=[(12, 'b12')], say=[(0.5, 1.2, '*Missed.*', 'mid', dict(at=(690, 760), size=110)), ('@pot12~+0.2', None, 'Ricky: *"I meant\nthat corner."*', 'hook', dict(at=(580, 480), size=92))]),
+        dict(t='next', T=[(0, 0.05), (0.8, 'strike-0.3'), (1.1, 'strike'), (1.3, 'hit14'), (1.9, 'hit14+1.2'), (3.1, 'hit14+4')], cam=[(0, 600, 560, 2.1), (3.1, 560, 580, 2.1)], beat='tick', rings=[('P1', 'yellow', 0, 1.9)], trails=[(14, 'b14')], say=[(0, 1.7, 'This one,\nhe calls *first.*', 'hook', dict(at=(500, 1250), size=92)), (1.9, None, '*Missed.*', 'mid', dict(at=(500, 1250), size=120))]),
+        dict(t='eight', T=[(0, 0.1), (1.0, 'strike-0.3'), (1.3, 'strike')], cam=[(0, 480, 890, 1.14), (1.3, 480, 905, 1.19)], beat='hold', rings=[('P2', 'yellow', 0, None), (8, 'yellow', 0, None)], say=[(0, None, 'You call yours *first.*', 'hook', dict(at=(540, 330), size=84))]),
+        dict(t='eight', T=[(0, 'strike'), (0.25, 'hit8'), (1.3, 'pot8-1.1'), (2.6, 'pot8'), (3.0, 'pot8+0.6'), (4.1, 'pot8+1.6')], loose=True, cam=dict(ball=8, z=[(0, 1.9), (2.6, 2.5)], box=(255, 600, 600, 1400)), beat='full', rings=[('P2', 'yellow', 0, 2.6)], trails=[(8, 'yellow')], say=[('@pot8~+0.2', None, '*Ten bucks.*', 'mid', dict(at=(600, 620), size=120))]),
+        dict(t='eight', T=[(0, 'rest+0.37'), (2.8, 'rest+0.46')], loose=True, cam=[(0, 540, 960, 1.0), (2.8, 540, 940, 1.04)], beat='full', say=[(0.1, None, 'Called it. *Before*\n*it dropped.*', 'hook', dict(at=(540, 930), size=92))])],
+    line=(15.25, 1200), cover=dict(shot=1, at=2.3, text='Called it\n*after*', xy=(600, 560), size=140),
+    caption='Ten a rack, call pocket.\nHis ball missed one corner and fell in another. Guess which one he meant.\nYou called the 8 before you hit it.\nRunout: play it on iPhone. Link in bio.\n#pool #billiards #8ball #barpool #poolleague', comment='Who do you know that calls it after it drops?')
